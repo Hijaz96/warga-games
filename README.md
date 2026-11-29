@@ -18,6 +18,7 @@ AppsWarga app (hub repo: `nullifye/arcade`). Static site on GitHub Pages, no bui
 | Congak Matematik (mental arithmetic on a blackboard) | [`congak/`](congak/) | https://nullifye.github.io/warga-games/congak/ |
 | Letup-Letup (falling-stack match-3 with campus birds) | [`letup-letup/`](letup-letup/) | https://nullifye.github.io/warga-games/letup-letup/ |
 | Jalan Pulang (troll platformer: random tricks, 10 levels) | [`jalan/`](jalan/) | https://nullifye.github.io/warga-games/jalan/ |
+| Lif Fakulti (run the faculty lift in the morning rush) | [`lif/`](lif/) | https://nullifye.github.io/warga-games/lif/ |
 
 The site root redirects to the hub. Each game shows its version at the bottom of its home
 screen (tap it for a fresh reload); bump it when the game changes.
@@ -114,6 +115,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Congak Matematik | 8,000 | 150 |
 | Letup-Letup | 50,000 | 300 |
 | Jalan Pulang | 60,000 | 200 |
+| Lif Fakulti | 50,000 | 100 |
 
 ## Teka Kata
 
@@ -550,3 +552,50 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - Rules in `jalan/js/road.js` (fixed 1/60 s steps) and the levels in `jalan/js/gen.js`, both
   unit-tested: random early levels are solved by a search, keys lie where they can be reached.
   On localhost, `?tahap=5` starts at level 5 (such runs aren't recorded).
+
+## Lif Fakulti
+
+- One lift in a faculty building (G Lobi to 6 Pejabat Dekan), in cross-section: the lift's
+  panel on the left, the shaft, and each floor's corridor where people queue. Tap a floor (or
+  its button, or G / 0–6 on a keyboard) to send the lift there; stops are visited in the order
+  tapped (numbered on the panel) and a second tap takes one off. Tapping the floor the lift
+  stands at opens its doors.
+- At each stop the doors open, riders for that floor get off, then those waiting get on by
+  themselves, one every 0.2 s, until the lift is full (8 places; Pak Cik's trolley takes 2;
+  "Penuh!" and a buzzer when someone is left behind). With no stop queued the doors stay open,
+  so newcomers on that floor walk in. A gold panel button: someone aboard wants that floor.
+- Who comes (`KINDS` in `js/rules.js`): Pelajar (36 s of patience, 10 points, some in tudung),
+  Pensyarah (26 s, 25), Penghantar makanan (20 s, 20, always from the lobby) and Pak Cik with a
+  trolley (50 s, 15, two places). Each has a bubble with their floor (▲ up, ▼ down) going from
+  green to red, with what's left as a bar. Patience runs out: they storm off up the stairs
+  ("Naik tangga!") and one of five 💛 is lost; five, and the game ends.
+- **Power-ups** (`POWERS`, from their own seeded stream so they never shift the arrivals; the
+  same for everyone in Cabaran Harian): the first after 20–30 s, then one every 18–30 s, glowing
+  in the shaft at a floor for 12 s (its ring runs down, and it blinks at the end). Stopping the
+  lift there (doors open) collects it. **⚡ Lif Laju** (10 s): the lift moves almost twice as
+  fast and the doors and people are quicker; the car glows gold. **☕ Teh Tarik** (8 s): nobody
+  waiting loses patience; their bubbles turn blue. **💛 Nyawa**: a life back, or +30 points with
+  all five. Running power-ups count down in the status row.
+- Points for getting someone there: their points × (1 + patience left), where riding counts
+  half as much as waiting; so at most twice their points (50 for a Pensyarah).
+- Arrivals come from their own seeded generator (`createSpawner`), never from how the lift is
+  played: 0.35 a second at first, 0.85 by 08:00, at most 1.3 (after 5¾ minutes); early on most
+  come in at the lobby. A newcomer takes 1.2 s (`WALK_IN`) to walk up the corridor before they
+  can get on, so nobody appears in the lift from the far end of the floor. **Cabaran Harian**: the same arrivals for everyone that day (seeded by
+  the date), from 07:30 to 08:00 on the building's clock (3 minutes, a minute every 6 s), one
+  try; leaving asks first and ends the try with the score so far, and a try cut off by closing
+  the app is recorded when the game next opens. **Main Bebas**: endless, busier every minute,
+  until the five lives are gone; leaving with points records the round.
+- Score limits: over a round no more people arrive than 1.3 a second (65 a second at 50 each,
+  plus 30 for each 💛 at full lives, one every 18 s at most); bursts are faster under Lif Laju
+  (two 0.12 s door steps a delivery) but can't outrun the arrivals. Measured with a sweeping bot
+  over 30 seeds: at most 13 a second; Cabaran Harian about 1,800 with 3 lives lost, reaching
+  08:00 on 20 days of 30 (23 when it goes for power-ups); Main Bebas lasts about 3½ minutes.
+- Sounds (`js/sound.js`, synthesised): the lift's two-tone ding, the doors, a blip as someone
+  gets on, a chime as they get off (rising with quick deliveries), a grumble, a buzzer when
+  full, the class bell at 08:00.
+- Rules in `lif/js/rules.js` (unit-tested, including a bot that reaches 08:00 on 15 to 27 of 30
+  dailies, and each power-up); drawing in `js/scene.js` (2D canvas). `?debug` exposes `window.__lf`.
+- **Before launch**: add `lif` to the hub's `arked_games` (`supabase/arked.sql`, with the limits
+  above) and to its `js/games.js` with an icon; until then `arked_record` answers "Permainan
+  tidak dikenali".
