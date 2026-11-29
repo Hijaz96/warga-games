@@ -87,6 +87,43 @@ html.from-arked .profile-chip {
   overflow: hidden;
 }
 
+/* The runner: two portrait buttons, the chosen one ringed in the primary colour. */
+.jl-watak {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.jl-watak-opts {
+  display: flex;
+  gap: 8px;
+}
+
+.jl-watak-opts button {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface-2, var(--bg));
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: box-shadow 0.15s;
+}
+
+.jl-watak-opts button svg {
+  width: 50px;
+  height: 50px; /* the whole figure, in the middle of the tile */
+}
+
+.jl-watak-opts button[aria-checked='true'] {
+  box-shadow: inset 0 0 0 2.5px var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+}
+
 .switch-row {
   width: 100%;
   display: flex;
@@ -149,31 +186,130 @@ html.from-arked .profile-chip {
 }
 
 /* ---------- game ---------- */
+/* The road fills the whole screen, edge to edge (no frame); the bar, the status chips and the
+   buttons float over it. scene.js keeps the road above the buttons (view.top / view.bottom). */
+body[data-screen='game'] {
+  background: #7cc6f2;
+}
+
 .screen-game {
+  position: relative;
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  padding-left: 0;
+  padding-right: 0;
+  padding-bottom: 0;
   user-select: none;
   -webkit-user-select: none;
+}
+
+.screen-game > .bar,
+.jl-status,
+.jl-pads {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+/* On the sky, the title and the counts sit on chips, so they read in light and dark themes. */
+.screen-game .bar-mid {
+  justify-self: center;
+  max-width: 100%;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow: var(--shadow);
 }
 
 .jl-status {
   flex: none;
   display: flex;
   justify-content: space-between;
-  margin: 8px 4px 0;
+  margin-top: 8px;
   font-size: 0.9rem;
   color: var(--ink-2);
 }
 
-.jl-lives {
-  font-size: 1.05rem;
-  letter-spacing: 2px;
+.jl-status > span {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow: var(--shadow);
 }
 
-.jl-lives .lost {
-  filter: grayscale(1);
-  opacity: 0.3;
+.jl-lives {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.jl-status > .jl-lives {
+  padding-block: 4px;
+}
+
+/* The drawn heart (#jl-heart in index.html): red while it's a life, grey once lost. */
+.jl-heart {
+  width: 22px;
+  height: 22px;
+  color: #ef3e5c;
+  --shine: 0.6;
+  transition: color 0.3s ease;
+}
+
+.jl-heart.lost {
+  color: color-mix(in srgb, var(--ink) 22%, var(--surface));
+  --shine: 0;
+}
+
+.jl-heart.pop {
+  animation: heart-pop 0.5s ease;
+}
+
+@keyframes heart-pop {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.45) rotate(-8deg); }
+  60% { transform: scale(0.9) rotate(4deg); }
+  100% { transform: scale(1); }
+}
+
+/* The Rehat card: its title, then the buttons. */
+.jl-card h2.jl-pause-title {
+  margin-bottom: 14px;
+}
+
+/* The heart that Ulang tahap costs. */
+.jl-card .jl-heart {
+  width: 17px;
+  height: 17px;
+}
+
+.jl-card .btn .jl-heart {
+  vertical-align: -3px;
+  margin: 0 1px 0 4px;
+}
+
+.jl-facts b .jl-heart {
+  width: 24px;
+  height: 24px;
+  vertical-align: -4px;
+  margin-right: 2px;
+}
+
+.jl-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.jl-clock svg {
+  width: 16px;
+  height: 16px;
 }
 
 .jl-lives.shake {
@@ -186,14 +322,11 @@ html.from-arked .profile-chip {
 }
 
 .jl-stage {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  margin: 8px 0;
-  border-radius: 18px;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
   overflow: hidden;
   background: #9fd6f5;
-  box-shadow: var(--shadow);
   touch-action: none;
 }
 
@@ -260,7 +393,11 @@ html.from-arked .profile-chip {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding-bottom: max(14px, env(safe-area-inset-bottom));
+  margin-top: auto;
+  /* Well clear of the screen's bottom edge (and the phone's gesture bar), and in from the sides,
+     so the thumbs rest on the buttons comfortably. */
+  padding-bottom: max(32px, calc(env(safe-area-inset-bottom) + 20px));
+  padding-inline: 24px;
   touch-action: none;
 }
 
@@ -270,8 +407,8 @@ html.from-arked .profile-chip {
 }
 
 .jl-pad {
-  width: 76px;
-  height: 68px;
+  width: clamp(76px, 22vw, 96px);
+  height: clamp(68px, 10dvh, 92px);
   border: 0;
   border-radius: 18px;
   background: var(--key);
@@ -295,7 +432,7 @@ html.from-arked .profile-chip {
 }
 
 .jl-jump {
-  width: 128px;
+  width: clamp(128px, 34vw, 150px);
   font-weight: 800;
   font-size: 1rem;
   letter-spacing: 0.04em;

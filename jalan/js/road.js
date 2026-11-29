@@ -5,7 +5,7 @@
 // trigger, then (after a delay) spring: the road caves in, nails pop up, a lorry or motorbike
 // races through, a bird swoops, a tree falls across the road, a durian, coconut or signboard
 // drops, a wall rises, the house runs off. Some tricks need something other than a jump: a
-// bulldozer too tall to jump drives at you (back away, then wait), a water jet spurts on and off
+// bulldozer too tall to jump drives at you (back away, then wait), a jet of water pours down from the sky on and off
 // (stop, then dash through a gap), a live wire sags over the road (don't jump), a fake house
 // waits mid-level (don't touch it), and a dizzy spell swaps left and right. The road itself
 // climbs hills (H), runs through tunnels and crosses rivers on bridges (B); a tunnel's gate can
@@ -24,6 +24,11 @@ const JUMP = 17;
 const MAX_FALL = 25;
 const COYOTE = 0.08; // seconds after leaving an edge a jump still works
 const BUFFER = 0.1; // seconds a jump pressed just before landing still counts
+// A fake patch of road ('=') holds until the runner comes within CRACK_NEAR tiles of it, then
+// shakes and cracks for CRACK_TIME seconds and drops. Running on blindly lands you on it as it
+// goes; a quick jump (from the patch itself, while it still holds) clears it.
+export const CRACK_NEAR = 1.5;
+export const CRACK_TIME = 0.35;
 
 /** Sizes of the things that move: width, height (tiles). */
 export const SIZES = {
@@ -38,12 +43,13 @@ export const SIZES = {
   jentolak: { w: 3, h: 3.4 },
   batu: { w: 1.2, h: 1.2 },
   buaya: { w: 1.3, h: 1.4 },
+  pancut: { w: 1, h: 0.5 }, // the water jet's spot on the road (its stream is 0.6 wide)
 };
 
 /**
  * Builds a level from { name, hint, map: [H strings, all the same length], traps, decor }.
  * Map chars: '#' road, '.' air, 'S' start, 'E' the house, '^' nails, '~' drain water,
- * '=' a fake road tile (drawn like road, but nothing holds you up).
+ * '=' a fake road tile (road with a faint crack: it cracks and drops as the runner comes near).
  */
 export function parseLevel(def) {
   const grid = def.map.map((row) => [...row]);
@@ -74,6 +80,7 @@ export function createAttempt(level) {
     t: 0,
     exit: { ...level.exit },
     traps: level.traps.map((def) => ({ def, setAt: null, done: false })),
+    cracks: patchesOf(level.grid), // fake patches of road: { x0, x1, y, timer, fallen }
     hazards: [], // things that kill on touch: { kind, x, y, w, h, vx, vy, falls?, life? }
     debris: [], // road falling away, for drawing: { x, y, vy }
     fallen: [], // trees that came down, for drawing: { x }
@@ -81,7 +88,24 @@ export function createAttempt(level) {
   };
 }
 
-const solidChar = (c) => c === '#' || c === 'W' || c === 'L' || c === 'H' || c === 'B';
+/** The runs of fake road ('=') in a grid, each cracking and dropping as one. */
+function patchesOf(grid) {
+  const out = [];
+  grid.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] !== '=' || row[x - 1] === '=') continue;
+      let end = x;
+      while (row[end] === '=') end++;
+      out.push({ x0: x, x1: end, y, timer: null, fallen: false });
+    }
+  });
+  return out;
+}
+
+/** The fake patch at (tx, ty), if any. */
+export const patchAt = (s, tx, ty) => s.cracks.find((p) => p.y === ty && tx >= p.x0 && tx < p.x1);
+
+const solidChar = (c) => c === '#' || c === '=' || c === 'W' || c === 'L' || c === 'H' || c === 'B';
 
 /** Is the tile at (tx, ty) something to stand on or bump into? */
 export function solidAt(s, tx, ty) {
@@ -120,6 +144,54 @@ export function deadly(s, near = null) {
   return out.concat(s.hazards.filter((h) => !h.harmless));
 }
 
+// Where something coming in from the side starts: just past the screen's edge (s.view, in tiles,
+// set by the page each frame), and never nearer than a fixed distance (all the tests know).
+const EDGE = 0.4;
+// How fast something that caught the runner up from behind drives off once past (tiles a second).
+const PASS_OFF = 20;
+const startRight = (s, near) => Math.max(near, (s.view?.x1 ?? -Infinity) + EDGE);
+const startLeft = (s, near, w) => Math.min(near, (s.view?.x0 ?? Infinity) - w - EDGE);
+/** Still worth moving: near the runner, or anywhere on the screen (a wide one shows a lot). */
+const inPlay = (s, x) => x > Math.min(s.x - 20, (s.view?.x0 ?? Infinity) - 6) && x < Math.max(s.x + 20, (s.view?.x1 ?? -Infinity) + 6);
+
+// Things dropped from the top of the screen (fruit, a signboard) fall fast: they start at
+// DROP.speed and top out at DROP.max.
+const DROP = { speed: 20, max: 35 };
+// A water jet from the top of the screen: its front (and, once it stops, its tail) falls this fast.
+const JET_FALL = 40;
+
+/** Where a water jet starts: above the top of the screen (without a screen, 5 tiles up). */
+const jetTop = (s, def) => (s.view ? Math.min(def.row - 5, s.view.y0 - 1) : def.row - 5);
+
+/** Where something dropped from the top of the screen starts (just above its top edge). */
+const dropY = (s, def) => s.view.y0 - SIZES[def.type].h - EDGE;
+
+/** Seconds something dropped from the top of the screen takes to reach a runner's head on the road. */
+function dropTime(s, def) {
+  const head = 10 - PLAYER.h - SIZES[def.type].h;
+  let y = dropY(s, def);
+  let vy = DROP.speed;
+  let t = 0;
+  while (y < head && t < 3) {
+    vy = Math.min(DROP.max, vy + GRAVITY * 0.75 * DT);
+    y += vy * DT;
+    t += DT;
+  }
+  return t;
+}
+
+/** Does the runner (centre cx, cy) set off this trap now? */
+function setsOff(s, def, cx, cy) {
+  if (def.top && s.view) {
+    // Dropped (or poured) from the top: when a runner at full speed would meet it as it lands.
+    const ahead = def.x + SIZES[def.type].w / 2 - cx;
+    const fall = def.type === 'pancut' ? (10 - PLAYER.h - jetTop(s, def)) / JET_FALL : dropTime(s, def);
+    return cx >= def.top.from && ahead > -0.5 && ahead <= RUN * fall;
+  }
+  const { at, rows } = def;
+  return cx >= at[0] && cx <= at[1] && (!rows || (cy >= rows[0] && cy <= rows[1]));
+}
+
 function fire(s, def, ev) {
   ev.push({ type: 'trap', trap: def.type });
   const size = SIZES[def.type];
@@ -145,23 +217,24 @@ function fire(s, def, ev) {
     case 'kucing': {
       // From off the side of the screen, along the road at `row` (a cat comes from behind).
       const fromLeft = def.from === 'left';
-      const x = fromLeft ? s.x - 5 - size.w : s.x + 6;
-      s.hazards.push({ kind: def.type, x, y: def.row + 1 - size.h, w: size.w, h: size.h, vx: (fromLeft ? 1 : -1) * def.speed, vy: 0 });
+      const x = fromLeft ? startLeft(s, s.x - 5 - size.w, size.w) : startRight(s, s.x + 6);
+      s.hazards.push({ kind: def.type, x, y: def.row + 1 - size.h, w: size.w, h: size.h, vx: (fromLeft ? 1 : -1) * def.speed, vy: 0, passes: fromLeft });
       break;
     }
     case 'burung':
       // A bird swoops in from ahead at `y` (low: jump it; high: don't jump into it).
-      s.hazards.push({ kind: 'burung', x: s.x + 6, y: def.y, w: size.w, h: size.h, vx: -def.speed, vy: 0 });
+      s.hazards.push({ kind: 'burung', x: startRight(s, s.x + 6), y: def.y, w: size.w, h: size.h, vx: -def.speed, vy: 0 });
       break;
     case 'bola':
       // A ball bouncing toward the player along the road.
-      s.hazards.push({ kind: 'bola', x: s.x + 6, y: def.row + 1 - size.h - 1.5, w: size.w, h: size.h, vx: -def.speed, vy: 0, bounce: true });
+      s.hazards.push({ kind: 'bola', x: startRight(s, s.x + 6), y: def.row + 1 - size.h - 1.5, w: size.w, h: size.h, vx: -def.speed, vy: 0, bounce: true, floor: def.row + 1 });
       break;
     case 'durian':
     case 'kelapa':
     case 'papan':
-      // It drops from just above the runner's head, not from the top of the sky.
-      s.hazards.push({ kind: def.type, x: def.x, y: def.y0 ?? -1, w: size.w, h: size.h, vx: 0, vy: def.speed ?? 0, falls: true });
+      // Dropped in from the top of the screen (without a screen, from just above the runner's head).
+      if (def.top && s.view) s.hazards.push({ kind: def.type, x: def.x, y: dropY(s, def), w: size.w, h: size.h, vx: 0, vy: DROP.speed, maxFall: DROP.max, falls: true });
+      else s.hazards.push({ kind: def.type, x: def.x, y: def.y0 ?? -1, w: size.w, h: size.h, vx: 0, vy: def.speed ?? 0, falls: true });
       break;
     case 'pokok':
     case 'tiang':
@@ -172,14 +245,21 @@ function fire(s, def, ev) {
     case 'pintu':
       s.exit = { x: def.to[0], y: def.to[1] };
       break;
-    case 'jentolak':
-      // A bulldozer, too tall to jump, drives at the runner, stops, then reverses away.
-      s.hazards.push({ kind: 'jentolak', x: s.x + 6, y: def.row + 1 - size.h, w: size.w, h: size.h, vx: -def.speed, vy: 0, drive: def.time });
+    case 'jentolak': {
+      // A bulldozer, too tall to jump, drives at the runner, stops, then reverses away. Starting
+      // further off (past a wide screen's edge), it drives on for longer, so it stops in the same place.
+      const x = startRight(s, s.x + 6);
+      s.hazards.push({ kind: 'jentolak', x, y: def.row + 1 - size.h, w: size.w, h: size.h, vx: -def.speed, vy: 0, drive: def.time + (x - s.x - 6) / def.speed });
       break;
-    case 'pancut':
-      // A water jet from a grate: on, off, on, off… then it stops for good.
-      s.hazards.push({ kind: 'pancut', x: def.x + 0.1, y: def.row - 5, w: 0.8, h: 6, vx: 0, vy: 0, stay: true, on: true, timer: def.on, bursts: def.bursts, onTime: def.on, offTime: def.off });
+    }
+    case 'pancut': {
+      // A jet of water pouring down from the top of the screen: a few drops, then the stream
+      // falls to the road (deadly only where the water is); off, it drains away from the top.
+      // On, off, on, off… then it stops for good. Too tall to jump either way.
+      const top = jetTop(s, def);
+      s.hazards.push({ kind: 'pancut', x: def.x + 0.2, y: top, w: 0.6, h: 0, top, base: def.row + 1, front: top, tail: top, vx: 0, vy: 0, stay: true, on: true, timer: def.on, bursts: def.bursts, onTime: def.on, offTime: def.off, harmless: true });
       break;
+    }
     case 'wayar':
       // A live wire sags over the road at head height for a jumper: walk under it.
       s.hazards.push({ kind: 'wayar', x: def.x, y: def.row - 1.65, w: def.w, h: 0.75, vx: 0, vy: 0, stay: true });
@@ -208,7 +288,8 @@ function fire(s, def, ev) {
       break;
     case 'batu':
       // A boulder rolls down the hill toward the runner.
-      s.hazards.push({ kind: 'batu', x: def.x, y: def.y, w: size.w, h: size.h, vx: -def.speed, vy: 0, bounce: true, bounceV: -6 });
+      // It drops in from above the top of the screen onto the hilltop, then rolls down at you.
+      s.hazards.push({ kind: 'batu', x: def.x, y: Math.min(def.y, (s.view?.y0 ?? Infinity) - size.h - EDGE), w: size.w, h: size.h, vx: -def.speed, vy: 0, bounce: true, bounceV: -6 });
       break;
   }
 }
@@ -216,7 +297,7 @@ function fire(s, def, ev) {
 function moveHazards(s) {
   s.hazards = s.hazards.filter((h) => {
     if (h.falls) {
-      h.vy = Math.min(MAX_FALL, h.vy + GRAVITY * 0.75 * DT);
+      h.vy = Math.min(h.maxFall ?? MAX_FALL, h.vy + GRAVITY * 0.75 * DT);
       h.y += h.vy * DT;
       // It stops on the road and lies there harmless, for a moment.
       if (!h.harmless && overlapsSolid(s, h.x, h.y + h.h, h.w, 0.01)) {
@@ -239,15 +320,33 @@ function moveHazards(s) {
         h.y = Math.ceil(h.y + h.h) - h.h - 0.01;
         h.vy = h.bounceV ?? -11; // a ball bounces about two tiles high; a boulder lower
       }
-      return h.y < H + 1 && h.x > s.x - 20;
+      return h.y < H + 1 && inPlay(s, h.x);
     }
     if (h.kind === 'jentolak') {
       h.drive -= DT;
       if (h.drive <= 0 && h.vx < 0) h.vx = 9; // and back it goes
       h.x += h.vx * DT;
-      return h.x < s.x + 25;
+      return inPlay(s, h.x);
     }
-    if (h.kind === 'pancut' || h.kind === 'buaya') {
+    if (h.kind === 'pancut') {
+      h.timer -= DT;
+      if (h.timer <= 0) {
+        h.on = !h.on;
+        h.timer = h.on ? h.onTime : h.offTime;
+        if (h.on) {
+          h.bursts -= 1;
+          h.front = h.tail = h.top;
+        }
+      }
+      // On, the front falls to the road; off, the tail follows it down.
+      if (h.on) h.front = Math.min(h.base, h.front + JET_FALL * DT);
+      else h.tail = Math.min(h.front, h.tail + JET_FALL * DT);
+      h.y = h.tail;
+      h.h = h.front - h.tail;
+      h.harmless = h.h < 0.05;
+      return h.bursts > 0 || h.on || h.h > 0;
+    }
+    if (h.kind === 'buaya') {
       h.timer -= DT;
       if (h.timer <= 0) {
         h.on = !h.on;
@@ -267,8 +366,11 @@ function moveHazards(s) {
       }
       return false;
     }
+    // Caught up from behind and gone past: speed off, so it doesn't hang about in front of the
+    // runner into the next trick.
+    if (h.passes && h.x > s.x + PLAYER.w + 0.3) h.vx = Math.min(PASS_OFF, h.vx + 30 * DT);
     h.x += h.vx * DT;
-    return h.x > s.x - 20 && h.x < s.x + 20;
+    return inPlay(s, h.x);
   });
   s.debris = s.debris.filter((d) => {
     d.vy += GRAVITY * DT;
@@ -293,11 +395,27 @@ export function step(s, input = {}) {
     if (trap.done) continue;
     // A switch only works once the gate it opens has come down.
     if (trap.def.needs && !s.traps.some((o) => o.def.id === trap.def.needs && o.done)) continue;
-    const { at, rows } = trap.def;
-    if (trap.setAt == null && cx >= at[0] && cx <= at[1] && (!rows || (cy >= rows[0] && cy <= rows[1]))) trap.setAt = s.t;
+    if (trap.setAt == null && setsOff(s, trap.def, cx, cy)) trap.setAt = s.t;
     if (trap.setAt != null && s.t - trap.setAt >= (trap.def.delay ?? 0)) {
       trap.done = true;
       fire(s, trap.def, ev);
+    }
+  }
+
+  // Fake patches: crack as the runner comes near (from either side), then drop.
+  for (const p of s.cracks) {
+    if (p.fallen) continue;
+    if (p.timer == null && cx >= p.x0 - CRACK_NEAR && cx <= p.x1 + CRACK_NEAR) {
+      p.timer = CRACK_TIME;
+      ev.push({ type: 'trap', trap: 'retak' });
+    }
+    if (p.timer != null && (p.timer -= DT) <= 0) {
+      p.fallen = true;
+      for (let x = p.x0; x < p.x1; x++) {
+        s.debris.push({ x, y: p.y, vy: 0 });
+        s.grid[p.y][x] = '.';
+      }
+      ev.push({ type: 'trap', trap: 'runtuh' });
     }
   }
 

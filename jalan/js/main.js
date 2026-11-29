@@ -1,10 +1,10 @@
 // Jalan: screens, the game loop, controls, levels in a row, results and the board.
 // Nothing about a run is kept: each Main starts fresh, and only the final score is sent to the
-// leaderboard. Each try at a level picks its traps afresh, and after a death never the same trick
-// that just got the player, so the road can't simply be learnt.
+// leaderboard. Each try at a level picks its traps afresh, and after a death the section where the
+// player fell gets a different trick, so the road can't simply be learnt.
 import { parseLevel, createAttempt, step, levelPoints, DT, PLAYER } from './road.js';
-import { buildGround, rollTraps, LEVEL_COUNT } from './gen.js';
-import { createFx, burst, say, drawScene } from './scene.js';
+import { buildGround, rollTraps, sectionAt, LEVEL_COUNT } from './gen.js';
+import { createFx, burst, say, drawScene, setRunner, runnerColor } from './scene.js';
 import { setMuted, unlockSound, play as playSound } from './sound.js';
 import { initAppsWarga, appsWargaHaptic, appsWargaShare, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
 import { initFromArked, backToArked, shareUrl } from '../../shared/arked-link.js';
@@ -40,7 +40,7 @@ const QUIPS = {
   tiang: ['Tiang pun nak rehat!', 'Tak sempat lari!', 'Bonk!'],
   longkang: ['Plup! Basah!', 'Mandi percuma!', 'Basah lencun!'],
   jentolak: ['Jentolak menang!', 'Patut undur tadi…', 'Jentolak tak nampak saya!'],
-  pancut: ['Basah kuyup!', 'Air pancut kuat betul!', 'Sabar, tunggu sekejap!'],
+  pancut: ['Basah kuyup!', 'Air dari langit!', 'Sabar, tunggu air berhenti!'],
   wayar: ['Zap! Jangan lompat!', 'Rambut berdiri!', 'Bzzzt!'],
   buaya: ['Buaya lapar!', 'Sabar, tunggu buaya turun!', 'Snap!'],
   batu: ['Batu golek!', 'Bergolek-golek!', 'Undur, undur!'],
@@ -49,6 +49,16 @@ export const LIVES = 3;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 let soundOn = true; // for this visit only: nothing is saved
+// The runner: 'lelaki' (a man in a songkok) or 'perempuan' (a woman in a tudung). Kept on this
+// phone only (a convenience, not part of the shared profile).
+const WATAK_KEY = 'jalan.watak';
+let watak = (() => {
+  try {
+    return localStorage.getItem(WATAK_KEY) === 'perempuan' ? 'perempuan' : 'lelaki';
+  } catch {
+    return 'lelaki';
+  }
+})();
 let game = null;
 // { levels, index, s (the attempt), phase: 'ready'|'running'|'paused'|'dying'|'between'|'over',
 //   score, deaths, levelDeaths, levelTime, totalTime, cleared: [], fx, acc, lastTs, prevJump }
@@ -100,8 +110,26 @@ function go(path, replace = false) {
   route();
 }
 
+/** A run with points on the board: leaving it must not throw them away. */
+const atStake = () => Boolean(game && game.phase !== 'over' && game.score > 0);
+
+/**
+ * ‹ or the phone's Back during a run with points: the first press pauses (Sambung, Ulang tahap,
+ * Tamatkan & rekod markah); a second, while paused, ends the run and records it.
+ */
+function requestLeave() {
+  if (game.phase === 'paused') return finish(false);
+  if (game.phase === 'ready') return showPause();
+  pause();
+}
+
 function route() {
   const path = location.hash.replace(/^#\/?/, '');
+  if (path !== 'main' && atStake()) {
+    // Back left the game screen: put it back, then pause (or end and record).
+    history.pushState({ up: true }, '', '#/main');
+    return requestLeave();
+  }
   if (path !== 'main') stopGame();
   switch (path) {
     case 'main':
@@ -116,6 +144,26 @@ function route() {
 }
 
 // ---------- home ----------
+
+function renderWatak() {
+  for (const b of document.querySelectorAll('[data-watak]')) {
+    const on = b.dataset.watak === watak;
+    b.setAttribute('aria-checked', String(on));
+    b.tabIndex = on ? 0 : -1; // one tab stop for the group; arrows move within it
+  }
+  setRunner(watak);
+}
+
+function chooseWatak(kind) {
+  watak = kind;
+  try {
+    localStorage.setItem(WATAK_KEY, kind);
+  } catch {
+    // Not kept: fine for this visit.
+  }
+  renderWatak();
+  appsWargaHaptic('selection');
+}
 
 function renderSound() {
   $('#set-sound').setAttribute('aria-checked', String(soundOn));
@@ -140,6 +188,7 @@ function startGame() {
     cleared: [], fx: createFx(), acc: 0, lastTs: 0, prevJump: false,
   };
   show('game');
+  $('#lives').replaceChildren(); // a new run starts with fresh red hearts, without a pop
   // Tell Arked Warga this game was played (its continue card).
   writeShared(gameKey(GAME_ID), { ...readShared(gameKey(GAME_ID)), lastPlayedAt: Date.now(), daily: null });
   fitCanvas();
@@ -155,6 +204,7 @@ function openLevel() {
   game.levelDeaths = 0;
   game.levelTime = 0;
   game.phase = 'ready';
+  game.pauseWanted = false; // the card below is a pause of its own
   renderHud();
   draw(performance.now(), 0);
   const card = h('div');
@@ -183,25 +233,41 @@ function start() {
   rafId = requestAnimationFrame(loop);
 }
 
+/**
+ * Pause, when the player looks away or presses Back. While the runner is dying or a level is
+ * being won, the pause waits until play would carry on.
+ */
 function pause() {
-  if (game?.phase !== 'running') return;
+  if (!game) return;
+  if (game.phase === 'dying' || game.phase === 'between') game.pauseWanted = true;
+  if (game.phase === 'running') showPause();
+}
+
+function showPause() {
   game.phase = 'paused';
+  game.pauseWanted = false;
   releaseAll();
   playSound('rest');
   const card = h('div');
-  card.append(h('h2', null, 'Rehat'), h('p', null, `Tahap ${game.index + 1} · ${game.lives} nyawa · ${fmt(game.score)} mata`));
+  // Just the title: the level, lives and points are all in the bar above.
+  card.append(h('h2', 'jl-pause-title', 'Rehat'));
   const btn = h('button', 'btn btn-gold', 'Sambung');
   btn.type = 'button';
   btn.addEventListener('click', start);
   // A way out if ever stuck: try the level again, for a life.
-  const again = h('button', 'btn btn-ghost', 'Ulang tahap (−1 ❤️)');
+  const again = h('button', 'btn btn-ghost');
+  const label = h('span', null, 'Ulang tahap (−1');
+  label.append(heart(), ')'); // one child, so the button's gap doesn't space out the heart
+  again.append(label);
+  again.setAttribute('aria-label', 'Ulang tahap, tolak 1 nyawa');
   again.type = 'button';
   again.addEventListener('click', restartLevel);
   const end = h('button', 'btn btn-ghost', 'Tamatkan & rekod markah');
   end.type = 'button';
   end.addEventListener('click', () => finish(false));
   const row = h('div', 'jl-card-actions');
-  row.append(btn, again, end);
+  // Ulang only once this try has begun (not on a level's opening card).
+  row.append(...[btn, game.s.t > 0 && again, end].filter(Boolean));
   card.append(row);
   overlay(card);
 }
@@ -264,6 +330,7 @@ function onEvent(e) {
       break;
     case 'die':
       game.phase = 'dying';
+      game.deathX = cx;
       game.deaths += 1;
       game.levelDeaths += 1;
       // Keep a held direction through the death (a thumb still on ▶ carries on); only the jump lets go.
@@ -272,7 +339,7 @@ function onEvent(e) {
       playSound('die');
       appsWargaHaptic('notification', 'error');
       fx.shake = 1;
-      burst(fx, cx, Math.min(11.5, s.y + PLAYER.h / 2), '#2f9e6a', 22);
+      burst(fx, cx, Math.min(11.5, s.y + PLAYER.h / 2), runnerColor(), 22);
       say(fx, cx, Math.min(11, s.y), pick(QUIPS[e.cause] ?? QUIPS.lubang), '#fff');
       game.lives -= 1;
       $('#lives').classList.remove('shake');
@@ -285,9 +352,11 @@ function onEvent(e) {
       }
       say(fx, cx, Math.min(11, s.y) + 1.2, game.lives === 1 ? 'Nyawa terakhir!' : `Tinggal ${game.lives} nyawa`, '#ffb3b3');
       later(() => {
-        retry();
+        retry(game.deathX);
         game.phase = 'running';
         game.acc = 0;
+        // Looked away (or pressed Back) while dying: don't carry on unseen.
+        if (game.pauseWanted || document.hidden) showPause();
       }, 1000);
       break;
     case 'win': {
@@ -300,6 +369,11 @@ function onEvent(e) {
       playSound(last ? 'done' : 'win');
       appsWargaHaptic('notification', 'success');
       say(fx, cx, s.y, `Sampai! +${points}`, '#ffd54a');
+      // A level cleared gives a life back, up to LIVES.
+      if (!last && game.lives < LIVES) {
+        game.lives += 1;
+        say(fx, cx, s.y + 1.2, '+1 nyawa', '#ffb3b3');
+      }
       later(() => {
         if (last) return finish(true);
         game.index += 1;
@@ -318,19 +392,26 @@ function restartLevel() {
   game.deaths += 1;
   game.levelDeaths += 1;
   if (game.lives <= 0) return finish(false);
-  retry();
+  retry(game.s.x + PLAYER.w / 2);
   overlay(null);
   start();
 }
 
-/** A new try at the current level: same road, all its tricks rolled again. */
-function retry() {
-  const before = game.def.kinds.join();
-  let def = rollTraps(game.ground);
-  for (let i = 0; i < 12 && def.kinds.join() === before; i++) def = rollTraps(game.ground);
+/**
+ * A new try at the current level: same road, all its tricks rolled again, and the section where
+ * the player was (at x) never gets the same trick twice in a row. Before the first section, the
+ * set as a whole changes.
+ */
+function retry(x) {
+  const before = game.def.kinds;
+  const i = sectionAt(game.ground, x);
+  let def = rollTraps(game.ground, Math.random, i >= 0 ? { section: i, kind: before[i] } : null);
+  for (let n = 0; n < 30 && i < 0 && def.kinds.join() === before.join(); n++) def = rollTraps(game.ground);
   game.def = def;
   game.level = parseLevel(def);
+  const seen = game.s.view;
   game.s = createAttempt(game.level);
+  game.s.view = seen; // until the next frame measures it again
 }
 
 /** Runs `fn` after `ms`, unless the game was left meanwhile. */
@@ -369,25 +450,51 @@ function fitCanvas() {
   const canvas = $('#road');
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(hgt * dpr);
-  view = { w, h: hgt, dpr };
+  // The stage fills the screen; the bar and counts above, and the buttons below, float over it.
+  const box = stage.getBoundingClientRect();
+  const top = $('.jl-status').getBoundingClientRect().bottom - box.top + 8;
+  const bottom = box.bottom - $('.jl-pads').getBoundingClientRect().top + 6;
+  view = { w, h: hgt, dpr, top, bottom };
 }
 
 function draw(t, dt) {
   if (!game?.s) return;
-  drawScene($('#road').getContext('2d'), view, game.s, game.fx, t, dt);
+  // The rules learn where the screen's edges are (s.view), so a lorry, bike, cat, bird or ball
+  // drives in from off the screen instead of popping up on it.
+  game.s.view = drawScene($('#road').getContext('2d'), view, game.s, game.fx, t, dt);
 }
 
 function renderHud() {
   if (!game) return;
   $('#game-title').textContent = `Tahap ${game.index + 1}/${LEVEL_COUNT}`;
   $('#game-sub').textContent = `${fmt(game.score)} mata`;
-  $('#deaths').textContent = String(game.deaths);
-  const lives = $('#lives');
-  if (lives.dataset.n !== String(game.lives)) {
-    lives.dataset.n = String(game.lives);
-    lives.replaceChildren(...Array.from({ length: LIVES }, (_, i) => h('span', i < game.lives ? null : 'lost', '❤️')));
-  }
+  renderLives();
   $('#clock').textContent = formatTime(game.totalTime);
+}
+
+/**
+ * A heart (the #jl-heart symbol in index.html), red, or grey once `lost`. Drawn, not an emoji,
+ * so it looks the same on every phone and can change colour.
+ */
+function heart(lost = false) {
+  const t = document.createElement('template');
+  t.innerHTML = `<svg class="jl-heart${lost ? ' lost' : ''}" viewBox="0 0 24 24" aria-hidden="true"><use href="#jl-heart"/></svg>`;
+  return t.content.firstChild;
+}
+
+/** The hearts at the top left: one turns grey (with a pop) when a life goes, red when one comes back. */
+function renderLives() {
+  const box = $('#lives');
+  if (box.children.length !== LIVES) box.replaceChildren(...Array.from({ length: LIVES }, (_, i) => heart(i >= game.lives)));
+  [...box.children].forEach((el, i) => {
+    const lost = i >= game.lives;
+    if (el.classList.contains('lost') === lost) return;
+    el.classList.toggle('lost', lost);
+    el.classList.remove('pop');
+    void el.getBoundingClientRect();
+    el.classList.add('pop');
+  });
+  box.setAttribute('aria-label', `${game.lives} nyawa`);
 }
 
 // ---------- controls ----------
@@ -443,11 +550,11 @@ function onKey(e, down) {
 function renderResult() {
   const r = lastResult;
   show('result');
-  $('#res-badge').textContent = r.allDone ? (r.deaths <= 10 ? '🏆' : '🏠') : '🕳️';
+  $('#res-badge').textContent = r.allDone ? (r.deaths <= 10 ? '🏆' : '🏠') : r.outOfLives ? '😵' : '🏁';
   $('#res-title').textContent = r.allDone ? 'Sampai Rumah!' : r.outOfLives ? 'Nyawa Habis!' : 'Berhenti Rehat';
   $('#res-mode').textContent = r.allDone
     ? `Semua ${r.total} tahap · ${formatTime(r.seconds)}`
-    : `Tersangkut di Tahap ${r.reached} daripada ${r.total} · ${formatTime(r.seconds)}. Main Lagi bermula dari Tahap 1.`;
+    : `Tersangkut di Tahap ${r.reached} daripada ${r.total} · ${formatTime(r.seconds)}. Main lagi bermula dari Tahap 1.`;
   $('#res-levels').textContent = `${r.cleared.length}/${r.total}`;
   $('#res-deaths').textContent = String(r.deaths);
   $('#res-score').textContent = fmt(r.score);
@@ -507,7 +614,7 @@ async function submitResult(r) {
 
 async function shareResult() {
   const r = lastResult;
-  const text = `${TITLE} · ${r.cleared.length}/${r.total} tahap\n🕳️ Mati ${r.deaths} kali · ${fmt(r.score)} mata`;
+  const text = `${TITLE} · ${r.cleared.length}/${r.total} tahap\n💀 Mati ${r.deaths} kali · ${fmt(r.score)} mata`;
   const url = shareUrl();
   const viaApp = await appsWargaShare({ text, url, title: TITLE });
   if (viaApp) return;
@@ -547,6 +654,15 @@ function init() {
     toast('Memuat semula…');
     hardReload();
   });
+  for (const b of document.querySelectorAll('[data-watak]')) b.addEventListener('click', () => chooseWatak(b.dataset.watak));
+  // Arrow keys move between the two choices, as in any radio group.
+  $('#set-watak').addEventListener('keydown', (e) => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
+    chooseWatak(watak === 'lelaki' ? 'perempuan' : 'lelaki');
+    document.querySelector(`[data-watak="${watak}"]`).focus();
+  });
+  renderWatak();
   $('#set-sound').addEventListener('click', () => {
     soundOn = !soundOn;
     renderSound();
@@ -557,7 +673,7 @@ function init() {
   $('#btn-play').addEventListener('click', () => go('main'));
   $('#btn-board').addEventListener('click', () => go('papan'));
 
-  $('#btn-quit').addEventListener('click', () => go(''));
+  $('#btn-quit').addEventListener('click', () => (atStake() ? requestLeave() : go('')));
   $('#btn-pause').addEventListener('click', () => (game?.phase === 'running' ? pause() : start()));
   initPads();
   document.addEventListener('keydown', (e) => onKey(e, true));

@@ -17,7 +17,7 @@ AppsWarga app (hub repo: `nullifye/arcade`). Static site on GitHub Pages, no bui
 | Pemadam (3D eraser flicking, against the AI) | [`pemadam/`](pemadam/) | https://nullifye.github.io/warga-games/pemadam/ |
 | Congak Matematik (mental arithmetic on a blackboard) | [`congak/`](congak/) | https://nullifye.github.io/warga-games/congak/ |
 | Letup-Letup (falling-stack match-3 with campus birds) | [`letup-letup/`](letup-letup/) | https://nullifye.github.io/warga-games/letup-letup/ |
-| Jalan (troll platformer: random tricks, 3 lives) | [`jalan/`](jalan/) | https://nullifye.github.io/warga-games/jalan/ |
+| Jalan (troll platformer: random tricks, 10 levels) | [`jalan/`](jalan/) | https://nullifye.github.io/warga-games/jalan/ |
 
 The site root redirects to the hub. Each game shows its version at the bottom of its home
 screen (tap it for a fresh reload); bump it when the game changes.
@@ -113,6 +113,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Pemadam | 1,000 | 100 |
 | Congak Matematik | 8,000 | 150 |
 | Letup-Letup | 50,000 | 300 |
+| Jalan | 60,000 | 200 |
 
 ## Teka Kata
 
@@ -498,3 +499,54 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   dimmer than the board's birds.
 - Rules in `letup-letup/js/rules.js` (unit-tested); every game goes to `arked_record`. `?debug`
   exposes `window.__lt` for browser tests.
+
+## Jalan
+
+- A troll platformer: run home along a road full of tricks. 10 levels; level n has 2n road
+  sections, each with its own ground (flat road, drain, step, hill, tunnel, river with a
+  bridge) and one trick that suits it, and nothing else. From level 3 the house at the end may
+  also run off or be locked, with its key back down the road.
+- Tricks are weighed one by one (`WEIGHT` in `jalan/js/gen.js`): turn-back ones (a gate with a
+  switch behind you, a bulldozer, a shut tunnel, a falling bridge) most, then dizzy and
+  "don't jump" ones, then jump ones (lorry, motorbike, cat, ball, durian, falling tree…).
+- A fake patch of road over a drain (trick `retak`, on flat road, with nothing else in its
+  section) shows a faint hairline crack. When the runner comes within 1.5 tiles it shakes and
+  cracks for 0.35 s, then drops: running on blindly lands you on it as it goes, a jump on the
+  crack clears it (`CRACK_NEAR`, `CRACK_TIME` in `jalan/js/road.js`).
+- Never the same trick twice in a row: neighbouring sections always differ, counting tricks
+  that look alike as one (`LOOKS` in `jalan/js/gen.js`: every tunnel gate, every falling
+  bridge, a motorbike on the road or in a tunnel, a low or high bird, the dizzy spells, …).
+- A death puts the runner back at the level's start with its tricks rolled again, and the
+  section where the runner fell gets a different trick. The ground stays the same.
+- Things that move in (lorry, motorbike, cat, bird, ball, bulldozer) start just past the edge
+  of the screen and drive in, wherever that edge is on the phone or computer (the page tells
+  the rules what the screen shows, `s.view`); the boulder drops in from above the screen onto
+  its hill. A durian, coconut or signboard drops fast from the top of the screen, set off when a
+  runner at full speed would meet it as it lands (stop when you see it). The water jet (trick
+  `pancut`) pours from the top of the screen: a few drops, then the stream falls to the road
+  (deadly only where the water is) and splashes; off, it drains from the top, and drips fall
+  along its line just before it pours again. On 0.8 s, off 0.9 s, three times; set off, like
+  the drops, to meet a runner at full speed.
+- 5 tiles of plain road after every section (`BREATHER`), so one trick has played out before
+  the next: at full speed, neighbouring tricks fire at least 1.2 s apart (tests check).
+- Something that catches the runner up from behind (cat, motorbike, lorry) speeds off once
+  past, so it doesn't hang about into the next trick.
+- Speeds rise a little each level. The cat comes from behind at 10 tiles a second (the runner
+  does 7.5); the motorbike at 9 on the road, from either side, and 7 through a tunnel; the lorry
+  at 8.5, mostly from ahead; a bird flies in from ahead at 5.
+- 3 lives for the whole run; each level cleared gives one back (up to 3). Out of lives, the run
+  ends and the next starts from level 1.
+- Points per level: 25 × the level's length in tiles − 60 a death − 6 a second, at least 100.
+  The whole run is one round for `arked_record`, sent when it ends: all levels done, out of
+  lives, or **Tamatkan & rekod markah**. With points at stake, ‹ or the phone's Back pauses
+  first; pressed again while paused, it ends the run and records it.
+- Controls: ◀ ▶ and LOMPAT (hold to jump higher), or arrow keys / WASD and Space; P or Esc
+  pauses. Pauses when the page is hidden, the window loses focus, or AppsWarga goes to the
+  background (if that happens while the runner is dying, play comes back paused).
+- **Watak** on the home screen: the runner is a man in a songkok (Lelaki) or a woman in a
+  long tudung over her whole body (Perempuan), drawn in `jalan/js/scene.js`; the choice is kept on the phone
+  (`localStorage` `jalan.watak`, not in the shared profile).
+- **Bunyi**: synthesised effects (`jalan/js/sound.js`, no files).
+- Rules in `jalan/js/road.js` (fixed 1/60 s steps) and the levels in `jalan/js/gen.js`, both
+  unit-tested: random early levels are solved by a search, keys lie where they can be reached.
+  On localhost, `?tahap=5` starts at level 5 (such runs aren't recorded).

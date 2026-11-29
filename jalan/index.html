@@ -34,6 +34,13 @@
   <script type="module" src="js/main.js"></script>
 </head>
 <body data-screen="home">
+  <!-- The heart for lives (main.js heart()): its colour is the svg's `color`, the shine's opacity --shine. -->
+  <svg style="position: absolute; width: 0; height: 0; overflow: hidden" aria-hidden="true">
+    <symbol id="jl-heart" viewBox="0 0 24 24">
+      <path d="M12 20.6C6.1 16.4 2.4 13 2.4 8.9 2.4 6 4.6 3.7 7.5 3.7c1.9 0 3.5 1 4.5 2.6 1-1.6 2.6-2.6 4.5-2.6 2.9 0 5.1 2.3 5.1 5.2 0 4.1-3.7 7.5-9.6 11.7z" fill="currentColor" stroke="rgba(0, 0, 0, 0.16)" stroke-width="1.2" stroke-linejoin="round"/>
+      <ellipse cx="7.4" cy="8.3" rx="2.1" ry="1.3" transform="rotate(-38 7.4 8.3)" fill="#fff" style="opacity: var(--shine, 0.6)"/>
+    </symbol>
+  </svg>
   <div id="app">
     <!-- Laman utama -->
     <section id="screen-home" class="screen screen-home">
@@ -66,11 +73,40 @@
 
       <ul class="jl-facts">
         <li><b>10</b><span>tahap</span></li>
-        <li><b>🕳️</b><span>helah rawak</span></li>
-        <li><b>❤️×3</b><span>untuk semua tahap</span></li>
+        <li><b>🎲</b><span>helah rawak</span></li>
+        <li><b><svg class="jl-heart" viewBox="0 0 24 24" aria-hidden="true"><use href="#jl-heart"/></svg>×3</b><span>+1 setiap tahap lulus</span></li>
       </ul>
 
       <div class="jl-settings" role="group" aria-label="Tetapan">
+        <!-- The runner: a man in a songkok, or a woman in a tudung (main.js, kept on this phone). -->
+        <div class="jl-watak">
+          <span class="switch-text" id="watak-label">
+            <strong>Watak</strong>
+            <small>Pilih pelari anda</small>
+          </span>
+          <div class="jl-watak-opts" id="set-watak" role="radiogroup" aria-labelledby="watak-label">
+            <button type="button" role="radio" aria-checked="true" data-watak="lelaki" aria-label="Lelaki">
+              <svg viewBox="0 4.5 40 40" aria-hidden="true">
+                <ellipse cx="20" cy="32" rx="11" ry="8.5" fill="#2f9e6a"/>
+                <circle cx="20" cy="20" r="7.5" fill="#f4c89a"/>
+                <rect x="12.6" y="9.6" width="14.8" height="5.2" fill="#141414"/>
+                <rect x="12.6" y="14" width="14.8" height="0.8" fill="#ffd54a"/>
+                <circle cx="17.4" cy="20" r="1.1" fill="#141414"/>
+                <circle cx="22.6" cy="20" r="1.1" fill="#141414"/>
+              </svg>
+            </button>
+            <button type="button" role="radio" aria-checked="false" data-watak="perempuan" aria-label="Perempuan">
+              <svg viewBox="0 4.5 40 40" aria-hidden="true">
+                <!-- A long tudung over the whole body, as in the game. -->
+                <path d="M20 9c7.4 0 9.6 5.6 9 10.6 1.5 4 3 8.6 3.4 16.4-3.6 2.4-8 3.2-12.4 3.2s-8.8-.8-12.4-3.2C8 28.2 9.5 23.6 11 19.6 10.4 14.6 12.6 9 20 9z" fill="#e85d8f"/>
+                <path d="M16.6 28c-.6 3-.7 6.2-.4 9.4M23.4 28c.6 3 .7 6.2.4 9.4" fill="none" stroke="#c4436f" stroke-width="0.9" stroke-linecap="round"/>
+                <ellipse cx="20" cy="19.6" rx="6" ry="6.8" fill="#f4c89a" stroke="#c4436f" stroke-width="0.9"/>
+                <circle cx="17.6" cy="19.8" r="1.1" fill="#141414"/>
+                <circle cx="22.4" cy="19.8" r="1.1" fill="#141414"/>
+              </svg>
+            </button>
+          </div>
+        </div>
         <button type="button" class="switch-row" id="set-sound" role="switch" aria-checked="true">
           <span class="switch-text">
             <strong>Bunyi</strong>
@@ -104,9 +140,11 @@
         </button>
       </header>
       <div class="jl-status">
-        <span class="jl-lives" id="lives" aria-label="Nyawa"></span>
-        <span>💀 <b id="deaths">0</b></span>
-        <span>⏱️ <b id="clock">0:00</b></span>
+        <span class="jl-lives" id="lives" role="img" aria-label="Nyawa"></span>
+        <span class="jl-clock">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 9.5v4.2l2.6 1.6M10 3h4M12 3v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <b id="clock">0:00</b>
+        </span>
       </div>
       <div class="jl-stage" id="stage">
         <canvas id="road" aria-label="Jalan ke rumah"></canvas>
@@ -205,15 +243,15 @@
   <dialog id="dlg-help" class="dialog">
     <h2>Cara Bermain</h2>
     <ol class="help-list">
-      <li>Bawa watak anda pulang ke <b>rumah</b> 🏠 di setiap tahap.</li>
+      <li>Bawa watak anda pulang ke <b>rumah</b> 🏠 di setiap tahap. Pilih watak di laman utama: <b>lelaki</b> bersongkok atau <b>perempuan</b> bertudung.</li>
       <li>Butang <b>◀ ▶</b> untuk bergerak, <b>LOMPAT</b> untuk melompat (tekan lama, lompat lebih tinggi). Papan kekunci: anak panah dan Space.</li>
       <li>Jalan ini <b>penuh helah</b>: lubang tiba-tiba, paku, lori, motosikal, kucing, bola, burung, durian, kelapa, pokok tumbang, tembok… malah rumah pun boleh lari!</li>
-      <li>Bukan semua helah perlu lompat! Burung <b>tinggi</b> atau <b>wayar</b> berpercik: jangan lompat. <b>Jentolak</b>: undur dulu, tunggu ia pergi. <b>Air pancut</b>: berhenti, tunggu, kemudian lari. <b>Rumah di tengah jalan</b>? Itu rumah palsu!</li>
+      <li>Bukan semua helah perlu lompat! Burung <b>tinggi</b> atau <b>wayar</b> berpercik: jangan lompat. <b>Jentolak</b>: undur dulu, tunggu ia pergi. <b>Pancutan air</b> dari langit: berhenti, tunggu ia berhenti, kemudian lari. <b>Rumah di tengah jalan</b>? Itu rumah palsu!</li>
       <li>Jalan naik <b>bukit</b>, masuk <b>terowong</b> dan menyeberang <b>sungai</b>. Terowong tertutup? Undur dan panjat bukit. Jambatan runtuh? Naik ke batu di atas. <b>Pagar tinggi</b>? Patah balik, pijak <b>SUIS</b> merah.</li>
       <li>Rumah <b>berkunci</b>? Kuncinya ada jauh di belakang (ikut anak panah 🔑). <b>Pening</b>? Kiri jadi kanan, dan dunia bergoyang!</li>
       <li>Tahap 1 ada 2 helah, tahap 2 ada 4, dan seterusnya. Mati? Cuba lagi, tapi <b>semua helah bertukar</b> setiap kali!</li>
-      <li>Ada <b>3 nyawa sahaja untuk seluruh permainan</b>, bukan setiap tahap. Nyawa habis, permainan tamat dan mula semula dari Tahap 1.</li>
-      <li>Cepat dan kurang mati = markah lebih. Rehat (⏸) untuk tamatkan dan rekod markah.</li>
+      <li>Ada <b>3 nyawa untuk seluruh permainan</b>. Setiap tahap lulus, dapat balik <b>1 nyawa</b> (paling banyak 3). Nyawa habis, permainan tamat dan mula semula dari Tahap 1.</li>
+      <li>Cepat dan kurang mati = markah lebih. Rehat (⏸) atau butang kembali untuk tamatkan dan rekod markah.</li>
     </ol>
     <div class="dialog-actions">
       <button type="button" class="btn btn-primary" id="help-close">Faham!</button>

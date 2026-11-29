@@ -32,13 +32,13 @@ function tone(wave, notes, gain, length, delay = 0) {
   osc.stop(now + length + 0.02);
 }
 
-function rumble(gain, length, freq) {
+function rumble(gain, length, freq, delay = 0) {
   if (!noise) {
     noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  const now = ctx.currentTime;
+  const now = ctx.currentTime + delay;
   const src = ctx.createBufferSource();
   src.buffer = noise;
   const f = ctx.createBiquadFilter();
@@ -60,6 +60,8 @@ export function play(name) {
   if (muted || !ctx || ctx.state !== 'running') return;
   if (name === 'jump') tone('square', [[0, 300], [0.12, 620, 'ramp']], 0.05, 0.14);
   if (name === 'land') tone('sine', [[0, 140], [0.06, 70, 'ramp']], 0.12, 0.08);
+  // A fake patch of road starts to crack: three quick, dry snaps.
+  if (name === 'retak') [0, 0.07, 0.15].forEach((d, i) => tone('square', [[0, 1500 - i * 350], [0.03, 420, 'ramp']], 0.05, 0.045, d));
   if (name === 'runtuh') {
     rumble(0.5, 0.6, 300);
     tone('sine', [[0, 90], [0.4, 40, 'ramp']], 0.25, 0.45);
@@ -90,7 +92,11 @@ export function play(name) {
     tone('sawtooth', [[0, 70], [0.6, 90, 'ramp']], 0.06, 0.7);
     [1.3, 1.6, 1.9].forEach((d) => tone('square', [[0, 1000]], 0.04, 0.12, d));
   }
-  if (name === 'pancut') rumble(0.3, 0.5, 1800);
+  // The water jet: a few drips, then the gush.
+  if (name === 'pancut') {
+    [0, 0.08, 0.15].forEach((d, i) => tone('sine', [[0, 900 + i * 180], [0.05, 1500 + i * 180, 'ramp']], 0.06, 0.06, d));
+    rumble(0.3, 0.6, 1800, 0.2);
+  }
   if (name === 'wayar') tone('sawtooth', [[0, 120]], 0.04, 0.4);
   if (name === 'rumahPalsu') rumble(0.5, 0.6, 300);
   if (name === 'pening') tone('sine', [[0, 600], [0.3, 300, 'ramp'], [0.6, 600, 'ramp']], 0.06, 0.65);

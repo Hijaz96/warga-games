@@ -1,6 +1,7 @@
 // Jalan's drawing on a 2D canvas: a sunny town behind, the road, the scenery, the
-// tricks, the house and the little runner in a songkok. The camera follows the runner.
-import { H, PLAYER, exitBox } from './road.js';
+// tricks, the house and the little runner (a man in a songkok, or a woman in a tudung, as the
+// player chose). The camera follows the runner.
+import { H, PLAYER, exitBox, patchAt, CRACK_TIME } from './road.js';
 import { mulberry32 } from '../../shared/rng.js';
 
 const TAU = Math.PI * 2;
@@ -20,7 +21,7 @@ const TOWN = (() => {
 
 /** Particle effects and words, kept by the page across frames. */
 export function createFx() {
-  return { bits: [], words: [], shake: 0 };
+  return { bits: [], words: [], shake: 0, lead: null };
 }
 
 export function burst(fx, x, y, color, n = 18) {
@@ -35,25 +36,74 @@ export function say(fx, x, y, text, color = '#fff') {
   fx.words.push({ x, y, text, color, t: 0 });
 }
 
+// Where the runner sits across the view: well to the left going on (more road ahead to see),
+// to the right when heading back (for a key or a switch).
+const LEAD_ON = 0.32;
+const LEAD_BACK = 0.62;
+
 /**
- * The tile size and offset for `view` ({ w, h } CSS px): about 12 tiles across on a phone, the
- * camera on the runner, the road at the bottom.
+ * The tile size and offset for `view` ({ w, h, top, bottom } CSS px): about 12 tiles across on a
+ * phone, the camera on the runner (at `lead` of the width). The view fills the screen; `top` and
+ * `bottom` are what the bar and the buttons cover, so the road sits just above the buttons.
  */
-export function layout(view, s) {
-  const ts = Math.floor(Math.min(view.w / 12, view.h / H));
+export function layout(view, s, lead = LEAD_ON) {
+  const { top = 0, bottom = 0 } = view;
+  const ts = Math.max(8, Math.floor(Math.min(view.w / 12, (view.h - top - bottom) / H)));
   const span = ts * s.w;
   let ox;
   if (span <= view.w) ox = Math.floor((view.w - span) / 2);
   else {
     const px = (s.x + PLAYER.w / 2) * ts;
-    ox = Math.round(Math.min(0, Math.max(view.w - span, view.w * 0.4 - px)));
+    ox = Math.round(Math.min(0, Math.max(view.w - span, view.w * lead - px)));
   }
-  return { ts, ox, oy: Math.floor(view.h - ts * H) };
+  return { ts, ox, oy: Math.floor(view.h - bottom - ts * H) };
 }
 
 const isRoad = (c) => c === '#' || c === '=';
 
+/**
+ * A tile; a fake patch of road ('=') is road with a faint hairline crack (a hint for sharp eyes),
+ * and once set off it shakes, sinks a little and its cracks spread until it drops.
+ */
 function drawTile(ctx, s, x, y, ts, t) {
+  if (s.grid[y][x] !== '=') return drawPlainTile(ctx, s, x, y, ts, t);
+  const p = patchAt(s, x, y);
+  const k = p?.timer != null ? 1 - Math.max(0, p.timer) / CRACK_TIME : 0; // 0 → 1 as it goes
+  ctx.save();
+  if (k > 0) ctx.translate((Math.random() - 0.5) * ts * 0.14 * (0.4 + k), k * ts * 0.1);
+  drawPlainTile(ctx, s, x, y, ts, t);
+  crack(ctx, x * ts, y * ts, ts, x, k);
+  ctx.restore();
+}
+
+/** Crack lines on a fake tile: one faint hairline (k = 0), spreading and darkening as k → 1. */
+function crack(ctx, px, py, ts, x, k) {
+  const j = (n) => (((Math.sin(x * 12.9898 + n * 78.233) * 43758.5453) % 1) + 1) % 1; // steady per tile
+  const line = (pts) => {
+    ctx.beginPath();
+    pts.forEach(([u, v], i) => (i ? ctx.lineTo(px + u * ts, py + v * ts) : ctx.moveTo(px + u * ts, py + v * ts)));
+    ctx.stroke();
+  };
+  const main = [[0.18 + 0.25 * j(1), 0.2], [0.42 + 0.12 * j(2), 0.5], [0.3 + 0.25 * j(3), 0.8]];
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  // A light edge just below the dark line, so it reads on dark asphalt without shouting.
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.lineWidth = Math.max(1, ts * 0.03);
+  ctx.save();
+  ctx.translate(0, 1);
+  line(main);
+  ctx.restore();
+  ctx.strokeStyle = `rgba(12,12,16,${0.45 + 0.5 * k})`;
+  ctx.lineWidth = Math.max(1, ts * (0.03 + 0.07 * k));
+  line(main);
+  if (k > 0) {
+    line([main[1], [0.75 + 0.2 * j(4), 0.32 + 0.2 * j(5)], [1, 0.25 + 0.3 * j(6)]]);
+    if (k > 0.4) line([main[1], [0.15, 0.62 + 0.2 * j(7)], [0, 0.5 + 0.3 * j(8)]]);
+  }
+}
+
+function drawPlainTile(ctx, s, x, y, ts, t) {
   const c = s.grid[y][x];
   const px = x * ts;
   const py = y * ts;
@@ -81,7 +131,7 @@ function drawTile(ctx, s, x, y, ts, t) {
       ctx.fillStyle = (x + y) % 2 ? '#7a5532' : '#6f4c2c';
       ctx.fillRect(px, py, ts, ts);
     }
-    // A fake patch ('=') looks exactly like road. No hints.
+    // A fake patch ('=') is drawn as road here; drawTile adds its crack.
   } else if (c === 'H') {
     // Hill: earth, with grass on top.
     const above = y > 0 ? s.grid[y - 1][x] : '.';
@@ -130,19 +180,43 @@ function drawTile(ctx, s, x, y, ts, t) {
     ctx.fillStyle = post ? '#b8c2cc' : '#a0662f';
     ctx.fillRect(px, py + ts * 0.3, ts, ts * 0.15);
   } else if (c === '^') {
+    // Nails: dark steel with red tips and a dark edge, so they stand out against the pale sky.
     ctx.fillStyle = '#8a6a44';
     ctx.fillRect(px + ts * 0.05, py + ts * 0.82, ts * 0.9, ts * 0.18);
-    ctx.fillStyle = '#c9d1d9';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(1, ts * 0.04);
+    ctx.strokeStyle = '#1c1d22';
     for (let k = 0; k < 3; k++) {
       const bx = px + ts * (0.12 + k * 0.28);
+      const tipX = bx + ts * 0.12;
+      const tipY = py + ts * 0.46;
       ctx.beginPath();
       ctx.moveTo(bx, py + ts * 0.84);
-      ctx.lineTo(bx + ts * 0.12, py + ts * 0.5);
+      ctx.lineTo(tipX, tipY);
       ctx.lineTo(bx + ts * 0.24, py + ts * 0.84);
+      ctx.closePath();
+      ctx.fillStyle = '#4a4f58';
+      ctx.fill();
+      ctx.stroke();
+      // A lit left face.
+      ctx.beginPath();
+      ctx.moveTo(bx + ts * 0.03, py + ts * 0.82);
+      ctx.lineTo(tipX, tipY + ts * 0.04);
+      ctx.lineTo(tipX, py + ts * 0.82);
+      ctx.closePath();
+      ctx.fillStyle = '#8b939e';
+      ctx.fill();
+      // A red tip.
+      ctx.beginPath();
+      ctx.moveTo(tipX - ts * 0.045, tipY + ts * 0.13);
+      ctx.lineTo(tipX, tipY);
+      ctx.lineTo(tipX + ts * 0.045, tipY + ts * 0.13);
+      ctx.closePath();
+      ctx.fillStyle = '#e63946';
       ctx.fill();
     }
   } else if (c === '~' && y > 0 && s.grid[y - 1][x] === '=') {
-    // Under a fake patch the drain looks like plain earth too: no giveaway at all.
+    // Under a fake patch the drain looks like plain earth until the patch drops.
     ctx.fillStyle = (x + y) % 2 ? '#7a5532' : '#6f4c2c';
     ctx.fillRect(px, py, ts, ts);
   } else if (c === '~') {
@@ -235,6 +309,20 @@ function houseAt(ctx, cx, base, ts, t) {
   ctx.restore();
 }
 
+// The runner the player chose: 'lelaki' (a man in a songkok) or 'perempuan' (a woman in a tudung).
+let runner = 'lelaki';
+export const setRunner = (kind) => {
+  runner = kind === 'perempuan' ? 'perempuan' : 'lelaki';
+};
+
+const LOOK = {
+  lelaki: { baju: '#2f9e6a' }, // baju Melayu, green
+  perempuan: { baju: '#2f7fc1', tudung: '#e85d8f', tudungEdge: '#c4436f' }, // a long pink tudung over a blue baju kurung
+};
+
+/** The colour the runner is seen in (for the burst when the runner is caught). */
+export const runnerColor = () => LOOK[runner].tudung ?? LOOK[runner].baju;
+
 function drawPlayer(ctx, s, ts, t) {
   const x = (s.x + PLAYER.w / 2) * ts;
   const y = (s.y + PLAYER.h) * ts;
@@ -254,19 +342,54 @@ function drawPlayer(ctx, s, ts, t) {
     ctx.stroke();
   }
   ctx.scale(1 / squash, squash);
-  ctx.fillStyle = '#2f9e6a';
+  const style = LOOK[runner];
+  ctx.fillStyle = style.tudung ?? style.baju; // the long tudung covers her baju completely
   ctx.beginPath();
   ctx.ellipse(0, -r * 1.25, r, r * 0.95, 0, 0, TAU);
   ctx.fill();
-  ctx.fillStyle = '#f4c89a';
-  ctx.beginPath();
-  ctx.arc(0, -r * 1.55, r * 0.62, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = '#141414';
-  ctx.fillRect(-r * 0.6, -r * 2.25, r * 1.2, r * 0.42);
-  ctx.fillStyle = '#ffd54a';
-  ctx.fillRect(-r * 0.6, -r * 1.88, r * 1.2, r * 0.06);
   const look = s.facing * r * 0.18;
+  if (runner === 'perempuan') {
+    // A long tudung: over the head and down over the whole body, framing the face; only the
+    // legs show below it. It sways a little as she runs.
+    const sway = running ? Math.sin(t / 60) * r * 0.06 : 0;
+    ctx.fillStyle = style.tudung;
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 2.33);
+    ctx.bezierCurveTo(r * 0.78, -r * 2.33, r * 0.95, -r * 1.75, r * 0.9, -r * 1.4);
+    ctx.bezierCurveTo(r * 1.0, -r * 1.1, r * 1.08, -r * 0.62, r * 0.86 + sway, -r * 0.38);
+    ctx.quadraticCurveTo(sway, -r * 0.16, -r * 0.86 + sway, -r * 0.38);
+    ctx.bezierCurveTo(-r * 1.08, -r * 0.62, -r * 1.0, -r * 1.1, -r * 0.9, -r * 1.4);
+    ctx.bezierCurveTo(-r * 0.95, -r * 1.75, -r * 0.78, -r * 2.33, 0, -r * 2.33);
+    ctx.fill();
+    // Soft folds in the cloth below the face.
+    ctx.strokeStyle = style.tudungEdge;
+    ctx.lineWidth = Math.max(1, r * 0.06);
+    ctx.lineCap = 'round';
+    for (const k of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(k * r * 0.32, -r * 0.98);
+      ctx.quadraticCurveTo(k * r * 0.5, -r * 0.65, k * r * 0.42 + sway, -r * 0.36);
+      ctx.stroke();
+    }
+    // The face, turned a little the way she runs, with the tudung's edge around it.
+    ctx.fillStyle = '#f4c89a';
+    ctx.strokeStyle = style.tudungEdge;
+    ctx.lineWidth = Math.max(1, r * 0.08);
+    ctx.beginPath();
+    ctx.ellipse(look * 0.4, -r * 1.55, r * 0.5, r * 0.56, 0, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    // A songkok, black with a gold band.
+    ctx.fillStyle = '#f4c89a';
+    ctx.beginPath();
+    ctx.arc(0, -r * 1.55, r * 0.62, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#141414';
+    ctx.fillRect(-r * 0.6, -r * 2.25, r * 1.2, r * 0.42);
+    ctx.fillStyle = '#ffd54a';
+    ctx.fillRect(-r * 0.6, -r * 1.88, r * 1.2, r * 0.06);
+  }
   if (s.dead) {
     ctx.strokeStyle = '#141414';
     ctx.lineWidth = Math.max(1.5, ts * 0.05);
@@ -326,6 +449,216 @@ function lorry(ctx, h, ts) {
   ctx.fillText('LORI', x + w / 2 + (right ? -1 : 1) * w * 0.17, y + hh * 0.5);
 }
 
+/**
+ * The crocodile under the bridge. Up: it leaps side-on out of the river, leaning at the runner,
+ * jaws snapping, tail curling down into a splash. Down: just its eyes, nostrils and the ridges of
+ * its back above the water. (Drawn in tiles from the bridge's surface; its hit box is the same.)
+ */
+function crocodile(ctx, h, ts, t, cx) {
+  const base = (h.y + h.h) * ts; // the bridge's surface
+  const water = base + ts * 1.3; // the river's surface, a tile and a bit below
+  const DARK = '#2f5a20';
+  const BODY = '#4f8a2f';
+  const BELLY = '#c3d68a';
+  const p = (x, y) => [x * ts, y * ts];
+  const shape = (pts, fill) => {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(...p(x, y)) : ctx.moveTo(...p(x, y))));
+    ctx.closePath();
+    ctx.fill();
+  };
+  const eye = (x, y) => {
+    ctx.fillStyle = DARK;
+    ctx.beginPath();
+    ctx.arc(x, y, ts * 0.11, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#ffe14a';
+    ctx.beginPath();
+    ctx.arc(x, y, ts * 0.075, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#141414';
+    ctx.fillRect(x - ts * 0.012, y - ts * 0.06, ts * 0.024, ts * 0.12); // a slit pupil
+  };
+
+  if (!h.on) {
+    // Waiting: eyes and nostrils above the water, and the ridges of its back behind.
+    ctx.save();
+    ctx.translate(cx, water);
+    ctx.fillStyle = BODY;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, ts * 0.42, ts * 0.13, 0, Math.PI, TAU);
+    ctx.fill();
+    for (let k = 0; k < 3; k++) {
+      ctx.fillStyle = DARK;
+      ctx.beginPath();
+      ctx.moveTo(ts * (0.5 + k * 0.22), 0);
+      ctx.lineTo(ts * (0.58 + k * 0.22), -ts * 0.1);
+      ctx.lineTo(ts * (0.66 + k * 0.22), 0);
+      ctx.fill();
+    }
+    ctx.fillStyle = DARK; // nostrils at the snout's end
+    ctx.fillRect(-ts * 0.42, -ts * 0.08, ts * 0.06, ts * 0.05);
+    eye(-ts * 0.08, -ts * 0.13);
+    eye(ts * 0.14, -ts * 0.13);
+    ctx.strokeStyle = 'rgba(220,240,255,0.7)'; // ripples
+    ctx.lineWidth = Math.max(1, ts * 0.03);
+    const rip = (t / 700) % 1;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, ts * (0.5 + rip * 0.4), ts * (0.06 + rip * 0.04), 0, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  // Leaping: a splash where it left the water.
+  ctx.fillStyle = 'rgba(210,238,255,0.9)';
+  for (let k = 0; k < 7; k++) {
+    const a = t / 110 + k * 0.9;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * ts * 0.6, water - Math.abs(Math.sin(a)) * ts * 0.45, ts * 0.07, 0, TAU);
+    ctx.fill();
+  }
+  ctx.save();
+  ctx.translate(cx, base);
+  ctx.rotate(-0.22); // leaning at the runner, who comes from the left
+  // The tail, curling down into the water.
+  ctx.fillStyle = DARK;
+  ctx.beginPath();
+  ctx.moveTo(...p(-0.22, 0.55));
+  ctx.quadraticCurveTo(...p(-0.1, 1.15), ...p(0.3, 1.38));
+  ctx.quadraticCurveTo(...p(0.1, 0.95), ...p(0.24, 0.5));
+  ctx.closePath();
+  ctx.fill();
+  // The body, its pale belly on the front, and ridges down its back.
+  ctx.fillStyle = BODY;
+  ctx.beginPath();
+  ctx.ellipse(0, ts * 0.05, ts * 0.34, ts * 0.74, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = BELLY;
+  ctx.beginPath();
+  ctx.ellipse(-ts * 0.13, ts * 0.1, ts * 0.15, ts * 0.56, 0, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(80,110,40,0.55)'; // belly scales
+  ctx.lineWidth = Math.max(1, ts * 0.025);
+  for (let k = -3; k <= 3; k++) {
+    ctx.beginPath();
+    ctx.moveTo(...p(-0.26, 0.1 + k * 0.14));
+    ctx.lineTo(...p(-0.01, 0.1 + k * 0.14));
+    ctx.stroke();
+  }
+  for (let k = 0; k < 6; k++) {
+    const y = -0.5 + k * 0.2;
+    shape([[0.28, y], [0.44, y + 0.07], [0.3, y + 0.15]], DARK);
+  }
+  // The head: jaws hinged at the top of the body, snapping open and shut.
+  const open = 0.18 + Math.abs(Math.sin(t / 110)) * 0.32;
+  ctx.save();
+  ctx.translate(...p(0, -0.6));
+  shape([[0, 0], [-0.32, -0.9], [0.1, -0.75]], '#d9536f'); // the inside of the mouth
+  // The lower jaw, on the belly side, opening forward.
+  ctx.save();
+  ctx.rotate(-open);
+  shape([[-0.2, 0.06], [0.12, 0.06], [0.02, -0.55], [-0.1, -0.82], [-0.2, -0.78]], BELLY);
+  for (let k = 0; k < 3; k++) shape([[0.06 - k * 0.04, -0.2 - k * 0.2], [0.17 - k * 0.04, -0.27 - k * 0.2], [0.04 - k * 0.04, -0.33 - k * 0.2]], '#fff');
+  ctx.restore();
+  // The upper jaw, with the eye, nostrils and teeth.
+  ctx.save();
+  ctx.rotate(open * 0.35);
+  shape([[-0.24, 0.08], [0.3, 0.08], [0.26, -0.3], [0.1, -0.72], [-0.02, -0.96], [-0.14, -0.9], [-0.2, -0.45]], BODY);
+  for (let k = 0; k < 4; k++) shape([[-0.18 + k * 0.035, -0.32 - k * 0.15], [-0.3 + k * 0.035, -0.37 - k * 0.15], [-0.17 + k * 0.035, -0.43 - k * 0.15]], '#fff');
+  ctx.fillStyle = DARK;
+  ctx.fillRect(...p(-0.08, -0.93), ts * 0.06, ts * 0.06);
+  eye(ts * 0.17, -ts * 0.12);
+  ctx.restore();
+  ctx.restore();
+  ctx.restore();
+}
+
+/**
+ * A football, in the game's flat cartoon style: white with a thick dark outline, a few rounded
+ * black patches that spin as it rolls, a flat crescent of shade, a little squash and stretch as it
+ * bounces, and a shadow on the road that shrinks as it goes up (so you can tell when it lands).
+ */
+function football(ctx, h, ts, t, cx, cy) {
+  const r = (h.w / 2) * ts;
+  const INK = '#1f2430';
+  if (h.floor != null && h.y + h.h <= h.floor + 0.05) {
+    // (No shadow once it has dropped below the road, into a hole.)
+    const up = Math.max(0, h.floor - (h.y + h.h)); // tiles above the road
+    const k = Math.max(0.25, 1 - up / 3);
+    ctx.fillStyle = `rgba(0,0,0,${0.25 * k})`;
+    ctx.beginPath();
+    ctx.ellipse(cx, h.floor * ts - ts * 0.03, r * 1.05 * k, r * 0.28 * k, 0, 0, TAU);
+    ctx.fill();
+  }
+  // Stretched tall while it flies fast up or down, squashed a little as it meets the road.
+  const fly = Math.min(0.14, Math.abs(h.vy) / 70);
+  const sy = h.vy < -9 && h.floor != null && h.floor - (h.y + h.h) < 0.15 ? 0.86 : 1 + fly;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(1 / sy, sy);
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, TAU);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  // A flat crescent of shade, low and to the right.
+  ctx.fillStyle = '#d6dbe6';
+  ctx.beginPath();
+  ctx.arc(r * 0.22, r * 0.22, r, 0, TAU);
+  ctx.arc(-r * 0.05, -r * 0.08, r * 0.9, 0, TAU, true);
+  ctx.fill();
+  // Rounded patches, spinning as it rolls: one in the middle, three round the edge.
+  ctx.rotate(-h.x * 2.2);
+  ctx.fillStyle = INK;
+  ctx.strokeStyle = INK;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = r * 0.12;
+  ctx.beginPath();
+  for (let k = 0; k < 5; k++) {
+    const a = -Math.PI / 2 + (k / 5) * TAU;
+    ctx[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r * 0.27, Math.sin(a) * r * 0.27);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  for (let k = 0; k < 3; k++) {
+    const a = 0.4 + (k / 3) * TAU;
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * r * 0.98, Math.sin(a) * r * 0.98, r * 0.3, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+  // A thick outline, and a small shine.
+  ctx.lineWidth = Math.max(2, r * 0.16);
+  ctx.strokeStyle = INK;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, TAU);
+  ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.42, -r * 0.45, r * 0.16, r * 0.1, -0.7, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** A falling drop of water: round below, pointed above. */
+function waterDrop(ctx, x, y, r) {
+  ctx.fillStyle = 'rgba(120,195,250,0.95)';
+  ctx.beginPath();
+  ctx.moveTo(x, y - r * 2.2);
+  ctx.quadraticCurveTo(x + r * 1.05, y - r * 0.4, x + r, y);
+  ctx.arc(x, y, r, 0, Math.PI);
+  ctx.quadraticCurveTo(x - r * 1.05, y - r * 0.4, x, y - r * 2.2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.beginPath();
+  ctx.arc(x - r * 0.35, y - r * 0.1, r * 0.28, 0, TAU);
+  ctx.fill();
+}
+
 function drawHazard(ctx, h, ts, t) {
   const cx = (h.x + h.w / 2) * ts;
   const cy = (h.y + h.h / 2) * ts;
@@ -369,72 +702,57 @@ function drawHazard(ctx, h, ts, t) {
       return;
     }
     case 'pancut': {
-      // The grate, and the jet when it's on.
-      const gx = h.x * ts;
-      const base = (h.y + h.h) * ts;
-      ctx.fillStyle = '#555a62';
-      ctx.fillRect(gx - ts * 0.05, base - ts * 0.08, h.w * ts + ts * 0.1, ts * 0.1);
-      if (h.on) {
-        const g = ctx.createLinearGradient(gx, 0, gx + h.w * ts, 0);
-        g.addColorStop(0, 'rgba(120,200,255,0.75)');
-        g.addColorStop(0.5, 'rgba(235,250,255,0.95)');
-        g.addColorStop(1, 'rgba(120,200,255,0.75)');
+      // A jet of water pouring down from the top of the screen. It comes in with a few drops,
+      // the stream behind them, and splashes where it lands; off, it drains away from the top,
+      // and just before it comes again a few drips fall along its line.
+      const bw = h.w * ts;
+      const x0 = h.x * ts;
+      const base = h.base * ts;
+      const landed = h.h > 0 && h.front >= h.base - 0.01;
+      ctx.fillStyle = landed ? 'rgba(110,180,235,0.75)' : 'rgba(110,180,235,0.4)'; // the wet patch
+      ctx.beginPath();
+      ctx.ellipse(cx, base - ts * 0.03, bw * (landed ? 1.1 : 0.7), ts * 0.08, 0, 0, TAU);
+      ctx.fill();
+      if (h.h > 0) {
+        const wob = Math.sin(t / 50) * ts * 0.04;
+        const g = ctx.createLinearGradient(x0, 0, x0 + bw, 0);
+        g.addColorStop(0, 'rgba(90,170,240,0.8)');
+        g.addColorStop(0.5, 'rgba(235,248,255,0.95)');
+        g.addColorStop(1, 'rgba(90,170,240,0.8)');
         ctx.fillStyle = g;
-        const wob = Math.sin(t / 50) * ts * 0.05;
-        ctx.fillRect(gx + wob, h.y * ts, h.w * ts, h.h * ts);
-        ctx.fillStyle = 'rgba(200,235,255,0.9)';
-        for (let k = 0; k < 6; k++) {
-          const a = t / 120 + k;
+        ctx.fillRect(x0 + wob, h.y * ts, bw, h.h * ts);
+        // Its front, still falling: rounded, with drops leading the way.
+        if (h.on && !landed) {
           ctx.beginPath();
-          ctx.arc(gx + h.w * ts / 2 + Math.cos(a) * ts * 0.7, h.y * ts + Math.abs(Math.sin(a)) * ts * 0.6, ts * 0.08, 0, TAU);
+          ctx.arc(cx + wob, h.front * ts, bw / 2, 0, Math.PI);
           ctx.fill();
+          for (let k = 0; k < 3; k++) {
+            const dy = h.front + 0.7 + k * 0.75;
+            if (dy < h.base) waterDrop(ctx, cx + (k % 2 ? 0.14 : -0.12) * ts, dy * ts, ts * (0.24 - k * 0.04));
+          }
         }
-      } else {
-        ctx.fillStyle = 'rgba(120,200,255,0.6)';
-        ctx.fillRect(gx + h.w * ts * 0.3, base - ts * 0.3, h.w * ts * 0.4, ts * 0.22);
+        if (landed) {
+          // The splash.
+          ctx.fillStyle = 'rgba(200,235,255,0.9)';
+          for (let k = 0; k < 6; k++) {
+            const a = t / 120 + k;
+            ctx.beginPath();
+            ctx.arc(cx + Math.cos(a) * ts * 0.7, base - Math.abs(Math.sin(a)) * ts * 0.6, ts * 0.08, 0, TAU);
+            ctx.fill();
+          }
+        }
+      } else if (h.bursts > 0 && h.timer < 0.45) {
+        // About to pour again: drips along its line.
+        for (let k = 0; k < 3; k++) {
+          const span = h.base - h.top;
+          const dy = h.top + ((t / 1000) * 22 + k * span / 3) % span;
+          waterDrop(ctx, cx, dy * ts, ts * 0.18);
+        }
       }
       return;
     }
-    case 'buaya': {
-      if (!h.on) {
-        // Just eyes above the water, waiting.
-        ctx.fillStyle = '#3f6b2a';
-        ctx.fillRect(cx - ts * 0.3, (h.y + h.h + 0.85) * ts, ts * 0.6, ts * 0.14);
-        ctx.fillStyle = '#ffe14a';
-        for (const ex of [-0.15, 0.15]) {
-          ctx.beginPath();
-          ctx.arc(cx + ex * ts, (h.y + h.h + 0.85) * ts, ts * 0.06, 0, TAU);
-          ctx.fill();
-        }
-        return;
-      }
-      // Leaping, jaws open.
-      const jaw = Math.abs(Math.sin(t / 90)) * 0.5;
-      ctx.save();
-      ctx.translate(cx, (h.y + h.h) * ts);
-      ctx.fillStyle = '#4f8a2f';
-      ctx.beginPath();
-      ctx.ellipse(0, -h.h * ts * 0.45, h.w * ts * 0.32, h.h * ts * 0.5, 0, 0, TAU);
-      ctx.fill();
-      ctx.save();
-      ctx.translate(0, -h.h * ts * 0.85);
-      ctx.rotate(-jaw);
-      ctx.fillRect(-ts * 0.05, -ts * 0.5, ts * 0.22, ts * 0.5);
-      ctx.restore();
-      ctx.save();
-      ctx.translate(0, -h.h * ts * 0.85);
-      ctx.rotate(jaw);
-      ctx.fillRect(-ts * 0.17, -ts * 0.5, ts * 0.22, ts * 0.5);
-      ctx.restore();
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(-ts * 0.12, -h.h * ts * 1.0, ts * 0.24, ts * 0.06);
-      ctx.fillStyle = '#ffe14a';
-      ctx.beginPath();
-      ctx.arc(ts * 0.1, -h.h * ts * 0.6, ts * 0.06, 0, TAU);
-      ctx.fill();
-      ctx.restore();
-      return;
-    }
+    case 'buaya':
+      return crocodile(ctx, h, ts, t, cx);
     case 'batu': {
       ctx.save();
       ctx.translate(cx, cy);
@@ -541,24 +859,8 @@ function drawHazard(ctx, h, ts, t) {
       ctx.restore();
       return;
     }
-    case 'bola': {
-      ctx.fillStyle = '#fff';
-      ctx.beginPath();
-      ctx.arc(cx, cy, (h.w / 2) * ts, 0, TAU);
-      ctx.fill();
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(-t / 120);
-      ctx.fillStyle = '#141414';
-      for (let k = 0; k < 5; k++) {
-        const a = (k / 5) * TAU;
-        ctx.beginPath();
-        ctx.arc(Math.cos(a) * h.w * 0.25 * ts, Math.sin(a) * h.w * 0.25 * ts, h.w * 0.1 * ts, 0, TAU);
-        ctx.fill();
-      }
-      ctx.restore();
-      return;
-    }
+    case 'bola':
+      return football(ctx, h, ts, t, cx, cy);
     case 'burung': {
       const flap = Math.sin(t / 60) * 0.25 * ts;
       ctx.fillStyle = '#3a3a48';
@@ -626,7 +928,10 @@ function drawHazard(ctx, h, ts, t) {
 /** Draws a frame. `view`: { w, h, dpr }; `fx` effects; `dt` seconds since the last frame. */
 export function drawScene(ctx, view, s, fx, t, dt) {
   const { w, h, dpr } = view;
-  const { ts, ox, oy } = layout(view, s);
+  // The camera glides to the other side when the runner turns round (about half a second).
+  const want = s.facing < 0 ? LEAD_BACK : LEAD_ON;
+  fx.lead = fx.lead == null ? want : fx.lead + (want - fx.lead) * Math.min(1, dt * 4);
+  const { ts, ox, oy } = layout(view, s, fx.lead);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   // Dizzy: the whole world sways.
   if (s.dizzy > 0) {
@@ -776,6 +1081,19 @@ export function drawScene(ctx, view, s, fx, t, dt) {
       ctx.fillText('★', (s.x + PLAYER.w / 2) * ts + Math.cos(a) * ts * 0.45, (s.y - 0.35) * ts + Math.sin(a) * ts * 0.12);
     }
   }
+  // Earth below the road, down to the bottom of the screen (behind the buttons). Drawn last, so
+  // a runner falling down a hole drops out of sight into it; under a hole it is a dark pit.
+  const below = h - oy - H * ts + ts;
+  if (below > ts) {
+    const left = -ox - w * 0.2;
+    const right = w * 1.4 - ox;
+    ctx.fillStyle = '#5e4128';
+    ctx.fillRect(left, H * ts, right - left, below);
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.fillRect(left, H * ts, right - left, ts * 0.12);
+    ctx.fillStyle = '#1d140c';
+    for (let x = x0; x <= x1; x++) if (s.grid[H - 1][x] === '.') ctx.fillRect(x * ts, H * ts, ts, ts * 0.6);
+  }
 
   fx.bits = fx.bits.filter((b) => {
     b.life += dt;
@@ -832,4 +1150,6 @@ export function drawScene(ctx, view, s, fx, t, dt) {
       ctx.fillText('🔑', ax + (left ? 16 : -16), ay + 5);
     }
   }
+  // What the screen shows, in tiles: things that come in from the side start just past its edges.
+  return { x0: -ox / ts, x1: (w - ox) / ts, y0: -oy / ts };
 }
