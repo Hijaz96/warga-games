@@ -53,6 +53,7 @@ modules import only from `shared/`, so a game on another host can copy the folde
 | `puzzle-page.js`, `puzzle-page.css` | The one page shell behind 2048, Susun Blok and Memori (each page sets `<html data-game>`) |
 | `puzzle-engines.js` | Their rules: `Game2048`, `BlockGame`, `MemoryGame` (unit-tested in `tests/`) |
 | `puzzle-sound.js`, `memory-icons.js` | Their synthesised sound effects, and Memori's card pictures |
+| `icons.js` | Small drawn pictures instead of emoji (hearts, clock, person, trophy, house, flag, key, dice, …): SVG on the page (`icon()`, sized by `.ico` in `base.css`) or a canvas (`drawIcon()`) |
 | `vendor/` | Three.js and Rapier with their licences, for the 3D games |
 
 The hub keeps its own copies of `appswarga.js`, `select.js`, `profile-options.js`,
@@ -538,11 +539,29 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   at 8.5, mostly from ahead; a bird flies in from ahead at 5.
 - 3 lives for the whole run; each level cleared gives one back (up to 3). Out of lives, the run
   ends and the next starts from level 1.
+- From level 6 (`CHECKPOINT_FROM` in `jalan/js/gen.js`) a flag stands on the plain road just
+  before the middle section: grey, then green once passed ("Bendera dicapai!"). After that, a
+  death (or **Ulang tahap**) starts the next try at the flag, tricks rolled again as usual.
+- A small red cross marks every spot where the runner died on the current level; the crosses
+  stay through every try at it (the tricks change, the crosses don't), and clear on the next.
+- **Cabaran Harian**: the same 10 levels for everyone that day: each level's road and first
+  tricks come from the date (`jalan:<date>:<level>`); tricks rolled again after a death are
+  random, as in Main Bebas. One try a day, used when the first level's card is passed (backing
+  out from it costs nothing); kept on the phone (`jalan.daily`) and in Arked Warga's progress,
+  sent with the daily mark even at 0 points (a `23505` reply counts as sent). Once started,
+  leaving pauses first, then ends the try; a try cut off by closing the app is recorded when the
+  game next opens. **Main Bebas**: as before, new tricks every run, recorded with points.
+- First-run hints (`jalan.taught`), once each, the first time a trick of that kind comes up: a
+  jump trick ("Tekan lama LOMPAT untuk lompat lebih tinggi!") and a turn-back trick ("Buntu?
+  Kadang-kadang kena undur dulu!"), on a gold chip under the counts for a few seconds.
+- Drawn icons, not emoji (`shared/icons.js`): the hearts, the home screen's dice, the key's
+  arrow, the flag, and the result's badge (a trophy home in 10 deaths or fewer, a house, a
+  dizzy face out of lives, a flag for stopping).
 - Points per level: 25 × the level's length in tiles − 60 a death − 6 a second, at least 100.
   The whole run is one round for `arked_record`, sent when it ends: all levels done, out of
   lives, or **Tamatkan & rekod markah**. With points at stake, ‹ or the phone's Back pauses
   first; pressed again while paused, it ends the run and records it.
-- Controls: ◀ ▶ and LOMPAT (hold to jump higher), or arrow keys / WASD and Space; P or Esc
+- Controls: the left and right buttons and LOMPAT (hold to jump higher), or arrow keys / WASD and Space; P or Esc
   pauses. Pauses when the page is hidden, the window loses focus, or AppsWarga goes to the
   background (if that happens while the runner is dying, play comes back paused).
 - **Watak** on the home screen: the runner is a man in a songkok (Lelaki) or a woman in a
@@ -566,8 +585,8 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   them (`view.top` / `view.bottom`, measured in `main.js`); the pavement keeps G's button
   off the screen's edge. Running power-ups show on a chip of their own under the counts. A
   phone held sideways is asked to turn upright, and the round pauses.
-- Icons are drawn, not emoji (`js/icons.js`, one set of paths for the page's SVG and the
-  canvas): hearts, the person with a hand up (people delivered, centred in the counts), the
+- Icons are drawn, not emoji (`shared/icons.js`, one set of paths for the page's SVG and the
+  canvas; Lif's hearts gold): hearts, the person with a hand up (people delivered, centred in the counts), the
   clock, the powers, and the result's badges.
 - At each stop the doors open, riders for that floor get off, then those waiting get on by
   themselves, one every 0.2 s, until the lift is full (8 places; Pak Cik's trolley takes 2;

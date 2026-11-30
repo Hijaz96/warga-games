@@ -5,7 +5,7 @@ import {
   DT, FLOORS, TOP, LIVES, CAPACITY, DAILY_SECONDS, POWERS,
 } from './rules.js';
 import { createFx, drawScene, layout, floorAt, say, ripple, leave } from './scene.js';
-import { icon } from './icons.js';
+import { icon } from '../../shared/icons.js';
 import { usesDailyTry, dailyUnderWay, recordsOnLeave, milestone, passesBest, teachHint, TEACH_UNTIL } from './round.js';
 import { setMuted, unlockSound, play as playSound } from './sound.js';
 import { hashString, randomSeed, todayKL } from '../../shared/rng.js';
@@ -54,7 +54,7 @@ function h(tag, className, text) {
   return e;
 }
 
-/** Appends text and drawn icons (names from icons.js) to an element, in order. */
+/** Appends text and drawn icons (names from shared/icons.js) to an element, in order. */
 function withIcons(el, ...bits) {
   for (const b of bits) el.append(ICON_NAMES.has(b) ? icon(b) : b);
   return el;
@@ -657,6 +657,8 @@ function renderSubmit() {
       return msg('Menghantar markah…', 'busy');
     case 'done':
       return msg('Markah direkodkan.', 'ok');
+    case 'dup':
+      return msg('Markah Cabaran Harian anda sudah direkodkan hari ini.', 'ok');
     case 'error': {
       msg(`Gagal menghantar: ${r.submit.msg}`, 'err');
       const retry = h('button', 'btn btn-link', 'Cuba semula');
@@ -681,7 +683,8 @@ async function submitResult(r) {
     await lb.recordRound({ game: GAME_ID, profile, points: r.points, seconds: r.seconds, daily: Boolean(r.daily), date: (r.daily && r.date) || todayKL() });
     r.submit = { status: 'done' };
   } catch (err) {
-    r.submit = { status: 'error', msg: err.message };
+    // Already recorded today (another phone, or a lost record on this one): that counts as sent.
+    r.submit = err.code === '23505' ? { status: 'dup' } : { status: 'error', msg: err.message };
   }
   renderSubmit();
 }

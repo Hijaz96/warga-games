@@ -258,25 +258,19 @@ body[data-screen='game'] {
   box-shadow: var(--shadow);
 }
 
-/* The drawn icons (js/icons.js): sized to the text around them. */
-.lf-ico {
-  width: 1.15em;
-  height: 1.15em;
-  vertical-align: -0.2em;
-}
-
-.lf-ico-heart {
+/* The drawn icons (shared/icons.js, sized by base.css). Lif's hearts are gold. */
+.ico-heart {
   color: #f5b82e;
   --shine: 0.6;
   transition: color 0.3s ease;
 }
 
-.lf-ico-heart.lost {
+.ico-heart.lost {
   color: color-mix(in srgb, var(--ink) 22%, var(--surface));
   --shine: 0;
 }
 
-.lf-ico-person {
+.ico-person {
   color: var(--primary);
 }
 
@@ -292,7 +286,7 @@ body[data-screen='game'] {
   justify-self: end;
 }
 
-.lf-count .lf-ico {
+.lf-count .ico {
   width: 20px;
   height: 20px;
 }
@@ -312,7 +306,7 @@ body[data-screen='game'] {
   padding-block: 4px;
 }
 
-.lf-lives .lf-ico {
+.lf-lives .ico {
   width: 21px;
   height: 21px;
 }
@@ -355,7 +349,7 @@ body[data-screen='game'] {
     font-weight: 600;
   }
 
-  .lf-rotate .lf-ico {
+  .lf-rotate .ico {
     width: 48px;
     height: 48px;
     color: var(--primary);
@@ -550,7 +544,7 @@ body[data-screen='game'] {
   height: 64px;
 }
 
-.lf-result-badge .lf-ico {
+.lf-result-badge .ico {
   width: 64px;
   height: 64px;
 }
@@ -689,5 +683,5 @@ body[data-screen='game'] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lf-brand, .lf-dialog-card, .lf-result, .lf-lives.shake, .lf-clock.soon b, .lf-rotate .lf-ico, .lf-count.pop { animation: none; }
+  .lf-brand, .lf-dialog-card, .lf-result, .lf-lives.shake, .lf-clock.soon b, .lf-rotate .ico, .lf-count.pop { animation: none; }
 }

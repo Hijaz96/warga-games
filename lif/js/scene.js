@@ -5,7 +5,7 @@
 // they're patient and red when they're about to take the stairs.
 // The scene keeps only where each person is drawn, so they walk instead of jumping.
 import { FLOORS, TOP, CAPACITY, KINDS, WALK_IN, POWERS, load, patienceLeft, powered } from './rules.js';
-import { drawIcon } from './icons.js';
+import { drawIcon } from '../../shared/icons.js';
 
 const SKIN = ['#f3cfac', '#e0ad84', '#c08458', '#8f5c3c'];
 const SHIRT = ['#e85d75', '#3d8bfd', '#20a67a', '#f2a93b', '#8e6cef', '#ef6c33', '#16a3b8'];
@@ -341,7 +341,7 @@ function drawItem(ctx, L, g, t) {
   ctx.stroke();
   // Blinks in its last seconds.
   if (left < 0.25 && Math.floor(t / 150) % 2) return;
-  drawIcon(ctx, POWERS[kind].icon, cx, cy + 1, r * 1.3);
+  drawIcon(ctx, POWERS[kind].icon, cx, cy + 1, r * 1.3, kind === 'nyawa' ? '#f5b82e' : undefined); // Lif's hearts are gold
 }
 
 /** Where everyone stands this frame: the queue on each floor and the places in the car. */
