@@ -17,7 +17,7 @@ AppsWarga app (hub repo: `nullifye/arcade`). Static site on GitHub Pages, no bui
 | Pemadam (3D eraser flicking, against the AI) | [`pemadam/`](pemadam/) | https://nullifye.github.io/warga-games/pemadam/ |
 | Congak Matematik (mental arithmetic on a blackboard) | [`congak/`](congak/) | https://nullifye.github.io/warga-games/congak/ |
 | Letup-Letup (falling-stack match-3 with campus birds) | [`letup-letup/`](letup-letup/) | https://nullifye.github.io/warga-games/letup-letup/ |
-| Jalan (troll platformer: random tricks, 10 levels) | [`jalan/`](jalan/) | https://nullifye.github.io/warga-games/jalan/ |
+| Jalan Pulang (troll platformer: random tricks, 10 levels) | [`jalan/`](jalan/) | https://nullifye.github.io/warga-games/jalan/ |
 
 The site root redirects to the hub. Each game shows its version at the bottom of its home
 screen (tap it for a fresh reload); bump it when the game changes.
@@ -113,7 +113,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Pemadam | 1,000 | 100 |
 | Congak Matematik | 8,000 | 150 |
 | Letup-Letup | 50,000 | 300 |
-| Jalan | 60,000 | 200 |
+| Jalan Pulang | 60,000 | 200 |
 
 ## Teka Kata
 
@@ -500,7 +500,7 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - Rules in `letup-letup/js/rules.js` (unit-tested); every game goes to `arked_record`. `?debug`
   exposes `window.__lt` for browser tests.
 
-## Jalan
+## Jalan Pulang
 
 - A troll platformer: run home along a road full of tricks. 10 levels; level n has 2n road
   sections, each with its own ground (flat road, drain, step, hill, tunnel, river with a
