@@ -10,6 +10,7 @@ import { usesDailyTry, dailyUnderWay, recordsOnLeave, milestone, passesBest, tea
 import { setMuted, unlockSound, play as playSound } from './sound.js';
 import { hashString, randomSeed, todayKL } from '../../shared/rng.js';
 import { initAppsWarga, appsWargaHaptic, appsWargaShare, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
+import { initTouchButtons } from '../../shared/touch-buttons.js';
 import { initFromArked, backToArked, shareUrl } from '../../shared/arked-link.js';
 import { initProfile, loadProfile, withProfile } from '../../shared/profile.js';
 import { gameKey, readShared, writeShared } from '../../shared/shared-store.js';
@@ -720,6 +721,7 @@ function openBoard() {
 
 function init() {
   initFromArked();
+  initTouchButtons();
   initAppsWarga();
   initProfile();
   settleClosedDaily();
