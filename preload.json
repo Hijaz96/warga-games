@@ -325,6 +325,30 @@
       "shared/config.js",
       "shared/board.js",
       "shared/reload.js"
+    ],
+    "uji-minda": [
+      "uji-minda/",
+      "shared/base.css",
+      "shared/puzzle-page.css",
+      "uji-minda/css/uji-minda.css",
+      "shared/theme-boot.js",
+      "uji-minda/js/main.js",
+      "uji-minda/js/rules.js",
+      "shared/rng.js",
+      "uji-minda/js/bank.js",
+      "shared/icons.js",
+      "uji-minda/js/sound.js",
+      "shared/appswarga.js",
+      "shared/arked-link.js",
+      "shared/profile.js",
+      "shared/shared-store.js",
+      "shared/profile-options.js",
+      "shared/select.js",
+      "shared/uuid.js",
+      "shared/leaderboard.js",
+      "shared/config.js",
+      "shared/board.js",
+      "shared/reload.js"
     ]
   }
 }

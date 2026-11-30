@@ -19,6 +19,7 @@ AppsWarga app (hub repo: `nullifye/arcade`). Static site on GitHub Pages, no bui
 | Letup-Letup (falling-stack match-3 with campus birds) | [`letup-letup/`](letup-letup/) | https://nullifye.github.io/warga-games/letup-letup/ |
 | Jalan Pulang (troll platformer: random tricks, 10 levels) | [`jalan/`](jalan/) | https://nullifye.github.io/warga-games/jalan/ |
 | Lif Fakulti (run the faculty lift in the morning rush) | [`lif/`](lif/) | https://nullifye.github.io/warga-games/lif/ |
+| Uji Minda (a campus IQ test: 20 questions, 8 domains, 10 minutes) | [`uji-minda/`](uji-minda/) | https://nullifye.github.io/warga-games/uji-minda/ |
 
 The site root redirects to the hub. Each game shows its version at the bottom of its home
 screen (tap it for a fresh reload); bump it when the game changes.
@@ -117,6 +118,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Letup-Letup | 50,000 | 300 |
 | Jalan Pulang | 60,000 | 200 |
 | Lif Fakulti | 50,000 | 100 |
+| Uji Minda | 220 | 30 |
 
 ## Teka Kata
 
@@ -637,3 +639,43 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   dailies, and each power-up); the round's decisions (the daily try, leaving, cheers, the
   first-round hint) in `lif/js/round.js` (unit-tested); drawing in `js/scene.js` (2D canvas).
   `?debug` exposes `window.__lf`.
+
+## Uji Minda
+
+- A campus IQ test, after a standalone reference page: 20 questions over 8 cognitive domains
+  (Abstrak, Visual & Spatial, Numerik, Memori Kerja, Logik, Kelajuan Pemprosesan, Verbal,
+  Pemikiran Kritis), 2-3-3-3-3-2-2-2 of each, in 10 minutes. Memori Kerja's three are always: a
+  word shown for 5 s before the first question and asked at question 19 or 20 (Ingatan
+  Tertunda), the digit at a position (Kedudukan Digit), and one other memory task, any of the
+  nine (Simon Says, the squares, digits, objects, …). No answers are shown during or
+  after the test: only the score, the IQ estimate and how each domain went.
+- 69 question patterns (`uji-minda/js/bank.js`), each making a fresh question from a seeded
+  random source: matrices, XOR/AND/OR grids, rotation, mirrors, paper folding, cube nets, number
+  series and pyramids, made-up operators, memory (digits forward and backward, squares, Simon,
+  objects, n-back, pairs), logic puzzles, Stroop, quick comparison and verbal analogies. Kinds of
+  answer: choices (words or pictures), typed (digits or letters), squares to pick, numbers
+  pressed in order, and a tap on the one left arrow.
+- Memory questions show their picture first ("Hafal paparan ini") for 3–6 seconds, then hide it.
+- Shapes are drawn as small SVGs (never text symbols, which some phones turn into emoji); grids
+  and charts use the theme colours, so AppsWarga's theme and dark mode apply.
+- **Cabaran Harian**: the same 20 questions for everyone that day (seeded by the date), one try,
+  used when **Mula** on its start card is pressed (backing out from the card costs nothing).
+  Kept on the phone (`uji-minda.daily`, saved after every answer) and in Arked Warga's
+  progress; sent with the daily mark (a `23505` reply counts as sent); a try cut off by closing
+  the app is recorded when the game next opens. **Main Bebas**: 20 new questions every time.
+- **Langkau** skips a question; **Tamat**, ‹ or the phone's Back ask first, then end the test and
+  record it with the answers so far.
+- Result: the **Anggaran IQ**, marked as for fun, on the usual scale (average 100, SD 15). It
+  assumes a typical player gets 12 of 20 right, give or take 3.5 (`MEAN_CORRECT`,
+  `SD_CORRECT` in `rules.js`): 12/20 is 100, 16/20 about 117, 20/20 about 134. Once 14 or more
+  are right, time left counts for up to one more correct answer. Shown between 70 and 145, with
+  a rank and "Lebih tinggi daripada sekitar N% orang" from the same normal curve, so the two
+  always agree. Adjust MEAN_CORRECT and SD_CORRECT once real scores show how people do. Then
+  correct answers, points and time, an 8-axis radar chart and a bar for each domain.
+- Points for the board: 10 a correct answer, plus 1 for every 30 seconds left (at most 20) once
+  14 or more are right: at most 220. An answer only counts 0.6 s after its question shows
+  (`MIN_ANSWER_S`), so a test earns at most about 19 points a second (the limit is 30).
+- Rules in `uji-minda/js/rules.js` and the questions in `uji-minda/js/bank.js`, both
+  unit-tested: every pattern at every level over 200 seeds gives an answerable question, the same
+  seed gives the same test, and the points stay within the limits. `?debug` exposes
+  `window.__um`.
