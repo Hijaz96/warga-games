@@ -436,6 +436,10 @@ body.no-guide .rp-pads { display: none; }
 .rp-res-stats div { background: var(--surface); border-radius: 14px; padding: 10px 6px; text-align: center; box-shadow: var(--shadow); }
 .rp-res-stats dt { font-size: 0.72rem; color: var(--ink-2); }
 .rp-res-stats dd { margin: 2px 0 0; font-weight: 800; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+/* Whether the round was sent: its own line, clear of the stats above and the buttons below. */
+.screen-result .res-submit { width: 100%; margin: 18px 0 8px; font-size: 0.9rem; line-height: 1.45; color: var(--ink-2); text-align: center; }
+.screen-result .res-submit:empty { display: none; }
+.screen-result .puzzle-actions { margin-top: 26px; }
 .rp-unlocks { display: grid; gap: 8px; margin-top: 12px; }
 .rp-unlocks:empty { display: none; }
 .rp-unlock {
