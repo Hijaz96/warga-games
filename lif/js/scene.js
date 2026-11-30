@@ -5,34 +5,56 @@
 // they're patient and red when they're about to take the stairs.
 // The scene keeps only where each person is drawn, so they walk instead of jumping.
 import { FLOORS, TOP, CAPACITY, KINDS, WALK_IN, POWERS, load, patienceLeft, powered } from './rules.js';
+import { drawIcon } from './icons.js';
 
 const SKIN = ['#f3cfac', '#e0ad84', '#c08458', '#8f5c3c'];
 const SHIRT = ['#e85d75', '#3d8bfd', '#20a67a', '#f2a93b', '#8e6cef', '#ef6c33', '#16a3b8'];
 const TUDUNG = ['#f7a8c4', '#9ec9ff', '#b8e3c3', '#f5d38a', '#cdb8ff', '#ffffff'];
 const WALL = ['#f4e9d8', '#efe2f1', '#e2eef6', '#e9f1e2', '#f6e4dc', '#e6e4f4', '#f3ecd6'];
+// The cloud in each floor's window drifts slowly, at its own pace and from its own place
+// (chosen once a page load): ms to cross the window, where it starts, and how high it floats.
+const WINDOW_CLOUDS = FLOORS.map(() => ({
+  period: 9000 + Math.random() * 11000,
+  phase: Math.random(),
+  y: 0.28 + Math.random() * 0.3,
+}));
 
-export function layout(w, h) {
+/** The building is never wider than this; on a wide screen, sky and pavement either side. */
+const BUILDING_MAX = 560;
+
+/**
+ * Where everything goes. The canvas fills the screen; the bar and counts float over its top
+ * and the tip over its bottom, so the floors fit between view.top (the roof) and
+ * view.bottom (the pavement). Building coordinates start at the building's left wall (L.ox).
+ */
+export function layout({ w: vw, h, top = 8, bottom = 0 }) {
   const n = FLOORS.length;
-  const top = 8;
-  const fh = (h - top) / n;
+  const w = Math.min(vw, BUILDING_MAX);
+  const ox = Math.round((vw - w) / 2);
+  const base = h - bottom;
+  const fh = (base - top) / n;
   const panelW = Math.round(Math.min(58, Math.max(44, w * 0.14)));
   const shaftW = Math.round(Math.min(156, Math.max(104, w * 0.33)));
   return {
-    w, h, n, fh, top, panelW,
+    w, h, vw, ox, n, fh, top, base, panelW,
     shaftX: panelW,
     shaftW,
     hallX: panelW + shaftW,
     /** Where feet stand on floor f (f may be fractional, for the car). */
-    feet: (f) => h - f * fh - 5,
+    feet: (f) => base - f * fh - 5,
     person: Math.min(fh * 0.6, 54),
   };
 }
 
-/** Which floor a point on the canvas belongs to. */
-export const floorAt = (L, y) => Math.max(0, Math.min(TOP, Math.floor((L.h - y) / L.fh)));
+/** Which floor a point on the canvas belongs to: the pavement counts as G; the sky, nothing. */
+export function floorAt(L, y) {
+  if (y < L.top - 6) return -1;
+  return Math.max(0, Math.min(TOP, Math.floor((L.base - y) / L.fh)));
+}
 
 export function createFx() {
-  return { pos: new Map(), leavers: [], float: [], ripples: [] };
+  // hint: for a first-timer, the floor whose button to point at (main.js), or -1.
+  return { pos: new Map(), leavers: [], float: [], ripples: [], hint: -1 };
 }
 
 export function say(fx, x, y, text, color = '#fff') {
@@ -55,9 +77,18 @@ export function leave(fx, L, p, { angry }) {
 
 export function drawScene(ctx, view, g, fx, t, dt) {
   const { w, h, dpr } = view;
-  const L = layout(w, h);
+  const L = layout(view);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
+  drawOutside(ctx, L, t);
+  ctx.translate(L.ox, 0);
+  drawRoof(ctx, L);
+  // People walk in from past the right wall and leave the same way: on a screen wider than
+  // the building, keep them inside it.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, L.w, L.base);
+  ctx.clip();
   drawBuilding(ctx, L, g, t);
   drawPanel(ctx, L, g, fx, t, dt);
   drawShaft(ctx, L, g, t);
@@ -68,16 +99,53 @@ export function drawScene(ctx, view, g, fx, t, dt) {
   for (const it of placed.hall) drawWaiting(ctx, L, it, t, 'bubble', calm);
   for (const { p, d } of placed.stepping) drawPerson(ctx, d.x, d.y, L.person, p, d.phase, {});
   drawLeavers(ctx, L, fx, dt);
+  drawHint(ctx, L, fx, t);
+  ctx.restore();
   drawFloat(ctx, fx, dt);
 }
 
+/** Behind the building, across the whole screen: the morning sky, and the pavement below. */
+function drawOutside(ctx, L, t) {
+  const { vw, h, base } = L;
+  const sky = ctx.createLinearGradient(0, 0, 0, base);
+  sky.addColorStop(0, '#7cc3f0');
+  sky.addColorStop(1, '#d4eefc');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, vw, base);
+  // A few clouds drifting past above the roof.
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  for (let i = 0; i < 3; i++) {
+    const span = vw + 160;
+    const x = ((t / (90 + i * 40) + i * span * 0.37) % span) - 80;
+    const y = Math.max(14, L.top * (0.3 + i * 0.22));
+    ctx.beginPath();
+    ctx.ellipse(x, y, 26, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + 18, y - 6, 16, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(x - 16, y - 3, 13, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // The pavement in front of the faculty, under the tip.
+  ctx.fillStyle = '#c9c0b2';
+  ctx.fillRect(0, base, vw, h - base);
+  ctx.fillStyle = '#8a7f70';
+  ctx.fillRect(0, base, vw, 3);
+  ctx.fillStyle = 'rgba(0,0,0,0.06)';
+  for (let x = 0; x < vw; x += 34) ctx.fillRect(x, base + 3, 2, h - base - 3);
+}
+
+/** The roof slab (anything standing on it would hide behind the counts). */
+function drawRoof(ctx, L) {
+  ctx.fillStyle = '#8d8479';
+  ctx.fillRect(-2, L.top - 6, L.w + 4, 6);
+}
+
 function drawBuilding(ctx, L, g, t) {
-  const { w, h, fh, hallX } = L;
+  const { w, fh, hallX, top, base } = L;
   const queued = new Set(g.people.filter((p) => p.state === 'waiting').map((p) => p.from));
   ctx.fillStyle = '#cfd6de';
-  ctx.fillRect(0, 0, w, h);
+  ctx.fillRect(0, top, w, base - top);
   for (let f = 0; f <= TOP; f++) {
-    const y0 = L.h - (f + 1) * fh;
+    const y0 = L.base - (f + 1) * fh;
     ctx.fillStyle = WALL[f % WALL.length];
     ctx.fillRect(hallX, y0, w - hallX, fh);
     // A window with a bit of sky, and the floor's name on the wall.
@@ -92,13 +160,14 @@ function drawBuilding(ctx, L, g, t) {
       ctx.fillStyle = sky;
       ctx.fillRect(wx, wy, ww, wh);
       ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      const cx = wx + ((t / 120 + f * 0.37) % 1) * (ww + 20) - 10;
+      const cloud = WINDOW_CLOUDS[f];
+      const cx = wx + ((t / cloud.period + cloud.phase) % 1) * (ww + 20) - 10;
       ctx.save();
       ctx.beginPath();
       ctx.rect(wx, wy, ww, wh);
       ctx.clip();
       ctx.beginPath();
-      ctx.ellipse(cx, wy + wh * 0.4, 9, 4, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, wy + wh * cloud.y, 9, 4, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
       ctx.strokeStyle = '#8a7a66';
@@ -111,20 +180,13 @@ function drawBuilding(ctx, L, g, t) {
     }
     // The stairs, at the far end: where the impatient go.
     const sx = w - 30;
-    ctx.fillStyle = '#1f9d55';
-    roundRect(ctx, w - 44, y0 + 6, 36, 12, 3);
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.font = `700 7px Lexend, system-ui, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-    ctx.fillText('TANGGA', w - 26, y0 + 8.5);
-    // The floor's name on the wall, by the stairs, clear of the queue's bubbles.
-    // Faint while people queue under it, so their bubbles read clearly.
-    ctx.fillStyle = queued.has(f) ? 'rgba(60,40,70,0.18)' : 'rgba(60,40,70,0.55)';
+    // The floor's name on the wall, top right, clear of the queue's bubbles.
+    // Fainter while people queue under it, so their bubbles read clearly.
+    ctx.fillStyle = queued.has(f) ? 'rgba(60,40,70,0.36)' : 'rgba(60,40,70,0.55)';
     ctx.font = `600 ${Math.max(10, Math.min(13, fh * 0.17))}px Lexend, system-ui, sans-serif`;
     ctx.textAlign = 'right';
-    ctx.fillText(FLOORS[f].name, w - 50, y0 + 6);
+    ctx.textBaseline = 'top';
+    ctx.fillText(FLOORS[f].name, w - 12, y0 + 6);
     ctx.strokeStyle = 'rgba(80,60,50,0.35)';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -140,23 +202,23 @@ function drawBuilding(ctx, L, g, t) {
     ctx.stroke();
     // The floor slab.
     ctx.fillStyle = f === 0 ? '#7d6b5d' : '#9aa3ad';
-    ctx.fillRect(hallX, L.h - f * fh - 5, w - hallX, 5);
+    ctx.fillRect(hallX, L.base - f * fh - 5, w - hallX, 5);
   }
   // Lobby tiles.
   ctx.fillStyle = 'rgba(0,0,0,0.05)';
-  for (let x = hallX; x < w; x += 22) ctx.fillRect(x, h - 5, 11, 5);
+  for (let x = hallX; x < w; x += 22) ctx.fillRect(x, base - 5, 11, 5);
 }
 
 function drawPanel(ctx, L, g, fx, t, dt) {
   const { panelW, fh } = L;
   ctx.fillStyle = '#3b3346';
-  ctx.fillRect(0, 0, panelW, L.h);
+  ctx.fillRect(0, L.top, panelW, L.base - L.top);
   const wanted = new Set(g.people.filter((p) => p.state === 'riding').map((p) => p.to));
   const r = Math.min(panelW * 0.36, fh * 0.32);
   fx.ripples = fx.ripples.filter((rp) => (rp.life -= dt) > 0);
   for (let f = 0; f <= TOP; f++) {
     const cx = panelW / 2;
-    const cy = L.h - f * fh - fh / 2;
+    const cy = L.base - f * fh - fh / 2;
     const order = g.stops.indexOf(f);
     const here = g.lift.phase !== 'moving' && g.lift.at === f;
     ctx.beginPath();
@@ -193,6 +255,37 @@ function drawPanel(ctx, L, g, fx, t, dt) {
   }
 }
 
+/** For a first-timer: a pulsing gold ring on the button to tap, and "Ketik" beside it. */
+function drawHint(ctx, L, fx, t) {
+  if (fx.hint < 0) return;
+  const cx = L.panelW / 2;
+  const cy = L.base - fx.hint * L.fh - L.fh / 2;
+  const r = Math.min(L.panelW * 0.36, L.fh * 0.32);
+  const pulse = (Math.sin(t / 180) + 1) / 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 5 + pulse * 5, 0, Math.PI * 2);
+  ctx.strokeStyle = `rgba(255,213,74,${0.55 + 0.45 * pulse})`;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  // The word, on a gold tag in the shaft, nudging towards the button.
+  const x = L.panelW + 8 - pulse * 3;
+  ctx.font = '800 12px Lexend, system-ui, sans-serif';
+  const tw = ctx.measureText('Ketik').width + 26;
+  ctx.fillStyle = '#ffd54a';
+  roundRect(ctx, x, cy - 11, tw, 22, 11);
+  ctx.fill();
+  ctx.fillStyle = '#4a3300';
+  ctx.beginPath(); // a small arrow pointing at the button
+  ctx.moveTo(x + 7, cy);
+  ctx.lineTo(x + 14, cy - 5);
+  ctx.lineTo(x + 14, cy + 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Ketik', x + 18, cy + 1);
+}
+
 function carBox(L, g) {
   const pad = 7;
   const x = L.shaftX + pad;
@@ -205,21 +298,22 @@ function carBox(L, g) {
 function drawShaft(ctx, L, g, t) {
   const { shaftX, shaftW, fh } = L;
   ctx.fillStyle = '#2b2f36';
-  ctx.fillRect(shaftX, 0, shaftW, L.h);
+  const { top, base } = L;
+  ctx.fillRect(shaftX, top, shaftW, base - top);
   ctx.fillStyle = '#3a3f48';
-  ctx.fillRect(shaftX + 3, 0, 3, L.h);
-  ctx.fillRect(shaftX + shaftW - 6, 0, 3, L.h);
+  ctx.fillRect(shaftX + 3, top, 3, base - top);
+  ctx.fillRect(shaftX + shaftW - 6, top, 3, base - top);
   // Each landing: the frame where the doors meet the corridor.
   for (let f = 0; f <= TOP; f++) {
     ctx.fillStyle = '#4a505b';
-    ctx.fillRect(shaftX, L.h - f * fh - 5, shaftW, 5);
+    ctx.fillRect(shaftX, L.base - f * fh - 5, shaftW, 5);
   }
   if (g.item) drawItem(ctx, L, g, t);
   const car = carBox(L, g);
   ctx.strokeStyle = '#6b7280';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(car.x + car.w / 2, 0);
+  ctx.moveTo(car.x + car.w / 2, top);
   ctx.lineTo(car.x + car.w / 2, car.y - 14);
   ctx.stroke();
 }
@@ -228,7 +322,7 @@ function drawShaft(ctx, L, g, t) {
 function drawItem(ctx, L, g, t) {
   const { kind, floor, at, until } = g.item;
   const cx = L.shaftX + L.shaftW / 2;
-  const cy = L.h - floor * L.fh - L.fh / 2 + Math.sin(t / 220) * 3;
+  const cy = L.base - floor * L.fh - L.fh / 2 + Math.sin(t / 220) * 3;
   const r = Math.min(L.fh * 0.3, 22);
   const left = Math.max(0, (until - g.t) / (until - at));
   const glow = ctx.createRadialGradient(cx, cy, r * 0.3, cx, cy, r * 1.9);
@@ -247,10 +341,7 @@ function drawItem(ctx, L, g, t) {
   ctx.stroke();
   // Blinks in its last seconds.
   if (left < 0.25 && Math.floor(t / 150) % 2) return;
-  ctx.font = `${Math.round(r * 1.05)}px system-ui, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(POWERS[kind].icon, cx, cy + 1);
+  drawIcon(ctx, POWERS[kind].icon, cx, cy + 1, r * 1.3);
 }
 
 /** Where everyone stands this frame: the queue on each floor and the places in the car. */

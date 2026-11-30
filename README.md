@@ -560,6 +560,15 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   its button, or G / 0–6 on a keyboard) to send the lift there; stops are visited in the order
   tapped (numbered on the panel) and a second tap takes one off. Tapping the floor the lift
   stands at opens its doors.
+- Full screen, like Jalan Pulang: the building runs edge to edge (at most 560 px wide, centred,
+  with sky and pavement either side), with sky and clouds above the roof and pavement below the
+  lobby. The bar, the counts and the tip float over it on chips, and the floors fit between
+  them (`view.top` / `view.bottom`, measured in `main.js`); the pavement keeps G's button
+  off the screen's edge. Running power-ups show on a chip of their own under the counts. A
+  phone held sideways is asked to turn upright, and the round pauses.
+- Icons are drawn, not emoji (`js/icons.js`, one set of paths for the page's SVG and the
+  canvas): hearts, the person with a hand up (people delivered, centred in the counts), the
+  clock, the powers, and the result's badges.
 - At each stop the doors open, riders for that floor get off, then those waiting get on by
   themselves, one every 0.2 s, until the lift is full (8 places; Pak Cik's trolley takes 2;
   "Penuh!" and a buzzer when someone is left behind). With no stop queued the doors stay open,
@@ -568,34 +577,44 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   Pensyarah (26 s, 25), Penghantar makanan (20 s, 20, always from the lobby) and Pak Cik with a
   trolley (50 s, 15, two places). Each has a bubble with their floor (▲ up, ▼ down) going from
   green to red, with what's left as a bar. Patience runs out: they storm off up the stairs
-  ("Naik tangga!") and one of five 💛 is lost; five, and the game ends.
+  ("Naik tangga!") and one of five hearts is lost; five, and the game ends.
 - **Power-ups** (`POWERS`, from their own seeded stream so they never shift the arrivals; the
   same for everyone in Cabaran Harian): the first after 20–30 s, then one every 18–30 s, glowing
   in the shaft at a floor for 12 s (its ring runs down, and it blinks at the end). Stopping the
-  lift there (doors open) collects it. **⚡ Lif Laju** (10 s): the lift moves almost twice as
-  fast and the doors and people are quicker; the car glows gold. **☕ Teh Tarik** (8 s): nobody
-  waiting loses patience; their bubbles turn blue. **💛 Nyawa**: a life back, or +30 points with
-  all five. Running power-ups count down in the status row.
+  lift there (doors open) collects it. **Lif Laju** (a bolt, 10 s): the lift moves almost twice
+  as fast and the doors and people are quicker; the car glows gold. **Teh Tarik** (a cup, 8 s):
+  nobody waiting loses patience; their bubbles turn blue. **Nyawa** (a heart): a life back, or
+  +30 points with all five.
 - Points for getting someone there: their points × (1 + patience left), where riding counts
   half as much as waiting; so at most twice their points (50 for a Pensyarah).
 - Arrivals come from their own seeded generator (`createSpawner`), never from how the lift is
-  played: 0.35 a second at first, 0.85 by 08:00, at most 1.3 (after 5¾ minutes); early on most
-  come in at the lobby. A newcomer takes 1.2 s (`WALK_IN`) to walk up the corridor before they
-  can get on, so nobody appears in the lift from the far end of the floor. **Cabaran Harian**: the same arrivals for everyone that day (seeded by
-  the date), from 07:30 to 08:00 on the building's clock (3 minutes, a minute every 6 s), one
-  try; leaving asks first and ends the try with the score so far, and a try cut off by closing
-  the app is recorded when the game next opens. **Main Bebas**: endless, busier every minute,
-  until the five lives are gone; leaving with points records the round.
-- Score limits: over a round no more people arrive than 1.3 a second (65 a second at 50 each,
-  plus 30 for each 💛 at full lives, one every 18 s at most); bursts are faster under Lif Laju
-  (two 0.12 s door steps a delivery) but can't outrun the arrivals. Measured with a sweeping bot
-  over 30 seeds: at most 13 a second; Cabaran Harian about 1,800 with 3 lives lost, reaching
-  08:00 on 20 days of 30 (23 when it goes for power-ups); Main Bebas lasts about 3½ minutes.
+  played: 0.35 a second at first, 0.85 by 08:00, 1.3 after 5¾ minutes, and from then on another
+  0.1 a second every 1½ minutes (`arrivalRate`), so Main Bebas never stops getting busier; early
+  on most come in at the lobby. A newcomer takes 1.2 s (`WALK_IN`) to walk up the corridor
+  before they can get on, so nobody appears in the lift from the far end of the floor.
+- **Cabaran Harian**: the same arrivals for everyone that day (seeded by the date), from 07:30
+  to 08:00 on the building's clock (3 minutes, a minute every 6 s), one try. The try is used
+  when the doors open (**Buka pintu**, or a tap on a floor), not when its card shows: backing
+  out from the card costs nothing. Once started, leaving asks first and ends the try with the
+  score so far, and a try cut off by closing the app is recorded when the game next opens.
+  **Main Bebas**: endless, busier every minute, until the five lives are gone; leaving with
+  points records the round. It cheers every 25 people delivered, and when the score passes the
+  best on this phone.
+- First round on a phone (`lif.taught`): a pulsing gold ring and a "Ketik" tag point at the
+  floor to tap next (where a rider is going, else where the longest wait is), until 3 people
+  are delivered.
+- Screen readers and keyboards: each floor has a real button over its drawn one (unseen; a gold
+  ring when focused), read as the floor, who waits there, a rider getting off and where the lift
+  is, and pressed while it is a queued stop. Taps pass through to the canvas.
+- Score limits (`lif` in the hub's `arked_games`: 50,000 points, 100 a second): a delivery is
+  worth at most 50, plus 30 for a Nyawa at full lives. Main Bebas grows busier without end, but
+  the lift carries at most 8 a trip, so the lift's pace is what counts: a sweeping bot over 30
+  seeds scored at most 12.6 a second over a round (34 in its best 10 s) and 3,273 in all.
+  Cabaran Harian about 1,800 with 3 lives lost; Main Bebas lasts about 3½ minutes.
 - Sounds (`js/sound.js`, synthesised): the lift's two-tone ding, the doors, a blip as someone
   gets on, a chime as they get off (rising with quick deliveries), a grumble, a buzzer when
-  full, the class bell at 08:00.
+  full, a short fanfare for a cheer, the class bell at 08:00.
 - Rules in `lif/js/rules.js` (unit-tested, including a bot that reaches 08:00 on 15 to 27 of 30
-  dailies, and each power-up); drawing in `js/scene.js` (2D canvas). `?debug` exposes `window.__lf`.
-- **Before launch**: add `lif` to the hub's `arked_games` (`supabase/arked.sql`, with the limits
-  above) and to its `js/games.js` with an icon; until then `arked_record` answers "Permainan
-  tidak dikenali".
+  dailies, and each power-up); the round's decisions (the daily try, leaving, cheers, the
+  first-round hint) in `lif/js/round.js` (unit-tested); drawing in `js/scene.js` (2D canvas).
+  `?debug` exposes `window.__lf`.

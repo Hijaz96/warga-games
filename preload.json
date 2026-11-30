@@ -310,6 +310,8 @@
       "lif/js/rules.js",
       "shared/rng.js",
       "lif/js/scene.js",
+      "lif/js/icons.js",
+      "lif/js/round.js",
       "lif/js/sound.js",
       "shared/appswarga.js",
       "shared/arked-link.js",

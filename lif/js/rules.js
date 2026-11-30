@@ -52,14 +52,19 @@ export const LIFT_FAST = { vmax: 4, accel: 9, door: 0.18, perPerson: 0.12, hold:
  * `bonus` points when all five are left.
  */
 export const POWERS = {
-  laju: { name: 'Lif Laju', icon: '⚡', seconds: 10, chance: 0.45 },
-  teh: { name: 'Teh Tarik', icon: '☕', seconds: 8, chance: 0.35 },
-  nyawa: { name: 'Nyawa', icon: '💛', bonus: 30, chance: 0.2 },
+  laju: { name: 'Lif Laju', icon: 'laju', seconds: 10, chance: 0.45 },
+  teh: { name: 'Teh Tarik', icon: 'teh', seconds: 8, chance: 0.35 },
+  nyawa: { name: 'Nyawa', icon: 'heart', bonus: 30, chance: 0.2 },
 };
 export const ITEM_SECONDS = 12;
 
-/** People a second arriving at time t: 0.35 at first, 0.85 by 08:00, at most 1.3 (after 5¾ minutes). */
-export const arrivalRate = (t) => Math.min(1.3, 0.35 + t / 360);
+/**
+ * People a second arriving at time t: 0.35 at first, 0.85 by 08:00 (the end of Cabaran Harian),
+ * 1.3 after 5¾ minutes. Main Bebas never stops getting busier: from then on, slower, another
+ * 0.1 a second every 1½ minutes, so a long round always ends.
+ */
+export const RUSH_AT = 342;
+export const arrivalRate = (t) => (t < RUSH_AT ? 0.35 + t / 360 : 1.3 + (t - RUSH_AT) / 900);
 
 /** The building's clock at time t, as HH:MM. */
 export function clockText(t) {

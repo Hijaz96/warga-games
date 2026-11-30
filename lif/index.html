@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Lif Fakulti</title>
-  <meta name="description" content="Pukul 7:58 pagi, semua orang nak naik lif! Hantar pelajar, pensyarah dan penghantar makanan ke tingkat mereka sebelum mereka hilang sabar dan naik tangga.">
+  <meta name="description" content="Pukul 7:30 pagi, semua orang nak naik lif! Hantar pelajar, pensyarah dan penghantar makanan ke tingkat mereka sebelum mereka hilang sabar dan naik tangga.">
   <meta name="theme-color" content="#7b1fa2">
   <script src="../shared/theme-boot.js"></script>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -17,6 +17,8 @@
   <link rel="modulepreload" href="js/rules.js">
   <link rel="modulepreload" href="../shared/rng.js">
   <link rel="modulepreload" href="js/scene.js">
+  <link rel="modulepreload" href="js/icons.js">
+  <link rel="modulepreload" href="js/round.js">
   <link rel="modulepreload" href="js/sound.js">
   <link rel="modulepreload" href="../shared/appswarga.js">
   <link rel="modulepreload" href="../shared/arked-link.js">
@@ -60,7 +62,7 @@
       <div class="lf-brand">
         <img src="icon.svg" alt="" width="84" height="84">
         <h1>Lif Fakulti</h1>
-        <p>Pukul 7:58 pagi, dan semua orang nak naik lif! Hantar mereka ke tingkat masing-masing sebelum mereka hilang sabar.</p>
+        <p>Pukul 7:30 pagi, dan semua orang nak naik lif! Hantar mereka ke tingkat masing-masing sebelum mereka hilang sabar.</p>
       </div>
 
       <div class="lf-cards">
@@ -69,13 +71,13 @@
             <span class="tag tag-gold">Cabaran Harian</span>
             <span class="lf-card-date" id="daily-date"></span>
           </div>
-          <p class="lf-card-text" id="daily-status">Orang yang sama untuk semua pemain hari ini. 7:30 hingga 8:00, satu cubaan.</p>
+          <p class="lf-card-text" id="daily-status">Sama untuk semua pemain. Satu cubaan sehari.</p>
           <button type="button" class="btn btn-gold" id="btn-daily">Main</button>
         </article>
         <article class="lf-card lf-card-free">
           <div class="lf-card-top"><span class="tag">Main Bebas</span></div>
           <p class="lf-card-text">Makin lama makin sesak. Bertahan selagi boleh!</p>
-          <button type="button" class="btn btn-primary" id="btn-free">Mula</button>
+          <button type="button" class="btn btn-primary" id="btn-free">Main</button>
         </article>
       </div>
 
@@ -112,18 +114,25 @@
         </button>
       </header>
       <div class="lf-status">
-        <span class="lf-lives" id="lives" aria-label="Kesabaran"></span>
-        <span>🙋 <b id="delivered">0</b></span>
+        <span class="lf-lives" id="lives" role="img" aria-label="Kesabaran"></span>
+        <span class="lf-count" aria-label="Dihantar"><i data-icon="person"></i><b id="delivered">0</b></span>
         <span class="lf-power" id="power" hidden></span>
-        <span class="lf-clock" id="clock-wrap">🕗 <b id="clock">07:30</b></span>
+        <span class="lf-clock" id="clock-wrap"><i data-icon="clock"></i><b id="clock">07:30</b></span>
       </div>
       <div class="lf-stage" id="stage">
         <canvas id="building" aria-label="Bangunan fakulti dan lif. Ketik tingkat untuk hantar lif ke sana."></canvas>
+        <!-- The lift panel's buttons for screen readers and keyboards, over the drawn ones (main.js). -->
+        <div class="lf-floor-btns" id="floor-btns" role="group" aria-label="Panel lif"></div>
         <div class="lf-overlay" id="overlay" hidden>
           <div class="lf-dialog-card" id="overlay-card"></div>
         </div>
       </div>
-      <p class="lf-tip" id="tip">Ketik tingkat untuk hantar lif. Ketik lagi untuk batal.</p>
+      <p class="lf-tip" id="tip"><span>Ketik tingkat untuk hantar lif</span></p>
+      <!-- A phone held sideways leaves the floors too small: ask for it upright (lif.css). -->
+      <div class="lf-rotate" role="alert">
+        <i data-icon="phone"></i>
+        <p>Pusing telefon ke menegak untuk main.</p>
+      </div>
     </section>
 
     <!-- Keputusan -->
@@ -204,13 +213,11 @@
   <dialog id="dlg-help" class="dialog">
     <h2>Cara Bermain</h2>
     <ol class="help-list">
-      <li><b>Ketik tingkat</b> (atau butang di panel kiri) untuk hantar lif ke sana. Ketik beberapa tingkat: lif pergi ikut turutan. Ketik lagi untuk batal. Papan kekunci: G atau 0 hingga 6.</li>
-      <li>Pintu terbuka, orang <b>keluar dulu</b>, kemudian yang menunggu <b>masuk</b> sendiri. Lif muat <b>8 orang</b>; Pak Cik dengan troli ambil 2 tempat.</li>
-      <li>Belon atas kepala menunjukkan tingkat yang dituju (▲ naik, ▼ turun). Butang <b>kuning</b> di panel: ada penumpang nak keluar di situ.</li>
-      <li>Belon bertukar dari <b>hijau ke merah</b> bila mereka hilang sabar. Terlalu lama? Mereka <b>naik tangga</b> dan anda hilang satu 💛. Lima kali, tamat!</li>
-      <li>Cepat sampai = markah lebih. <b>Pensyarah</b> dan <b>penghantar makanan</b> bernilai lebih, tapi kurang sabar.</li>
-      <li><b>Kuasa</b> bercahaya di lubang lif sekejap: berhenti di tingkat itu untuk ambil. <b>⚡ Lif Laju</b>: lif dan pintu lebih pantas 10 saat. <b>☕ Teh Tarik</b>: semua yang menunggu tenang, tak hilang sabar 8 saat. <b>💛 Nyawa</b>: satu nyawa kembali.</li>
-      <li><b>Cabaran Harian</b>: 7:30 hingga 8:00, orang yang sama untuk semua, satu cubaan sehari. <b>Main Bebas</b>: makin lama makin sesak.</li>
+      <li><b>Ketik tingkat</b> untuk hantar lif ke sana. Ketik lagi untuk batal.</li>
+      <li>Belon atas kepala tunjuk <b>tingkat yang dituju</b>. Lif muat <b>8 orang</b>.</li>
+      <li>Belon jadi <b>merah</b>? Mereka hilang sabar dan naik tangga, dan anda hilang satu <i data-icon="heart"></i>. Hilang 5, tamat!</li>
+      <li>Hantar cepat untuk <b>markah lebih</b>. Pensyarah dan penghantar makanan bernilai lebih.</li>
+      <li>Berhenti di <b>kuasa</b> yang bercahaya: <i data-icon="laju"></i> lif laju, <i data-icon="teh"></i> semua bersabar, <i data-icon="heart"></i> nyawa kembali.</li>
     </ol>
     <div class="dialog-actions">
       <button type="button" class="btn btn-primary" id="help-close">Faham!</button>

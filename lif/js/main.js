@@ -5,6 +5,8 @@ import {
   DT, FLOORS, TOP, LIVES, CAPACITY, DAILY_SECONDS, POWERS,
 } from './rules.js';
 import { createFx, drawScene, layout, floorAt, say, ripple, leave } from './scene.js';
+import { icon } from './icons.js';
+import { usesDailyTry, dailyUnderWay, recordsOnLeave, milestone, passesBest, teachHint, TEACH_UNTIL } from './round.js';
 import { setMuted, unlockSound, play as playSound } from './sound.js';
 import { hashString, randomSeed, todayKL } from '../../shared/rng.js';
 import { initAppsWarga, appsWargaHaptic, appsWargaShare, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
@@ -20,7 +22,7 @@ const TITLE = 'Lif Fakulti';
 const PROGRESS_KEY = gameKey(GAME_ID);
 const board = createBoard({ game: GAME_ID }); // Papan Markah (shared/board.js)
 const SCREENS = ['home', 'game', 'result', 'board'];
-const K = { stats: 'lif.stats', settings: 'lif.settings', daily: 'lif.daily' };
+const K = { stats: 'lif.stats', settings: 'lif.settings', daily: 'lif.daily', taught: 'lif.taught' };
 const $ = (sel) => document.querySelector(sel);
 
 const THANKS = ['Terima kasih!', 'Sempat!', 'Fuh, tak lewat!', 'Laju!', 'Mantap!'];
@@ -51,6 +53,13 @@ function h(tag, className, text) {
   if (text != null) e.textContent = text;
   return e;
 }
+
+/** Appends text and drawn icons (names from icons.js) to an element, in order. */
+function withIcons(el, ...bits) {
+  for (const b of bits) el.append(ICON_NAMES.has(b) ? icon(b) : b);
+  return el;
+}
+const ICON_NAMES = new Set(['heart', 'laju', 'teh', 'person', 'clock', 'phone']);
 
 function toast(msg) {
   const t = $('#toast');
@@ -89,8 +98,9 @@ function route() {
     if (session) return show('game');
     return withProfile(path === 'harian' ? startDaily : startFree);
   }
-  // The phone's Back during Cabaran Harian: stay, and ask first (one try a day).
-  if (session?.daily && !session.g.over && !session.leaving) {
+  // The phone's Back during a started Cabaran Harian: stay, and ask first (one try a day).
+  // Still on its card, nothing is used yet: just go.
+  if (session && dailyUnderWay(session) && !session.leaving) {
     history.pushState({ up: true }, '', '#/harian');
     pause();
     return askLeaveDaily();
@@ -119,7 +129,7 @@ function renderHome() {
     $('#daily-status').textContent = `Selesai: ${fmt(d.result.points)} mata, ${fmt(d.result.delivered)} orang dihantar. Cabaran baharu esok!`;
     $('#btn-daily').textContent = 'Keputusan';
   } else {
-    $('#daily-status').textContent = 'Orang yang sama untuk semua pemain hari ini. 7:30 hingga 8:00, satu cubaan.';
+    $('#daily-status').textContent = 'Sama untuk semua pemain. Satu cubaan sehari.';
     $('#btn-daily').textContent = 'Main';
   }
 }
@@ -139,10 +149,9 @@ function startDaily() {
     lastResult = { ...d.result, submit: { status: 'saved' } };
     return go('tamat', true);
   }
+  // Only the card so far: today's try is used once the doors open (resume), not here.
   const date = todayKL();
-  recordProgress({ date, status: 'playing' });
   startRound({ daily: true, date, seed: dailySeed(date) });
-  saveDailyProgress();
 }
 
 function startFree() {
@@ -152,19 +161,25 @@ function startFree() {
 
 function startRound({ daily, date, seed }) {
   stopLoop();
-  session = { g: createGame({ seed, daily }), fx: createFx(), daily, date, phase: 'ready', acc: 0, lastTs: 0, leaving: false };
+  session = {
+    g: createGame({ seed, daily }), fx: createFx(), daily, date, phase: 'ready', acc: 0, lastTs: 0, leaving: false,
+    // First round on this phone: point at the floor to tap until a few people are delivered.
+    teach: !storeGet(K.taught, false),
+    // For the cheers: the best so far, and what was last seen.
+    best: stats().best, seen: { delivered: 0, score: 0 },
+  };
   show('game');
   $('#game-title').textContent = daily ? 'Cabaran Harian' : 'Main Bebas';
-  $('#tip').hidden = false;
+  $('#tip').classList.remove('off');
   fitCanvas();
   renderHud();
   draw(0);
   const card = h('div');
   card.append(
-    h('p', 'lf-level', daily ? 'Cabaran Harian · 07:30 → 08:00' : `Main Bebas · ${LIVES} 💛`),
+    daily ? h('p', 'lf-level', 'Cabaran Harian · 07:30 → 08:00') : h('p', 'lf-level', 'Main Bebas'),
     h('h2', null, daily ? 'Kelas pukul 8!' : 'Pagi sibuk'),
     h('p', null, daily
-      ? 'Semua orang nak sampai sebelum kelas mula. Hantar seramai mungkin!'
+      ? 'Semua orang nak sampai sebelum kelas mula. Satu cubaan sahaja, dan ia bermula bila pintu dibuka.'
       : 'Orang makin ramai setiap minit. Berapa lama anda boleh bertahan?'),
   );
   const btn = h('button', 'btn btn-gold', 'Buka pintu');
@@ -178,7 +193,7 @@ function startRound({ daily, date, seed }) {
 /** Cabaran Harian: the score so far is kept on the phone, so a try cut off by closing the app still counts. */
 function saveDailyProgress() {
   const s = session;
-  if (!s?.daily || s.g.over) return;
+  if (!s?.daily || s.g.over || s.phase === 'ready') return;
   storeSet(K.daily, { date: s.date, status: 'playing', result: resultOf(s, 'closed') });
 }
 
@@ -197,8 +212,14 @@ function resume() {
   const s = session;
   if (!s || !['ready', 'paused'].includes(s.phase)) return;
   unlockSound();
-  if (s.phase === 'ready') playSound('go');
+  const from = s.phase;
+  if (from === 'ready') playSound('go');
   s.phase = 'running';
+  // Cabaran Harian: opening the doors uses today's one try.
+  if (usesDailyTry(s, from)) {
+    recordProgress({ date: s.date, status: 'playing' });
+    saveDailyProgress();
+  }
   s.lastTs = 0;
   s.acc = 0;
   overlay(null);
@@ -215,7 +236,8 @@ function pause() {
   saveDailyProgress();
   playSound('rest');
   const card = h('div');
-  card.append(h('h2', null, 'Rehat'), h('p', null, `${clockText(s.g.t)} · ${s.g.lives} 💛 · ${fmt(s.g.score)} mata`));
+  // The time and the score are in the bar above: the card has just its title and buttons.
+  card.append(h('h2', 'lf-pause-title', 'Rehat'));
   const btn = h('button', 'btn btn-gold', 'Sambung');
   btn.type = 'button';
   btn.addEventListener('click', resume);
@@ -230,6 +252,7 @@ function pause() {
 
 function overlay(card) {
   $('#overlay').hidden = !card;
+  $('#floor-btns').inert = Boolean(card); // a card on top: only its buttons count
   $('#overlay-card').replaceChildren(...(card ? [card] : []));
 }
 
@@ -238,19 +261,22 @@ function stopLoop() {
   clearInterval(saveTimer);
 }
 
-/** Leaving the game screen: Cabaran Harian counts as played; Main Bebas is recorded if it has points. */
+/**
+ * Leaving the game screen: a started Cabaran Harian counts as played (one only opened to its
+ * card doesn't); Main Bebas is recorded if it has points.
+ */
 function leaveRound() {
   const s = session;
   if (!s) return;
   // A round that just ended (its result still to show) is kept too.
-  if (!s.finished && (s.g.over || s.daily || s.g.score > 0)) finish(s.g.over ? s.g.reason : 'quit', { navigate: false });
+  if (!s.finished && recordsOnLeave(s)) finish(s.g.over ? s.g.reason : 'quit', { navigate: false });
   stopLoop();
   session = null;
 }
 
-/** ‹ during a round: Cabaran Harian asks first. */
+/** ‹ during a round: a started Cabaran Harian asks first. */
 function quitRound() {
-  if (session?.daily && !session.g.over) {
+  if (session && dailyUnderWay(session)) {
     pause();
     return askLeaveDaily();
   }
@@ -274,15 +300,47 @@ function loop(ts) {
       s.acc -= DT;
       for (const e of step(s.g)) onEvent(e);
     }
+    cheer(s);
   }
   renderHud();
   draw(dt);
   if (session === s && s.phase === 'running') rafId = requestAnimationFrame(loop);
 }
 
+/**
+ * The round's little celebrations: every 25 people delivered in Main Bebas, passing the best
+ * score on this phone, and the end of a first-timer's hints.
+ */
+function cheer(s) {
+  const g = s.g;
+  const { delivered, score } = s.seen;
+  if (g.delivered === delivered && g.score === score) return;
+  s.seen = { delivered: g.delivered, score: g.score };
+  const L = layout(view);
+  const mid = (L.top + L.base) / 2;
+  const m = s.daily ? 0 : milestone(delivered, g.delivered);
+  if (m) {
+    say(s.fx, L.w / 2, mid, `${m} orang!`, '#ffd54a');
+    playSound('cheer');
+    const chip = $('.lf-count');
+    chip.classList.remove('pop');
+    void chip.offsetWidth;
+    chip.classList.add('pop');
+  }
+  if (!s.daily && passesBest(s.best, score, g.score)) {
+    say(s.fx, L.w / 2, mid + (m ? 30 : 0), 'Rekod baharu!', '#ffd54a');
+    if (!m) playSound('cheer');
+    appsWargaHaptic('notification', 'success');
+  }
+  if (s.teach && g.delivered >= TEACH_UNTIL) {
+    s.teach = false;
+    storeSet(K.taught, true);
+  }
+}
+
 function onEvent(e) {
   const s = session;
-  const L = layout(view.w, view.h);
+  const L = layout(view);
   const at = (p) => s.fx.pos.get(p.id) ?? { x: L.hallX + 20, y: L.feet(p.from) };
   switch (e.type) {
     case 'arrive':
@@ -293,7 +351,7 @@ function onEvent(e) {
       break;
     case 'board':
       playSound('board');
-      $('#tip').hidden = true;
+      $('#tip').classList.add('off');
       break;
     case 'deliver': {
       const d = at(e.person);
@@ -305,7 +363,7 @@ function onEvent(e) {
     }
     case 'angry': {
       const d = at(e.person);
-      say(s.fx, Math.min(view.w - 50, d.x + 20), d.y - L.person - 8, pick(HUFF), '#ff8a80');
+      say(s.fx, Math.min(L.w - 50, d.x + 20), d.y - L.person - 8, pick(HUFF), '#ff8a80');
       leave(s.fx, L, e.person, { angry: true });
       playSound('angry');
       appsWargaHaptic('notification', 'error');
@@ -316,7 +374,7 @@ function onEvent(e) {
       break;
     }
     case 'full': {
-      const car = layout(view.w, view.h);
+      const car = layout(view);
       say(s.fx, car.shaftX + car.shaftW / 2, car.feet(s.g.lift.pos) - car.fh, 'Penuh!', '#ff8a80');
       playSound('full');
       break;
@@ -326,7 +384,7 @@ function onEvent(e) {
       break;
     case 'power': {
       const P = POWERS[e.kind];
-      const text = e.kind === 'nyawa' ? (e.bonus ? `💛 Penuh! +${e.bonus}` : '+1 💛') : `${P.icon} ${P.name}!`;
+      const text = e.kind === 'nyawa' ? (e.bonus ? `Sabar penuh! +${e.bonus}` : '+1 nyawa') : `${P.name}!`;
       say(s.fx, L.shaftX + L.shaftW / 2, L.feet(e.floor) - L.fh - 4, text, '#ffd54a');
       playSound('power');
       appsWargaHaptic('notification', 'success');
@@ -339,10 +397,10 @@ function onEvent(e) {
       s.phase = 'over';
       if (e.reason === 'time') {
         playSound('bell');
-        say(s.fx, view.w / 2, view.h / 2, '08:00 · Kelas mula!', '#ffd54a');
+        say(s.fx, L.w / 2, (L.top + L.base) / 2, '08:00 · Kelas mula!', '#ffd54a');
       } else {
         playSound('over');
-        say(s.fx, view.w / 2, view.h / 2, 'Semua dah naik tangga…', '#ff8a80');
+        say(s.fx, L.w / 2, (L.top + L.base) / 2, 'Semua dah naik tangga…', '#ff8a80');
       }
       appsWargaHaptic('notification', e.reason === 'time' ? 'success' : 'warning');
       // Let the last moment show, then the result.
@@ -418,11 +476,52 @@ function fitCanvas() {
   const canvas = $('#building');
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(hgt * dpr);
-  view = { w, h: hgt, dpr };
+  // The stage fills the screen; the bar and counts above, and the tip below, float over it, so
+  // the building fits between them. The tip only turns invisible (.off), so it still measures.
+  const box = stage.getBoundingClientRect();
+  // Below the counts: room for the powers chip (.lf-power, 30 px), then the roof.
+  const top = $('.lf-status').getBoundingClientRect().bottom - box.top + 6 + 30 + 10;
+  const bottom = box.bottom - $('#tip').getBoundingClientRect().top + 4;
+  view = { w, h: hgt, dpr, top, bottom };
+  placeFloorButtons();
+}
+
+/** The panel's real buttons go over the drawn ones (scene.js), one a floor. */
+function placeFloorButtons() {
+  const L = layout(view);
+  for (const b of $('#floor-btns').children) {
+    const f = Number(b.dataset.floor);
+    Object.assign(b.style, {
+      left: `${L.ox}px`,
+      top: `${L.base - (f + 1) * L.fh}px`,
+      width: `${L.panelW}px`,
+      height: `${L.fh}px`,
+    });
+  }
+}
+
+/** What a screen reader hears on each floor's button: the floor, who waits, the lift. */
+function renderFloorButtons(g) {
+  const riding = new Set(g.people.filter((p) => p.state === 'riding').map((p) => p.to));
+  const here = g.lift.phase !== 'moving' ? g.lift.at : -1;
+  for (const b of $('#floor-btns').children) {
+    const f = Number(b.dataset.floor);
+    const waiting = g.people.filter((p) => p.state === 'waiting' && p.from === f).length;
+    const label = [
+      `${FLOORS[f].label}, ${FLOORS[f].name}`,
+      waiting ? `${waiting} menunggu` : null,
+      riding.has(f) ? 'penumpang nak keluar di sini' : null,
+      here === f ? 'lif di sini' : null,
+    ].filter(Boolean).join('. ');
+    if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
+    const pressed = String(g.stops.includes(f));
+    if (b.getAttribute('aria-pressed') !== pressed) b.setAttribute('aria-pressed', pressed);
+  }
 }
 
 function draw(dt) {
   if (!session) return;
+  session.fx.hint = session.teach && session.phase === 'running' ? teachHint(session.g) : -1;
   drawScene($('#building').getContext('2d'), view, session.g, session.fx, performance.now(), dt);
 }
 
@@ -434,14 +533,21 @@ function renderHud() {
   $('#delivered').textContent = fmt(g.delivered);
   $('#clock').textContent = clockText(g.t);
   $('#clock-wrap').classList.toggle('soon', s.daily && g.t > DAILY_SECONDS - 30 && !g.over);
-  const running = ['laju', 'teh'].filter((k) => powered(g, k)).map((k) => `${POWERS[k].icon} ${Math.ceil(g.power[k] - g.t)}`);
+  const running = ['laju', 'teh'].filter((k) => powered(g, k)).map((k) => [k, Math.ceil(g.power[k] - g.t)]);
   const chip = $('#power');
   chip.hidden = !running.length;
-  if (running.length) chip.textContent = running.join(' · ');
+  const key = running.join(';');
+  if (chip.dataset.key !== key) {
+    chip.dataset.key = key;
+    chip.replaceChildren(...running.map(([k, n]) => withIcons(h('span'), POWERS[k].icon, ` ${n}`)));
+    chip.setAttribute('aria-label', running.map(([k, n]) => `${POWERS[k].name} ${n} saat`).join(', '));
+  }
+  renderFloorButtons(g);
   const lives = $('#lives');
   if (lives.dataset.n !== String(g.lives)) {
     lives.dataset.n = String(g.lives);
-    lives.replaceChildren(...Array.from({ length: LIVES }, (_, i) => h('span', i < g.lives ? null : 'lost', '💛')));
+    if (lives.children.length !== LIVES) lives.replaceChildren(...Array.from({ length: LIVES }, () => icon('heart')));
+    [...lives.children].forEach((el, i) => el.classList.toggle('lost', i >= g.lives));
     lives.setAttribute('aria-label', `Kesabaran: ${g.lives} daripada ${LIVES}`);
   }
 }
@@ -462,11 +568,22 @@ function tapFloor(floor) {
 }
 
 function initStage() {
+  // Real buttons for the drawn panel, top floor first as on screen, for screen readers and
+  // keyboards. Taps pass through them (pointer-events: none) to the stage below.
+  $('#floor-btns').replaceChildren(...FLOORS.map((_, f) => TOP - f).map((f) => {
+    const b = h('button', null);
+    b.type = 'button';
+    b.dataset.floor = String(f);
+    b.setAttribute('aria-label', `${FLOORS[f].label}, ${FLOORS[f].name}`);
+    b.addEventListener('click', () => tapFloor(f));
+    return b;
+  }));
   $('#stage').addEventListener('pointerdown', (e) => {
     if (e.target.closest('.lf-overlay')) return;
     e.preventDefault();
     const rect = $('#building').getBoundingClientRect();
-    tapFloor(floorAt(layout(view.w, view.h), e.clientY - rect.top));
+    const floor = floorAt(layout(view), e.clientY - rect.top);
+    if (floor >= 0) tapFloor(floor);
   });
 }
 
@@ -498,17 +615,22 @@ function renderResult() {
   const r = lastResult;
   show('result');
   const good = r.reason === 'time';
-  $('#res-badge').textContent = good ? (r.angry === 0 ? '🏆' : '🛗') : r.reason === 'lives' ? '😤' : '🛗';
+  // Drawn, not emoji: a trophy for a perfect morning, a red face when patience ran out, else
+  // the game's own lift.
+  const badge = good && r.angry === 0 ? icon('trophy') : r.reason === 'lives' ? icon('angry') : h('img', 'res-lift');
+  if (badge.tagName === 'IMG') Object.assign(badge, { src: 'icon.svg', alt: '', width: 64, height: 64 });
+  $('#res-badge').replaceChildren(badge);
   $('#res-title').textContent = r.daily ? (good ? 'Sempat ke Kelas!' : 'Cabaran Harian') : r.reason === 'lives' ? 'Kesabaran Habis!' : 'Tamat!';
   $('#res-mode').textContent = `${r.daily ? 'Cabaran Harian' : 'Main Bebas'} · ${REASON[r.reason] ?? ''}`;
   $('#res-delivered').textContent = fmt(r.delivered);
   $('#res-angry').textContent = fmt(r.angry);
   $('#res-score').textContent = fmt(r.points);
+  // A new record on a gold tag of its own; how long it lasted on the line under it.
   const extra = [];
-  if (r.best) extra.push('Rekod peribadi baharu! ✨');
-  if (!r.daily) extra.push(`Bertahan hingga ${r.clock} (${formatTime(r.seconds)})`);
-  else if (good && r.angry === 0) extra.push('Tiada siapa naik tangga. Hebat!');
-  $('#res-extra').textContent = extra.join(' · ');
+  if (r.best) extra.push(h('span', 'res-best', 'Rekod peribadi baharu!'));
+  if (!r.daily) extra.push(h('span', null, `Bertahan hingga ${r.clock} (${formatTime(r.seconds)})`));
+  else if (good && r.angry === 0) extra.push(h('span', null, 'Tiada siapa naik tangga. Hebat!'));
+  $('#res-extra').replaceChildren(...extra);
   $('#res-again').textContent = r.daily ? 'Main Bebas' : 'Main Lagi';
   renderSubmit();
 }
@@ -628,6 +750,8 @@ function init() {
     session.leaving = true;
     go('');
   });
+  // The drawn icons in the page (<i data-icon="…">), instead of emoji.
+  for (const el of document.querySelectorAll('i[data-icon]')) el.replaceWith(icon(el.dataset.icon));
   initStage();
   document.addEventListener('keydown', onKey);
 
@@ -641,6 +765,9 @@ function init() {
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   window.addEventListener('appswargaDeactivated', pause);
   window.addEventListener('blur', pause);
+  // A phone turned sideways: lif.css covers the game with "Pusing telefon", so stop the clock.
+  const sideways = matchMedia('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)');
+  sideways.addEventListener('change', () => sideways.matches && pause());
   window.addEventListener('pagehide', saveDailyProgress);
   new ResizeObserver(() => {
     if (document.body.dataset.screen === 'game' && session) {

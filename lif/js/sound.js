@@ -64,7 +64,7 @@ function bell(freq, gain, length, delay = 0) {
   tone('sine', [[0, freq * 2.76]], gain * 0.25, length * 0.5, delay);
 }
 
-/** tap · ding · doors · board · deliver · angry · full · item · power · powerEnd · go · rest · bell · over */
+/** tap · ding · doors · board · deliver · angry · full · item · power · powerEnd · go · rest · bell · over · cheer */
 export function play(name) {
   if (muted || !ctx || ctx.state !== 'running') return;
   if (name === 'tap') tone('square', [[0, 1200]], 0.025, 0.04);
@@ -106,5 +106,7 @@ export function play(name) {
     // The class bell at 08:00: a quick ring.
     for (let i = 0; i < 10; i++) tone('square', [[0, i % 2 ? 1500 : 1700]], 0.025, 0.06, i * 0.06);
   }
+  // Main Bebas: a milestone, or a new best: a short fanfare.
+  if (name === 'cheer') [784, 988, 1175, 1568].forEach((f, i) => tone('triangle', [[0, f]], 0.06, i === 3 ? 0.32 : 0.12, i * 0.09));
   if (name === 'over') [523, 440, 349, 262].forEach((f, i) => tone('triangle', [[0, f]], 0.07, i === 3 ? 0.5 : 0.18, i * 0.16));
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createGame, createSpawner, step, tap, load, clockText,
   DT, CAPACITY, LIVES, KINDS, TOP, DAILY_SECONDS, MAX_POINTS_EACH, WALK_IN, POWERS, ITEM_SECONDS,
-  createItemSpawner, powered,
+  createItemSpawner, powered, arrivalRate, RUSH_AT,
 } from '../js/rules.js';
 
 const run = (g, seconds, each = () => {}) => {
@@ -279,4 +279,21 @@ test('Nyawa: a life back, or bonus points with all five', () => {
   run(h, 4);
   assert.equal(h.lives, LIVES);
   assert.equal(h.score, POWERS.nyawa.bonus);
+});
+
+test('Main Bebas keeps getting busier after 5¾ minutes, with no jump', () => {
+  // Cabaran Harian is as before: 0.35 a second at first, 0.85 at 08:00.
+  assert.equal(arrivalRate(0), 0.35);
+  assert.ok(Math.abs(arrivalRate(DAILY_SECONDS) - 0.85) < 1e-9);
+  assert.ok(Math.abs(arrivalRate(RUSH_AT - 1e-9) - arrivalRate(RUSH_AT)) < 1e-6);
+  for (let t = 0; t < 1800; t += 30) assert.ok(arrivalRate(t + 30) > arrivalRate(t), `busier at ${t + 30} s`);
+  // Counted from a real spawner: many more people in minutes 15–17 than in minutes 6–8.
+  const sp = createSpawner(42);
+  let early = 0;
+  let late = 0;
+  for (let p = sp.next(); p.at < 18 * 60; p = sp.next()) {
+    if (p.at >= 6 * 60 && p.at < 9 * 60) early += 1;
+    if (p.at >= 15 * 60) late += 1;
+  }
+  assert.ok(late > early * 1.25, `minutes 6–8: ${early}, minutes 15–17: ${late}`);
 });
