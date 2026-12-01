@@ -21,6 +21,7 @@ AppsWarga app (hub repo: `nullifye/arcade`). Static site on GitHub Pages, no bui
 | Lif Fakulti (run the faculty lift in the morning rush) | [`lif/`](lif/) | https://nullifye.github.io/warga-games/lif/ |
 | Uji Minda (a campus IQ test: 20 questions, 8 domains, 10 minutes) | [`uji-minda/`](uji-minda/) | https://nullifye.github.io/warga-games/uji-minda/ |
 | Raja Ping Pong (3D table tennis against seven bots) | [`raja-ping-pong/`](raja-ping-pong/) | https://nullifye.github.io/warga-games/raja-ping-pong/ |
+| Bina Kata (trace Malay words on a 4×4 board) | [`bina-kata/`](bina-kata/) | https://nullifye.github.io/warga-games/bina-kata/ |
 
 The site root redirects to the hub. Each game shows its version at the bottom of its home
 screen (tap it for a fresh reload); bump it when the game changes.
@@ -121,6 +122,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Lif Fakulti | 50,000 | 100 |
 | Uji Minda | 220 | 30 |
 | Raja Ping Pong | 1,500 | 50 |
+| Bina Kata | 6,000 | 150 |
 
 ## Teka Kata
 
@@ -752,3 +754,35 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   crowd. **Gelang masa**, **Panduan leret** and **Bunyi** can be switched off.
 - `?debug` exposes `window.__pp`, and `?debug=auto` lets a bot play for you; a debug match is a
   test, so it scores nothing and unlocks nothing.
+
+## Bina Kata
+
+- A 4×4 board of letters: trace adjacent ones (diagonals too, each tile once a word) to make
+  Malay words of 3 letters or more before the time runs out. **Leret** (drag, let go to send) or
+  **Ketik** (tap the letters, then Hantar kata); sliding or tapping back onto the letter before
+  takes the last one off. Arrow keys move between tiles, Enter or Space picks, Escape clears.
+- **Cabaran Harian**: the same board for everyone that day (seeded by the date), one 90-second
+  try; leaving early ends it with the score so far, and its clock keeps running. **Main Bebas**:
+  a new board each time, 60, 90 or 120 seconds; it pauses (Rehat) when the page is hidden.
+- Points: 3 letters 10, 4 → 25, 5 → 50, 6 → 90, 7 → 140, 8 → 200, then +60 a letter. Stars at 5,
+  10 and 15 words. Words within 10 s of each other make a streak (rentetan), shown but not
+  scored. **Kocok** shuffles the same letters (keeping the words found); **Petunjuk** (3 a round)
+  lights the first three letters of the longest listed word left (no randomness, so a Cabaran
+  Harian board shuffles the same for everyone). A round is capped at 6,000, and never sends more
+  than 150 a second of play.
+- Two word lists, and nothing built by rule. `bina-kata/js/words.js` (about 8,300 words): roots,
+  everyday things such as bas, kucing, komputer and kantin, common affixed words in their own
+  right (makanan, pakaian, pelajar, perpustakaan) and everyday verbs (menulis, membaca, bermain,
+  berjalan, bekerja). `bina-kata/js/affixed.js` (3,953 words): Malay words as they're written,
+  affixed forms among them (pengalaman, kebersihan, memerlukan), from **malaytextr**'s
+  `malayrootwords` ([zahiernasrudin/malaytextr](https://github.com/zahiernasrudin/malaytextr),
+  MIT licence, © 2021 Zahier Nasrudin; the notice is in the file). About 11,800 words in all.
+  Building affixed forms by rule (se-, ke-, di-, ber-, ter-, meN-, peN-, -an, -kan, -i) made more
+  non-words than words (SEKIAI, KAYUI, UTARAAN, BERANA, MENGAKAK), so the game accepts, offers
+  and hints only listed words. Nothing over 12 letters; no clitic forms (-ku, -mu, -nya, -lah,
+  -kah, -tah). **The lists are a draft: have them reviewed before launch.**
+- New boards plant up to three everyday words (5–7 letters) and fill the rest to a Malay letter
+  mix; of 15 tries the richest board is kept (at least 30 words on every tested seed). The result
+  shows the words found and the 12 longest ones missed. Synthesised sounds with a **Bunyi** switch.
+- Rules, board generation, the solver and the score are in `bina-kata/js/rules.js`, the
+  dictionary in `dictionary.js` (both unit-tested). Based on `bina_kata_improved.html`.
