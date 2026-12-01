@@ -293,9 +293,9 @@
 .bk-res-stats div { background: var(--surface); border-radius: 14px; padding: 10px 6px; box-shadow: var(--shadow); min-width: 0; }
 .bk-res-stats dt { font-size: 0.72rem; color: var(--ink-2); }
 .bk-res-stats dd { margin: 2px 0 0; font-weight: 800; font-size: 1.05rem; overflow-wrap: anywhere; }
-.bk-res-list { text-align: left; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; margin-bottom: 10px; }
+.bk-res-list { text-align: center; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; margin-bottom: 10px; }
 .bk-res-list h3 { margin: 0 0 8px; font-size: 0.9rem; }
-.bk-res-list .bk-chips { gap: 8px; }
+.bk-res-list .bk-chips { gap: 8px; justify-content: center; }
 .bk-chip-link { color: inherit; text-decoration: none; padding: 7px 11px; min-height: 34px; align-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.15s, transform 0.1s; }
 .bk-chip-link b { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 30%, transparent); text-underline-offset: 3px; }
 .bk-chip-link:hover { background: color-mix(in srgb, var(--primary) 16%, var(--track)); }

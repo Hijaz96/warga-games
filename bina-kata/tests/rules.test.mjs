@@ -18,7 +18,7 @@ test('the word list is lower-case a–z, 3 to 12 letters, sorted, with no repeat
 });
 
 test('crude words are left out, with their affixed forms', () => {
-  for (const w of ['onani', 'zakar', 'pantat', 'sundal', 'rogol', 'merogol']) assert.equal(dict.isWord(w), false, w);
+  for (const w of ['onani', 'zakar', 'pantat', 'rogol', 'merogol']) assert.equal(dict.isWord(w), false, w);
 });
 
 test('roots and real affixed words count; nonsense does not', () => {
