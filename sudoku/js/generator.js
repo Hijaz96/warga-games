@@ -215,11 +215,13 @@ const fits = (rule, givens, r) => r.solved && givens >= rule.givens[0] && givens
 /**
  * A puzzle for `seed` and `level`: { puzzle, solution, givens, tier, attempt }. Each attempt is
  * its own seeded draw; the first that fits the level is used. If none does (not seen in the tests),
- * the closest fair one (unique, solvable by logic, givens in range) is used.
+ * the closest fair one (unique, solvable by logic, givens in range) is used, and failing that the
+ * last attempt: every removal keeps the answer unique and solvable by logic, so it is always fair,
+ * only perhaps a few givens over the level's range. Never null.
  */
 export function makePuzzle(seed, level) {
   const rule = LEVEL_RULES[level];
-  let fallback = null;
+  let fallback = null, last = null;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const rng = mulberry32(hashString(`sudoku:v${GENERATOR_VERSION}:${seed}:${level}:${attempt}`));
     const solution = fillSolution(rng);
@@ -246,8 +248,9 @@ export function makePuzzle(seed, level) {
     if (!fallback && r.solved && givens >= rule.givens[0] && givens <= rule.givens[1]) {
       fallback = { puzzle, solution, givens, tier: r.tier, attempt };
     }
+    last = { puzzle, solution, givens, tier: r.tier, attempt };
   }
-  return fallback;
+  return fallback ?? last;
 }
 
 /** An 81-character string ("0" for empty), for saving and tests. */

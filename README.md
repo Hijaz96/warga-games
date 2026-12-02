@@ -792,9 +792,12 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 ## Sudoku
 
 - Fill every row, column and 3 × 3 box with 1 to 9. Tap a cell, then a number; **Pensel** for
-  notes, **Padam**, **Buat asal** (never a mistake or a hint), **Petunjuk** (three a game: the
-  selected cell, else the open cell with the fewest candidates). Arrows, 1–9, 0 / Backspace, N,
-  U or Ctrl+Z, H and P on a keyboard.
+  notes, **Auto** (every empty cell's notes filled with its candidates; one undo takes them back),
+  **Padam**, **Buat asal** (wrong numbers, notes and erases; never a right number, a mistake or a
+  hint; the last 100 steps are kept with a saved Cabaran Harian, so they survive a reload),
+  **Petunjuk** (three a game: the selected cell, else the open cell with the fewest candidates).
+  A note that clashes with a right number in its row, column or box shows red. Arrows, 1–9,
+  0 / Backspace, N, A, U or Ctrl+Z, H and P on a keyboard.
 - Every number is checked as it goes in: a right one is locked and clears that digit from the
   notes in its row, column and box; a wrong one shows red and is a mistake. Three mistakes end
   the game (the answers then show faintly). The selected cell's row, column and box are tinted,
@@ -812,7 +815,8 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - **Cabaran Harian**: one puzzle a day for everyone, its level by weekday (Ahad Pakar, Isnin
   Mudah, Selasa Sederhana, Rabu Susah, Khamis Sederhana, Jumaat Mudah, Sabtu Susah), numbered
   from 28 November 2026. Saved after every move (`sudoku.daily`), so leaving or closing the app
-  resumes it later that day; the clock keeps running (as in Duga Kata). A save that doesn't match
+  resumes it later that day; the clock keeps running (as in Duga Kata), and so does the time on
+  the home card. A save that doesn't match
   the day's puzzle is dropped. Sent with the daily mark, so the database keeps one a day.
   **Main Bebas**: any level; its clock counts only time played (paused when the page is hidden,
   AppsWarga goes to the background, or a dialog is open), and leaving it part-way asks first and
@@ -833,5 +837,8 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   picked: **Lo-fi** (electric piano chords, a soft swung beat), **Gamelan** (a five-note slendro
   scale: saron, bonang, kenong and gong) and **Ceria** (bright marimba over a light groove). The
   music plays only while a puzzle is on: it stops on Jeda, off screen, on leaving and at the end.
-- Rules in `sudoku/js/rules.js`, the generator in `generator.js` (both unit-tested). `?debug`
-  exposes `window.__sd` (it fills cells through the same input as a tap).
+- Rules in `sudoku/js/rules.js`, the generator in `generator.js` (both unit-tested). If no
+  attempt fits a level, the generator still returns a fair puzzle (unique, solvable by logic), and
+  the game goes back home with a message if a puzzle can't be made at all. `?debug` exposes
+  `window.__sd` (it fills cells through the same input as a tap) on `localhost` only, so the live
+  site never hands out a solver.

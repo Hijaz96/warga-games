@@ -20,14 +20,16 @@
   <link rel="modulepreload" href="../shared/rng.js">
   <link rel="modulepreload" href="js/sound.js">
   <link rel="modulepreload" href="../shared/appswarga.js">
+  <link rel="modulepreload" href="../shared/touch-buttons.js">
   <link rel="modulepreload" href="../shared/arked-link.js">
   <link rel="modulepreload" href="../shared/profile.js">
   <link rel="modulepreload" href="../shared/shared-store.js">
   <link rel="modulepreload" href="../shared/profile-options.js">
   <link rel="modulepreload" href="../shared/select.js">
   <link rel="modulepreload" href="../shared/uuid.js">
-  <link rel="modulepreload" href="../shared/leaderboard.js">
+  <link rel="modulepreload" href="../shared/account.js">
   <link rel="modulepreload" href="../shared/config.js">
+  <link rel="modulepreload" href="../shared/leaderboard.js">
   <link rel="modulepreload" href="../shared/board.js">
   <link rel="modulepreload" href="../shared/reload.js">
   <!-- modulepreload:end -->
@@ -184,6 +186,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span>Pensel: <b id="pencil-state">Mati</b></span>
         </button>
+        <button type="button" class="sd-tool" id="tool-auto" aria-label="Auto: isi catatan semua petak kosong">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 10-10M12 4v3M17.5 6.5l-2 2M20 12h-3M7 6.5l1.5 1.5M17 17l-1.5-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Auto</span>
+        </button>
         <button type="button" class="sd-tool" id="tool-hint">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span>Petunjuk <b id="hints-left">3</b></span>
@@ -283,7 +289,8 @@
     <h2>Cara Bermain</h2>
     <ol class="help-list">
       <li>Isi setiap <b>baris</b>, <b>lajur</b> dan <b>kotak 3 × 3</b> dengan 1 hingga 9, tanpa ulangan.</li>
-      <li>Ketik petak, kemudian nombor. <b>Pensel</b> untuk catatan kecil; <b>Padam</b> dan <b>Buat asal</b> jika tersilap.</li>
+      <li>Ketik petak, kemudian nombor. <b>Pensel</b> untuk catatan kecil, <b>Auto</b> untuk mengisi catatan semua petak kosong; <b>Padam</b> dan <b>Buat asal</b> jika tersilap. Nombor yang betul kekal.</li>
+      <li>Catatan yang bertembung dengan nombor betul di baris, lajur atau kotaknya jadi merah.</li>
       <li>Nombor salah jadi merah. <b>Tiga kesilapan</b>, permainan tamat.</li>
       <li><b>Markah</b> di atas berkurang dengan masa, kesilapan dan <b>petunjuk</b> (tiga sahaja); ia jadi milik anda bila teka-teki selesai.</li>
       <li><b>Cabaran Harian</b>: teka-teki sama untuk semua, tahapnya ikut hari. Masa terus berjalan jika anda keluar; sambung bila-bila hari ini.</li>

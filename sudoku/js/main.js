@@ -3,13 +3,14 @@
 // results and the leaderboard. Puzzles come from generator.js, the rules from rules.js.
 import {
   LEVELS, MAX_MISTAKES, MAX_HINTS, dailyPuzzle, dailyLevel, puzzleNumber, newGame, place, toggleNote, erase,
-  undo, hint, remaining, isGiven, isRight, isWrong, saveGame, restoreGame, summary, scoreFor,
+  undo, hint, autoNotes, noteClashes, remaining, isGiven, isRight, isWrong, saveGame, restoreGame, summary, scoreFor,
 } from './rules.js';
 import { makePuzzle, PEERS, UNITS, LEVEL_RULES, rowOf, colOf } from './generator.js';
 import {
   setMuted, unlockSound, play as playSound, setMusicOn, startMusic, stopMusic, setTrack, previewMusic, TRACKS,
 } from './sound.js';
 import { initAppsWarga, appsWargaHaptic, appsWargaShare, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
+import { initTouchButtons } from '../../shared/touch-buttons.js';
 import { initFromArked, backToArked, shareUrl } from '../../shared/arked-link.js';
 import { initProfile, loadProfile, withProfile } from '../../shared/profile.js';
 import { gameKey, readShared, writeShared } from '../../shared/shared-store.js';
@@ -74,12 +75,14 @@ const currentStreak = (st, today = todayKL()) => (st.lastWinDate && dayNumber(to
  */
 let session = null;
 let lastResult = null;
+let homeTimer = 0; // ticks the home card's time while today's Cabaran Harian is unfinished
 
 // ---------- routing (as in the other games: no game entry is left under home) ----------
 
 function show(name) {
   for (const s of SCREENS) $(`#screen-${s}`).hidden = s !== name;
   document.body.dataset.screen = name;
+  if (name !== 'home') clearInterval(homeTimer);
 }
 
 function go(name, { replace = false } = {}) {
@@ -154,7 +157,11 @@ function renderHome() {
       : 'Tidak berjaya hari ini. Cuba lagi esok!';
     $('#btn-daily').textContent = 'Keputusan';
   } else if (d?.status === 'playing') {
-    $('#daily-status').textContent = `Belum selesai · ${formatTime((Date.now() - d.startedAt) / 1000)}. Masa masih dikira!`;
+    // The daily clock keeps running away from the game, so the card's time does too.
+    const showTime = () => { $('#daily-status').textContent = `Belum selesai · ${formatTime((Date.now() - d.startedAt) / 1000)}. Masa masih dikira!`; };
+    showTime();
+    clearInterval(homeTimer);
+    homeTimer = setInterval(showTime, 1000);
     $('#btn-daily').textContent = 'Sambung';
   } else {
     $('#daily-status').textContent = 'Teka-teki yang sama untuk semua pemain hari ini.';
@@ -189,8 +196,12 @@ function openGame(mode, label, make) {
   openGame.token = token;
   requestAnimationFrame(() => setTimeout(() => {
     if (openGame.token !== token) return;
-    const s = make();
-    if (!s) return;
+    let s = null;
+    try { s = make(); } catch (err) { console.error(err); }
+    if (!s?.g) {
+      toast('Teka-teki tidak dapat disediakan. Cuba lagi.');
+      return go('');
+    }
     session = { mode, sel: -1, pencil: false, paused: false, active: 0, lastTs: performance.now(), clock: 0, ending: false, leaving: false, ...s };
     buildBoard();
     renderAll();
@@ -366,9 +377,12 @@ function renderCell(i) {
   } else if (g.notes[i]) {
     const notes = h('span', 'sd-notes');
     const selDigit = s.sel >= 0 ? g.values[s.sel] : 0;
+    // A note that clashes with a right number in its row, column or box shows red.
+    const clashes = noteClashes(g, i);
     for (let d = 1; d <= 9; d++) {
-      const n = h('span', d === selDigit ? 'same' : null, g.notes[i] & (1 << d) ? String(d) : '');
-      notes.append(n);
+      const bit = 1 << d;
+      const cls = clashes & bit ? 'clash' : d === selDigit ? 'same' : null;
+      notes.append(h('span', cls, g.notes[i] & bit ? String(d) : ''));
     }
     cell.replaceChildren(notes);
   } else {
@@ -423,6 +437,7 @@ function renderStatus() {
   $('#tool-undo').disabled = g.over || !g.history.length;
   $('#tool-erase').disabled = g.over;
   $('#tool-pencil').disabled = g.over;
+  $('#tool-auto').disabled = g.over;
   $('#tool-pencil').setAttribute('aria-pressed', String(s.pencil));
   $('#pencil-state').textContent = s.pencil ? 'Hidup' : 'Mati';
 }
@@ -569,6 +584,19 @@ function doHint() {
   if (r.won) win();
 }
 
+/** Auto: every empty cell's notes filled with its candidates (one undo takes it back). */
+function doAutoNotes() {
+  const s = session;
+  if (!canPlay()) return;
+  unlockSound();
+  if (!autoNotes(s.g, s.sel)) return toast('Catatan sudah lengkap.');
+  playSound('note', 5);
+  appsWargaHaptic('impact', 'light');
+  renderAll();
+  announce('Catatan diisi untuk semua petak kosong.');
+  saveDaily();
+}
+
 function togglePencil() {
   const s = session;
   if (!canPlay()) return;
@@ -580,7 +608,7 @@ function togglePencil() {
 }
 
 // The keyboard: arrows move, 1–9 a number (or a note), 0 / Backspace / Delete erase, N pencil,
-// U or Ctrl+Z undo, H hint, P or Esc pause.
+// A auto-notes, U or Ctrl+Z undo, H hint, P or Esc pause.
 const ARROWS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 function onKey(e) {
   const s = session;
@@ -608,6 +636,9 @@ function onKey(e) {
   } else if (k === 'n' || k === 'N') {
     e.preventDefault();
     togglePencil();
+  } else if (k === 'a' || k === 'A') {
+    e.preventDefault();
+    doAutoNotes();
   } else if (k === 'u' || k === 'U') {
     e.preventDefault();
     doUndo();
@@ -804,6 +835,7 @@ function openBoard() { show('board'); board.open(); } // shared/board.js: always
 // ---------- wiring ----------
 
 function init() {
+  initTouchButtons();
   initFromArked();
   initAppsWarga();
   initProfile();
@@ -856,11 +888,11 @@ function init() {
   $('#tool-erase').addEventListener('click', doErase);
   $('#tool-pencil').addEventListener('click', togglePencil);
   $('#tool-hint').addEventListener('click', doHint);
+  $('#tool-auto').addEventListener('click', doAutoNotes);
   document.addEventListener('keydown', onKey);
   // Away from the game (another app, another tab, AppsWarga in the background): pause.
   document.addEventListener('visibilitychange', () => document.hidden && pause());
   window.addEventListener('appswargaDeactivated', pause);
-  window.addEventListener('blur', pause);
   window.addEventListener('resize', () => { if (session?.cells) fit(); });
   window.addEventListener('hashchange', route);
   if (!storeGet(K.seenHelp, false)) {
@@ -869,8 +901,10 @@ function init() {
   }
   route();
   requestAnimationFrame(() => notifyAppReady());
-  // ?debug: the game for browser tests, played through the same input as a tap.
-  if (new URLSearchParams(location.search).has('debug')) {
+  // ?debug: the game for browser tests, played through the same input as a tap. Local only, so
+  // the live site never hands out a solver.
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || location.hostname.endsWith('.localhost');
+  if (local && new URLSearchParams(location.search).has('debug')) {
     window.__sd = {
       get session() { return session; },
       select,

@@ -97,6 +97,7 @@
 .sd-notes { position: absolute; inset: 2px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); place-items: center; }
 .sd-notes span { font-size: calc(var(--cell, 40px) * 0.24); font-weight: 600; color: var(--muted); line-height: 1; }
 .sd-notes span.same { color: var(--primary); font-weight: 800; }
+.sd-notes span.clash { color: var(--bad); font-weight: 800; }
 /* A number going in, a mistake, a row / column / box done (a gold wave), the puzzle solved. */
 .sd-cell.pop { animation: sd-pop 0.2s ease-out; }
 .sd-cell.bad { animation: sd-shake 0.35s ease; }
@@ -116,8 +117,8 @@
 .sd-board.paused .sd-cell { color: transparent; }
 .sd-board.paused .sd-notes { visibility: hidden; }
 
-/* Tools: Buat asal, Padam, Pensel (on / off), Petunjuk (how many left). */
-.sd-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+/* Tools: Buat asal, Padam, Pensel (on / off), Auto (notes), Petunjuk (how many left). */
+.sd-tools { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .sd-tool { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 52px; padding: 6px 2px; border: 0; border-radius: 14px; background: none; color: var(--ink-2); font-size: 0.72rem; font-weight: 600; }
 .sd-tool svg { width: 24px; height: 24px; }
 .sd-tool b { font-weight: 800; }

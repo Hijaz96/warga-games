@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   LEVELS, LEVEL_IDS, MAX_MISTAKES, MAX_HINTS, MAX_POINTS, scoreFor, DAILY_LEVELS, dailyLevel, weekday, puzzleNumber,
   dailyPuzzle, newGame, place, toggleNote, erase, undo, hint, hintCell, remaining, editable, isRight, isWrong,
-  saveGame, restoreGame, summary,
+  saveGame, restoreGame, summary, autoNotes, noteClashes, rightPeerMask, HISTORY_KEEP,
 } from '../js/rules.js';
 import { makePuzzle, PEERS, LEVEL_RULES } from '../js/generator.js';
 
@@ -112,13 +112,54 @@ test('a wrong number can be erased or replaced; undo takes back entries but neve
   assert.equal(undo(g), i);
   assert.equal(g.values[i], 0);
   assert.equal(g.mistakes, 1);
-  // Undo also brings back the notes a right number cleared.
+});
+
+test('a right number is never undone, and undo never brings back a note it ruled out', () => {
+  const g = game();
+  const i = firstEmpty(g);
+  const d = g.solution[i];
   const peer = PEERS[i].find((j) => g.values[j] === 0);
-  toggleNote(g, peer, g.solution[i]);
+  toggleNote(g, i, 4); // an entry for i itself: dropped once i is right
+  toggleNote(g, peer, d); // a note in a peer that the right number then clears
+  place(g, i, d);
+  assert.ok(isRight(g, i));
+  assert.equal(g.notes[peer] & (1 << d), 0);
+  assert.ok(g.history.every((e) => e.cells.every(([j]) => j !== i)));
+  // Undoing the peer's note entry restores its notes as before, minus d.
+  assert.equal(undo(g), peer);
+  assert.equal(g.notes[peer] & (1 << d), 0);
+  assert.equal(undo(g), -1); // nothing left: the right number stays
+  assert.ok(isRight(g, i));
+});
+
+test('auto-notes fill each empty cell with its candidates; one undo takes them all back', () => {
+  const g = game('susah');
+  const i = firstEmpty(g);
+  toggleNote(g, i, 1);
+  const before = g.notes.slice();
+  const n = autoNotes(g, i);
+  assert.ok(n > 0);
+  for (let k = 0; k < 81; k++) {
+    if (g.values[k]) assert.equal(g.notes[k], 0);
+    else {
+      assert.equal(g.notes[k], 0x3fe & ~rightPeerMask(g, k));
+      assert.ok(g.notes[k] & (1 << g.solution[k])); // the answer is always among them
+    }
+  }
+  assert.equal(autoNotes(g, i), 0); // already complete: nothing to add, no entry
+  assert.equal(undo(g), i);
+  assert.deepEqual(g.notes, before);
+});
+
+test('a note that clashes with a right number nearby is reported', () => {
+  const g = game();
+  const i = firstEmpty(g);
+  const peer = PEERS[i].find((j) => g.values[j] === 0);
   place(g, i, g.solution[i]);
-  undo(g);
-  assert.ok(g.notes[peer] & (1 << g.solution[i]));
-  assert.equal(g.values[i], 0);
+  toggleNote(g, peer, g.solution[i]); // put back after the right number cleared it
+  assert.equal(noteClashes(g, peer), 1 << g.solution[i]);
+  toggleNote(g, peer, g.solution[peer]); // the peer's own answer never clashes
+  assert.equal(noteClashes(g, peer), 1 << g.solution[i]);
 });
 
 test('notes only in empty cells; a number clears the cell\'s own notes', () => {
@@ -187,6 +228,26 @@ test('a saved game comes back with its numbers, notes, mistakes and hints', () =
   assert.equal(back.mistakes, 1);
   assert.equal(back.hints, 1);
   assert.equal(back.daily, true);
+});
+
+test('the undo history survives a save, damaged entries dropped, at most HISTORY_KEEP kept', () => {
+  const made = makePuzzle(9, 'sederhana');
+  const g = newGame({ level: 'sederhana', ...made });
+  const cells = g.values.map((v, i) => i).filter((i) => g.values[i] === 0);
+  place(g, cells[0], wrongDigit(g, cells[0]));
+  toggleNote(g, cells[1], 7);
+  const saved = JSON.parse(JSON.stringify(saveGame(g)));
+  saved.history.push({ at: 'x', cells: [] }, { at: 3, cells: [[99, 0, 0]] }, null);
+  const back = restoreGame({ level: 'sederhana', ...made }, saved);
+  assert.equal(back.history.length, 2);
+  assert.equal(undo(back), cells[1]);
+  assert.equal(back.notes[cells[1]], 0);
+  assert.equal(undo(back), cells[0]);
+  assert.equal(back.values[cells[0]], 0);
+  assert.equal(back.mistakes, 1);
+  // A long game keeps only the last HISTORY_KEEP entries.
+  for (let k = 0; k < HISTORY_KEEP + 20; k++) toggleNote(g, cells[2], 1 + (k % 9));
+  assert.equal(saveGame(g).history.length, HISTORY_KEEP);
 });
 
 test('a save from another puzzle (or a damaged one) is not laid over this one', () => {

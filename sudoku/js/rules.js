@@ -3,8 +3,11 @@
 //
 // Every number is checked as it goes in: a right one is locked (and clears that digit from the
 // notes in its row, column and box); a wrong one shows red and is a mistake. Three mistakes end
-// the game. A hint fills a cell (three a game). Undo takes back numbers and notes, never a
-// mistake or a hint.
+// the game. A hint fills a cell (three a game). Undo takes back wrong numbers, notes and erases,
+// never a right number, a mistake or a hint.
+//
+// The undo history is a list of entries { at, cells: [[i, value, notes], …] }: the cell to select
+// afterwards, and each changed cell as it was before.
 import { makePuzzle, PEERS, UNITS, rowOf, colOf, boxOf, toText, fromText } from './generator.js';
 import { dayNumber } from '../../shared/rng.js';
 
@@ -21,6 +24,8 @@ export const MAX_HINTS = 3;
 export const MISTAKE_FACTOR = [1, 0.8, 0.6];
 /** Each hint takes this share of the points. */
 export const HINT_COST = 0.15;
+/** How many undo entries a saved game keeps. */
+export const HISTORY_KEEP = 100;
 /** The most a game can score: Pakar solved at once, no mistake, no hint. */
 export const MAX_POINTS = 2 * LEVELS.pakar.base;
 
@@ -82,14 +87,27 @@ function completedUnits(g, i) {
   return [rowOf(i), 9 + colOf(i), 18 + boxOf(i)].filter((u) => UNITS[u].every((j) => isRight(g, j)));
 }
 
-/** Clears digit d from the notes of i's peers; returns what it changed, for undo. */
+/** Clears digit d from the notes of i's peers. */
 function clearPeerNotes(g, i, d) {
-  const changed = [];
   const bit = 1 << d;
-  for (const j of PEERS[i]) {
-    if (g.notes[j] & bit) { changed.push([j, g.notes[j]]); g.notes[j] &= ~bit; }
-  }
-  return changed;
+  for (const j of PEERS[i]) g.notes[j] &= ~bit;
+}
+
+/** The digits placed right in cell i's row, column and box, as a bit mask. */
+export function rightPeerMask(g, i) {
+  let used = 0;
+  for (const j of PEERS[i]) if (isRight(g, j)) used |= 1 << g.values[j];
+  return used;
+}
+
+/** Cell i's notes that clash with a right number in its row, column or box (a bit mask). */
+export const noteClashes = (g, i) => g.notes[i] & rightPeerMask(g, i);
+
+/** A right number is locked: undo entries for its cell are dropped, so undo never takes it back. */
+function forgetCell(g, i) {
+  g.history = g.history
+    .map((e) => ({ ...e, cells: e.cells.filter(([j]) => j !== i) }))
+    .filter((e) => e.cells.length);
 }
 
 function finishIfDone(g) {
@@ -102,54 +120,78 @@ function finishIfDone(g) {
  */
 export function place(g, i, d) {
   if (!editable(g, i) || g.values[i] === d || d < 1 || d > 9) return null;
-  const entry = { i, value: g.values[i], notes: g.notes[i], peers: [] };
+  const entry = { at: i, cells: [[i, g.values[i], g.notes[i]]] };
   g.values[i] = d;
   g.notes[i] = 0;
   const right = d === g.solution[i];
   let units = [];
   if (right) {
-    entry.peers = clearPeerNotes(g, i, d);
+    clearPeerNotes(g, i, d);
+    forgetCell(g, i);
     units = completedUnits(g, i);
     finishIfDone(g);
   } else {
     g.mistakes++;
     if (g.mistakes >= MAX_MISTAKES) g.over = true;
+    g.history.push(entry);
   }
-  g.history.push(entry);
   return { right, units, won: g.won, lost: g.over && !g.won };
 }
 
 /** Turns note d in cell i on or off (empty cells only). Returns whether it changed. */
 export function toggleNote(g, i, d) {
   if (!editable(g, i) || g.values[i] !== 0 || d < 1 || d > 9) return false;
-  g.history.push({ i, value: 0, notes: g.notes[i], peers: [] });
+  g.history.push({ at: i, cells: [[i, 0, g.notes[i]]] });
   g.notes[i] ^= 1 << d;
   return true;
+}
+
+/**
+ * Fills every empty cell's notes with its candidates (the digits not yet placed right in its row,
+ * column or box), replacing the notes there. One undo takes it all back. Returns how many cells
+ * changed.
+ */
+export function autoNotes(g, at = -1) {
+  if (g.over) return 0;
+  const cells = [];
+  for (let i = 0; i < 81; i++) {
+    if (!editable(g, i) || g.values[i] !== 0) continue;
+    const notes = 0x3fe & ~rightPeerMask(g, i);
+    if (notes === g.notes[i]) continue;
+    cells.push([i, 0, g.notes[i]]);
+    g.notes[i] = notes;
+  }
+  if (cells.length) g.history.push({ at: at >= 0 ? at : cells[0][0], cells });
+  return cells.length;
 }
 
 /** Clears a wrong number or the notes in cell i. Returns whether it changed. */
 export function erase(g, i) {
   if (!editable(g, i) || (g.values[i] === 0 && g.notes[i] === 0)) return false;
-  g.history.push({ i, value: g.values[i], notes: g.notes[i], peers: [] });
+  g.history.push({ at: i, cells: [[i, g.values[i], g.notes[i]]] });
   g.values[i] = 0;
   g.notes[i] = 0;
   return true;
 }
 
-/** Takes back the last number, note or erase; returns its cell, or -1. Mistakes stay counted. */
+/**
+ * Takes back the last wrong number, note, erase or auto-notes; returns the cell to select, or -1.
+ * Mistakes stay counted. Notes coming back never hold a digit already placed right nearby.
+ */
 export function undo(g) {
   if (g.over || !g.history.length) return -1;
   const e = g.history.pop();
-  g.values[e.i] = e.value;
-  g.notes[e.i] = e.notes;
-  for (const [j, n] of e.peers) g.notes[j] = n;
-  return e.i;
+  for (const [i, value, notes] of e.cells) {
+    if (!editable(g, i)) continue;
+    g.values[i] = value;
+    g.notes[i] = notes & ~rightPeerMask(g, i);
+  }
+  return e.at;
 }
 
 /** Candidates for an empty cell from the numbers placed right so far (for a hint's choice). */
 function candidateCount(g, i) {
-  let used = 0;
-  for (const j of PEERS[i]) if (isRight(g, j)) used |= 1 << g.values[j];
+  const used = rightPeerMask(g, i);
   let n = 0;
   for (let d = 1; d <= 9; d++) if (!(used & (1 << d))) n++;
   return n;
@@ -196,7 +238,24 @@ export function saveGame(g) {
   return {
     level: g.level, date: g.date, puzzle: toText(g.puzzle), values: toText(g.values), notes: g.notes.slice(),
     mistakes: g.mistakes, hints: g.hints, hinted: g.hinted.slice(),
+    history: g.history.slice(-HISTORY_KEEP),
   };
+}
+
+const isCell = (i) => Number.isInteger(i) && i >= 0 && i < 81;
+
+/** A saved undo history, keeping only well-formed entries for cells the player may still change. */
+function restoreHistory(g, saved) {
+  if (!Array.isArray(saved)) return [];
+  const out = [];
+  for (const e of saved.slice(-HISTORY_KEEP)) {
+    if (!e || !isCell(e.at) || !Array.isArray(e.cells)) continue;
+    const cells = e.cells
+      .filter((c) => Array.isArray(c) && isCell(c[0]) && Number.isInteger(c[1]) && c[1] >= 0 && c[1] <= 9 && editable(g, c[0]))
+      .map(([i, value, notes]) => [i, value, Number(notes) & 0x3fe]);
+    if (cells.length) out.push({ at: e.at, cells });
+  }
+  return out;
 }
 
 /**
@@ -217,6 +276,7 @@ export function restoreGame(made, saved, { daily = false, date = null } = {}) {
   g.hinted = Array.isArray(saved.hinted) ? saved.hinted.filter((i) => Number.isInteger(i) && i >= 0 && i < 81) : [];
   if (g.mistakes >= MAX_MISTAKES) g.over = true;
   finishIfDone(g);
+  g.history = restoreHistory(g, saved.history);
   return g;
 }
 

@@ -80,3 +80,17 @@ test('the same seed makes the same puzzle; the dailies are pinned (changing the 
   }
   assert.deepEqual(fromText(toText([1, 0, 9])), [1, 0, 9]);
 });
+
+test('makePuzzle never returns null: with no attempt in range, the last fair one is used', () => {
+  // A level no puzzle can fit (singles only with at most 21 givens).
+  LEVEL_RULES.impossible = { givens: [20, 21], tier: 1, needs: 1 };
+  try {
+    const p = makePuzzle(1, 'impossible');
+    assert.ok(p);
+    assert.equal(countSolutions(p.puzzle, 2), 1);
+    assert.equal(rate(p.puzzle, 1).solved, true);
+    assert.equal(p.attempt, MAX_ATTEMPTS - 1);
+  } finally {
+    delete LEVEL_RULES.impossible;
+  }
+});
