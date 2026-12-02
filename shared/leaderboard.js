@@ -2,6 +2,7 @@
 // plain fetch: recording a round, and the Hari Ini / Keseluruhan / Kampus lists.
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { userTypeLabel } from './profile-options.js';
+import { markBanned } from './account.js';
 
 export const boardsConfigured = () => Boolean(SUPABASE_URL && SUPABASE_KEY);
 
@@ -35,7 +36,8 @@ export async function rpc(name, body, fetchImpl = globalThis.fetch) {
 /**
  * Records one finished round for `game` with the player's profile. `daily`: a daily challenge
  * round (one per player and day; a second one fails with code '23505'). `date`: the round's day
- * (YYYY-MM-DD, Malaysia), or null for today.
+ * (YYYY-MM-DD, Malaysia), or null for today. A banned player id fails with code '42501'
+ * ("Akaun disekat"), and the ban is kept on the phone (account.js).
  */
 export const recordRound = ({ game, profile, points, seconds, daily = false, date = null }, fetchImpl) =>
   rpc(
@@ -52,7 +54,11 @@ export const recordRound = ({ game, profile, points, seconds, daily = false, dat
       p_play_date: date,
     },
     fetchImpl,
-  );
+  ).catch((err) => {
+    // A banned player id (arked_banned_ids): remember it, so the next game won't start.
+    if (err?.code === '42501') markBanned();
+    throw err;
+  });
 
 /**
  * Players by total points for `game` (null = every game): one day (`date`, YYYY-MM-DD) or all

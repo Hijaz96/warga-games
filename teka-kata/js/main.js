@@ -30,7 +30,7 @@ import {
   notifyAppReady,
 } from '../../shared/appswarga.js';
 import { initTouchButtons } from '../../shared/touch-buttons.js';
-import { ACCOUNT_KEY, linkAccount, saveAccountProfile, waitForAccount } from '../../shared/account.js';
+import { ACCOUNT_KEY, linkAccount, saveAccountProfile, waitForAccount, isBanned, refreshBan, showBanned } from '../../shared/account.js';
 
 const $ = (sel) => document.querySelector(sel);
 // The profile is shared with Arked Warga and its other games (js/shared-store.js); the rest is
@@ -178,6 +178,7 @@ function profileChanged() {
  * the email already has a profile (a reinstall), so a returning player isn't asked again.
  */
 function withProfile(fn) {
+  if (isBanned()) return showBanned(); // account.js: a banned player can't start a game
   if (loadProfile()) return fn();
   if (checkingAccount) return;
   checkingAccount = true;
@@ -649,7 +650,9 @@ function init() {
   // In AppsWarga, the profile set in Arked Warga (perhaps on another site) wins.
   syncShared([PROFILE_KEY, ACCOUNT_KEY, PROGRESS_KEY], (key) => {
     if (key === PROFILE_KEY && document.body.dataset.screen === 'home') renderProfileChip();
-  }).then(() => linkAccount(profileChanged)); // then the account: a reinstall gets its player back
+  }).then(() => linkAccount(profileChanged)) // then the account: a reinstall gets its player back
+    .then(() => refreshBan()); // then whether that player is banned
+  refreshBan(); // at once too: outside AppsWarga linkAccount never settles
   syncUserTypeFromApp();
   fillProfileOptions();
   enhanceSelect($('#pf-type'));

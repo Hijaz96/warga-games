@@ -9,7 +9,7 @@ import { USER_TYPES, CAMPUSES, NON_UITM_CAMPUS, userTypeLabel } from './profile-
 import { enhanceSelect, refreshSelect, closeSelectSheet } from './select.js';
 import { appsWargaAllowedUserTypes, appsWargaSessionError } from './appswarga.js';
 import { uuid } from './uuid.js';
-import { ACCOUNT_KEY, linkAccount, saveAccountProfile, waitForAccount } from './account.js';
+import { ACCOUNT_KEY, linkAccount, saveAccountProfile, waitForAccount, isBanned, refreshBan, showBanned } from './account.js';
 
 const $ = (sel) => document.querySelector(sel);
 let allowedTypes = null; // user types the AppsWarga account may use (null = any)
@@ -94,9 +94,10 @@ function profileChanged() {
 /**
  * Runs `fn` now if there's a profile, else after the player saves one. Inside AppsWarga, a
  * phone without one first asks whether the email already has a profile (a reinstall), so a
- * returning player isn't asked again.
+ * returning player isn't asked again. A banned player is told so instead (account.js).
  */
 export function withProfile(fn) {
+  if (isBanned()) return showBanned();
   if (loadProfile()) return fn();
   if (checkingAccount) return;
   checkingAccount = true;
@@ -171,5 +172,8 @@ export function initProfile({ changed = () => {} } = {}) {
   syncUserTypeFromApp();
   // In AppsWarga, the profile set in Arked Warga (perhaps on another site) wins; then the
   // player's account, so a reinstalled phone gets its player back even when opened in a game.
-  syncShared([PROFILE_KEY, ACCOUNT_KEY], profileChanged).then(() => linkAccount(profileChanged));
+  // Then whether this player is banned: asked at once (outside AppsWarga linkAccount never
+  // settles), and again once the account's player id is known.
+  refreshBan();
+  syncShared([PROFILE_KEY, ACCOUNT_KEY], profileChanged).then(() => linkAccount(profileChanged)).then(() => refreshBan());
 }

@@ -22,7 +22,7 @@ this whole folder and imports it the same way.
 | `arked-link.js` | `?dari=arked`: the back-to-hub button and going back |
 | `shared-store.js` | `arked.profile` and `arked.game.<id>`, kept in AppsWarga's storage |
 | `profile.js`, `profile-options.js`, `select.js`, `uuid.js` | the profile chip and form, user types and campuses |
-| `account.js` | inside AppsWarga, the profile kept against the sign-in email (`arked_link`), so a reinstall or a new phone gets the same player back; `profile.js` uses it |
+| `account.js` | inside AppsWarga, the profile kept against the sign-in email (`arked_link`), so a reinstall or a new phone gets the same player back; `profile.js` uses it. Also bans (any player): `refreshBan` on load (`arked_status`), `isBanned` / `showBanned` at a game's start; `withProfile` already checks |
 | `appswarga.js`, `theme-boot.js` | the AppsWarga bridge: theme, close, ready, haptics, share |
 | `rng.js`, `reload.js` | Malaysia's date (`todayKL`), seeded randomness, the version button's reload |
 | `touch-buttons.js` | taps that answer at once on iOS: a touched button clicks as the finger lifts; mark self-handled pads `data-own-touch` |
