@@ -9,11 +9,13 @@ import { USER_TYPES, CAMPUSES, NON_UITM_CAMPUS, userTypeLabel } from './profile-
 import { enhanceSelect, refreshSelect, closeSelectSheet } from './select.js';
 import { appsWargaAllowedUserTypes, appsWargaSessionError } from './appswarga.js';
 import { uuid } from './uuid.js';
+import { ACCOUNT_KEY, linkAccount, saveAccountProfile, waitForAccount } from './account.js';
 
 const $ = (sel) => document.querySelector(sel);
 let allowedTypes = null; // user types the AppsWarga account may use (null = any)
 let afterSave = null;
 let onChange = () => {};
+let checkingAccount = false; // waiting to hear whether the AppsWarga email already has a profile
 
 export const loadProfile = () => readShared(PROFILE_KEY);
 
@@ -83,10 +85,26 @@ export function openProfile(then = null) {
   if (!allowedTypes) syncUserTypeFromApp(); // retry, e.g. the first try was offline
 }
 
-/** Runs `fn` now if there's a profile, else after the player saves one. */
+/** The profile changed from outside the dialog (AppsWarga's copy, or the player's account). */
+function profileChanged() {
+  renderProfileChip();
+  onChange();
+}
+
+/**
+ * Runs `fn` now if there's a profile, else after the player saves one. Inside AppsWarga, a
+ * phone without one first asks whether the email already has a profile (a reinstall), so a
+ * returning player isn't asked again.
+ */
 export function withProfile(fn) {
   if (loadProfile()) return fn();
-  openProfile(fn);
+  if (checkingAccount) return;
+  checkingAccount = true;
+  waitForAccount(profileChanged).then(() => {
+    checkingAccount = false;
+    if (loadProfile()) fn();
+    else openProfile(fn);
+  });
 }
 
 function save(e) {
@@ -101,6 +119,7 @@ function save(e) {
   if (!campus) return void ($('#pf-error').textContent = 'Sila pilih kampus.');
   const prev = loadProfile();
   writeShared(PROFILE_KEY, { playerId: prev?.playerId ?? uuid(), nickname: nickname.slice(0, 20), userType, campus });
+  saveAccountProfile(profileChanged); // inside AppsWarga: kept against the email, for a reinstall
   $('#dlg-profile').close('saved');
   renderProfileChip();
   onChange();
@@ -150,9 +169,7 @@ export function initProfile({ changed = () => {} } = {}) {
   });
   renderProfileChip();
   syncUserTypeFromApp();
-  // In AppsWarga, the profile set in Arked Warga (perhaps on another site) wins.
-  syncShared([PROFILE_KEY], () => {
-    renderProfileChip();
-    onChange();
-  });
+  // In AppsWarga, the profile set in Arked Warga (perhaps on another site) wins; then the
+  // player's account, so a reinstalled phone gets its player back even when opened in a game.
+  syncShared([PROFILE_KEY, ACCOUNT_KEY], profileChanged).then(() => linkAccount(profileChanged));
 }

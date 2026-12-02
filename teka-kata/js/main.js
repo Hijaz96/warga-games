@@ -29,6 +29,8 @@ import {
   closeMiniApp,
   notifyAppReady,
 } from '../../shared/appswarga.js';
+import { initTouchButtons } from '../../shared/touch-buttons.js';
+import { ACCOUNT_KEY, linkAccount, saveAccountProfile, waitForAccount } from '../../shared/account.js';
 
 const $ = (sel) => document.querySelector(sel);
 // The profile is shared with Arked Warga and its other games (js/shared-store.js); the rest is
@@ -164,11 +166,28 @@ function leaveGame() {
 
 // ---------- profile ----------
 
+let checkingAccount = false; // waiting to hear whether the AppsWarga email already has a profile
+
+/** The profile changed from outside the dialog (the player's AppsWarga account). */
+function profileChanged() {
+  if (document.body.dataset.screen === 'home') renderProfileChip();
+}
+
+/**
+ * Runs `fn` once there's a profile. Inside AppsWarga, a phone without one first asks whether
+ * the email already has a profile (a reinstall), so a returning player isn't asked again.
+ */
 function withProfile(fn) {
   if (loadProfile()) return fn();
-  renderHome();
-  afterProfile = fn;
-  openProfile();
+  if (checkingAccount) return;
+  checkingAccount = true;
+  waitForAccount(profileChanged).then(() => {
+    checkingAccount = false;
+    if (loadProfile()) return fn();
+    renderHome();
+    afterProfile = fn;
+    openProfile();
+  });
 }
 
 function openProfile() {
@@ -259,6 +278,7 @@ function saveProfileFromForm(e) {
   if (!campus) return void ($('#pf-error').textContent = 'Sila pilih kampus.');
   const prev = loadProfile();
   writeShared(PROFILE_KEY, { playerId: prev?.playerId ?? uuid(), nickname: nickname.slice(0, 20), userType, campus });
+  saveAccountProfile(profileChanged); // inside AppsWarga: kept against the email, for a reinstall
   $('#dlg-profile').close('saved');
   renderProfileChip();
   const next = afterProfile;
@@ -624,11 +644,12 @@ function init() {
   // Players from before Arked Warga keep their profile and player id (and so their scores).
   migrateLocal('tk.profile', PROFILE_KEY);
   initFromArked();
+  initTouchButtons();
   initAppsWarga();
   // In AppsWarga, the profile set in Arked Warga (perhaps on another site) wins.
-  syncShared([PROFILE_KEY, PROGRESS_KEY], (key) => {
+  syncShared([PROFILE_KEY, ACCOUNT_KEY, PROGRESS_KEY], (key) => {
     if (key === PROFILE_KEY && document.body.dataset.screen === 'home') renderProfileChip();
-  });
+  }).then(() => linkAccount(profileChanged)); // then the account: a reinstall gets its player back
   syncUserTypeFromApp();
   fillProfileOptions();
   enhanceSelect($('#pf-type'));
