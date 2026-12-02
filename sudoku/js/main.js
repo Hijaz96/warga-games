@@ -350,7 +350,13 @@ function fit() {
 function buildBoard() {
   const s = session;
   const b = $('#sd-board');
-  const boxes = Array.from({ length: 9 }, () => h('div', 'sd-box'));
+  // Nine boxes of nine cells (not rows), so each box is a labelled group rather than a grid row.
+  const boxes = Array.from({ length: 9 }, (_, bi) => {
+    const box = h('div', 'sd-box');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', `Kotak ${bi + 1}`);
+    return box;
+  });
   s.cells = [];
   for (let i = 0; i < 81; i++) {
     const cell = h('button', 'sd-cell');
@@ -393,14 +399,21 @@ function renderCell(i) {
   cell.setAttribute('aria-label', `${where}: ${what}`);
 }
 
-/** The selected cell, its row, column and box, and every cell holding the same number. */
+/**
+ * The selected cell, its row, column and box, and every cell holding the same number. One cell
+ * (the selected one, else the centre) is in the Tab order, so the keyboard can reach the board.
+ */
 function renderHighlights() {
   const s = session, g = s.g;
   const peers = new Set(s.sel >= 0 ? PEERS[s.sel] : []);
   const digit = s.sel >= 0 ? g.values[s.sel] : 0;
+  const tabCell = s.sel >= 0 ? s.sel : 40;
   for (let i = 0; i < 81; i++) {
     const c = s.cells[i];
     c.classList.toggle('sel', i === s.sel);
+    c.tabIndex = i === tabCell ? 0 : -1;
+    if (i === s.sel) c.setAttribute('aria-current', 'true');
+    else c.removeAttribute('aria-current');
     c.classList.toggle('peer', peers.has(i));
     c.classList.toggle('same', digit > 0 && i !== s.sel && g.values[i] === digit && !isWrong(g, i));
   }
@@ -433,13 +446,13 @@ function renderStatus() {
   [...document.querySelectorAll('.sd-dots i')].forEach((dot, k) => dot.classList.toggle('on', k < g.mistakes));
   $('#sd-mistakes').setAttribute('aria-label', `Kesilapan ${g.mistakes} daripada ${MAX_MISTAKES}`);
   $('#hints-left').textContent = String(MAX_HINTS - g.hints);
+  $('#tool-hint').setAttribute('aria-label', `Petunjuk, ${MAX_HINTS - g.hints} lagi`);
   $('#tool-hint').disabled = g.over || g.hints >= MAX_HINTS;
   $('#tool-undo').disabled = g.over || !g.history.length;
   $('#tool-erase').disabled = g.over;
   $('#tool-pencil').disabled = g.over;
   $('#tool-auto').disabled = g.over;
   $('#tool-pencil').setAttribute('aria-pressed', String(s.pencil));
-  $('#pencil-state').textContent = s.pencil ? 'Hidup' : 'Mati';
 }
 
 function renderAll() {

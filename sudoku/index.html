@@ -162,7 +162,7 @@
       </div>
 
       <div class="sd-stage" id="sd-stage">
-        <div class="sd-board" id="sd-board" role="grid" aria-label="Papan Sudoku. Anak panah untuk bergerak, 1 hingga 9 untuk mengisi.">
+        <div class="sd-board" id="sd-board" role="group" aria-label="Papan Sudoku. Anak panah untuk bergerak, 1 hingga 9 untuk mengisi.">
           <p class="sd-loading" id="sd-loading">Menyediakan teka-teki…</p>
         </div>
         <!-- Jeda: the numbers are hidden meanwhile. -->
@@ -184,7 +184,7 @@
         </button>
         <button type="button" class="sd-tool" id="tool-pencil" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span>Pensel: <b id="pencil-state">Mati</b></span>
+          <span>Pensel</span>
         </button>
         <button type="button" class="sd-tool" id="tool-auto" aria-label="Auto: isi catatan semua petak kosong">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 10-10M12 4v3M17.5 6.5l-2 2M20 12h-3M7 6.5l1.5 1.5M17 17l-1.5-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -192,7 +192,8 @@
         </button>
         <button type="button" class="sd-tool" id="tool-hint">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span>Petunjuk <b id="hints-left">3</b></span>
+          <b class="sd-tool-badge" id="hints-left" aria-hidden="true">3</b>
+          <span>Petunjuk</span>
         </button>
       </div>
 

@@ -827,6 +827,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   play. A perfect solve (no mistake, no hint) is an **Anugerah Dekan**. The board's 100 a second
   follows from taps: each open cell needs two (the cell, then the number), so even at 0.25 s a
   tap the fastest Pakar solve (54 open cells) takes about 27 s, about 74 a second at most.
+  Reaching 100 needs every answer already known and a tap every 0.185 s for 108 taps (hints
+  never raise the rate); a real 2-minute Pakar solve is about 16 a second, so the limit only
+  ever turns away someone with the solution in hand.
 - The **Markah** between the mistakes and the clock shows the points if the puzzle were finished
   now: it falls with time and drops with each mistake or hint.
 - Sound, all synthesised through a soft room reverb (`sudoku/js/sound.js`, no files):

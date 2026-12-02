@@ -193,6 +193,20 @@ test('hints: three a game, on the chosen cell or the most useful one; not undone
   assert.equal(undo(g), -1);
 });
 
+test('a hint keeps the steps before it undoable, except on its own cell', () => {
+  const g = game('susah');
+  const cells = g.values.map((v, i) => i).filter((i) => g.values[i] === 0);
+  const [a, b] = cells.filter((i) => !PEERS[cells[0]].includes(i) || i === cells[0]);
+  toggleNote(g, a, 2);
+  toggleNote(g, b, 3);
+  hint(g, b);
+  assert.ok(isRight(g, b));
+  assert.equal(undo(g), a); // b's own note step went with the hint
+  assert.equal(g.notes[a], 0);
+  assert.equal(undo(g), -1);
+  assert.ok(isRight(g, b));
+});
+
 test('filling every cell right wins, and completed rows, columns and boxes are reported', () => {
   const g = game('mudah', 4);
   let last = null;

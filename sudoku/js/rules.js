@@ -4,7 +4,7 @@
 // Every number is checked as it goes in: a right one is locked (and clears that digit from the
 // notes in its row, column and box); a wrong one shows red and is a mistake. Three mistakes end
 // the game. A hint fills a cell (three a game). Undo takes back wrong numbers, notes and erases,
-// never a right number, a mistake or a hint.
+// never a right number, a mistake or a hint (the steps before a hint stay undoable).
 //
 // The undo history is a list of entries { at, cells: [[i, value, notes], …] }: the cell to select
 // afterwards, and each changed cell as it was before.
@@ -214,7 +214,8 @@ export function hintCell(g, at = -1) {
 
 /**
  * Fills a cell with its answer (`at`, or one chosen by hintCell). Returns { i, d, units, won } or
- * null when no hint is left. A hint can't be undone (the undo history starts again).
+ * null when no hint is left. A hint can't be undone: like a right number, it drops only its own
+ * cell's undo steps, so what came before stays undoable.
  */
 export function hint(g, at = -1) {
   if (g.over || g.hints >= MAX_HINTS) return null;
@@ -226,7 +227,7 @@ export function hint(g, at = -1) {
   clearPeerNotes(g, i, d);
   g.hints++;
   g.hinted.push(i);
-  g.history = [];
+  forgetCell(g, i);
   const units = completedUnits(g, i);
   finishIfDone(g);
   return { i, d, units, won: g.won };
