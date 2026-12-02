@@ -181,7 +181,7 @@ function route() {
   const name = location.hash.replace(/^#\/?/, '');
   if (name === 'main' || name === 'harian') {
     if (session) return show('game');
-    return withProfile(name === 'harian' ? startDaily : () => startGame(false));
+    return withProfile(name === 'harian' ? startDaily : () => startGame(false), { onCancel: () => go('') });
   }
   // The phone's Back during a match under way: stay and ask first.
   if (mustAsk()) {

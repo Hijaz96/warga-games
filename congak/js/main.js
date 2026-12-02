@@ -87,7 +87,7 @@ function route() {
   const name = location.hash.replace(/^#\/?/, '');
   if (name === 'harian' || name === 'bebas') {
     if (session) return show('game');
-    return withProfile(name === 'harian' ? startDaily : startFree);
+    return withProfile(name === 'harian' ? startDaily : startFree, { onCancel: () => go('') });
   }
   // The phone's Back during Cabaran Harian: stay on the board and ask first (one try a day).
   if (session?.r.daily && !session.r.over && !session.leaving) {

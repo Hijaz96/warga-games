@@ -149,9 +149,9 @@ function route() {
   if (!playing) stopGame();
   switch (path) {
     case 'main':
-      return withProfile(() => startGame(false));
+      return withProfile(() => startGame(false), { onCancel: () => go('') });
     case 'harian':
-      return withProfile(startDaily);
+      return withProfile(startDaily, { onCancel: () => go('') });
     case 'tamat':
       return lastResult ? renderResult() : go('', true);
     case 'papan':

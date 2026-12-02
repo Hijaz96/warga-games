@@ -89,7 +89,7 @@ function route() {
   if (path !== 'main') stopGame();
   switch (path) {
     case 'main':
-      return withProfile(startGame);
+      return withProfile(startGame, { onCancel: () => go('') });
     case 'tamat':
       return lastResult ? renderResult() : go('', true);
     case 'papan':

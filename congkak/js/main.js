@@ -78,7 +78,7 @@ function route() {
   const name = location.hash.replace(/^#\/?/, '');
   if (name === 'main') {
     if (session) return show('game');
-    return withProfile(startGame);
+    return withProfile(startGame, { onCancel: () => go('') });
   }
   endSession(); // leaving a round (‹ or the phone's Back) gives it up
   if (name === 'tamat' && lastResult) return renderResult();

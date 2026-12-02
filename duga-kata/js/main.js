@@ -124,7 +124,7 @@ function route() {
     case 'harian':
     case 'bebas':
       if (!loadProfile()) renderHome(); // behind the profile dialog
-      return withProfile(path === 'harian' ? startDaily : startFree);
+      return withProfile(path === 'harian' ? startDaily : startFree, { onCancel: () => go('') });
     case 'tamat':
       return lastResult ? renderResult() : go('', true);
     case 'papan':

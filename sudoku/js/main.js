@@ -104,7 +104,7 @@ function route() {
     const mode = name === 'harian' ? 'daily' : 'free';
     if (session?.mode === mode && !session.ending) return show('game');
     if (!loadProfile()) renderHome(); // behind the profile dialog
-    return withProfile(mode === 'daily' ? startDaily : startFree);
+    return withProfile(mode === 'daily' ? startDaily : startFree, { onCancel: () => go('') });
   }
   // The phone's Back in a Main Bebas puzzle with work in it: stay and ask first.
   if (mustAsk()) {

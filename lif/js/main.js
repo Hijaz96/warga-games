@@ -97,7 +97,7 @@ function route() {
   const path = location.hash.replace(/^#\/?/, '');
   if (path === 'harian' || path === 'bebas') {
     if (session) return show('game');
-    return withProfile(path === 'harian' ? startDaily : startFree);
+    return withProfile(path === 'harian' ? startDaily : startFree, { onCancel: () => go('') });
   }
   // The phone's Back during a started Cabaran Harian: stay, and ask first (one try a day).
   // Still on its card, nothing is used yet: just go.

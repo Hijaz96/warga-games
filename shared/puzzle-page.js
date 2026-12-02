@@ -85,7 +85,7 @@ function route() {
     if (game && !game.over) return show('game');
     // Back from the result lands on #/main with a finished round: go home, not to a dead board.
     if (game?.over) { game = null; history.replaceState({ ...(history.state ?? {}), up: false }, '', '#/'); return renderHome(); }
-    return withProfile(startGame);
+    return withProfile(startGame, { onCancel: () => go('') });
   }
   if (overTimer) { clearTimeout(overTimer); overTimer = 0; return finish('full'); }
   if (document.body.dataset.screen === 'game' && game && !game.over) {

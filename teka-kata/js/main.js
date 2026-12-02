@@ -15,22 +15,12 @@ import { computeScore, formatTime } from './score.js';
 import { BoardView } from './board.js';
 import * as lb from '../../shared/leaderboard.js';
 import { createBoard } from '../../shared/board.js';
-import { USER_TYPES, CAMPUSES, NON_UITM_CAMPUS, userTypeLabel } from '../../shared/profile-options.js';
-import { enhanceSelect, refreshSelect, closeSelectSheet } from '../../shared/select.js';
-import { store, uuid } from './storage.js';
-import { PROFILE_KEY, gameKey, migrateLocal, readShared, syncShared, writeShared } from '../../shared/shared-store.js';
+import { store } from './storage.js';
+import { gameKey, readShared, syncShared, writeShared } from '../../shared/shared-store.js';
+import { initProfile, loadProfile, renderProfileChip, withProfile } from '../../shared/profile.js';
 import { initFromArked, backToArked, shareUrl } from '../../shared/arked-link.js';
-import {
-  initAppsWarga,
-  appsWargaAllowedUserTypes,
-  appsWargaHaptic,
-  appsWargaSessionError,
-  appsWargaShare,
-  closeMiniApp,
-  notifyAppReady,
-} from '../../shared/appswarga.js';
+import { initAppsWarga, appsWargaHaptic, appsWargaShare, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
 import { initTouchButtons } from '../../shared/touch-buttons.js';
-import { ACCOUNT_KEY, linkAccount, saveAccountProfile, waitForAccount, isBanned, refreshBan, showBanned } from '../../shared/account.js';
 
 const $ = (sel) => document.querySelector(sel);
 // The profile is shared with Arked Warga and its other games (js/shared-store.js); the rest is
@@ -44,8 +34,6 @@ const SCREENS = ['home', 'game', 'result', 'board'];
 let session = null; // { mode, date, phrase, state, startedAt }
 let lastResult = null;
 let timerId = 0;
-let afterProfile = null;
-let appAllowedTypes = null; // user types the AppsWarga account may use (null = any)
 let submitting = false;
 let toastTimer = 0;
 
@@ -106,7 +94,6 @@ async function hardReload() {
   location.reload();
 }
 
-const loadProfile = () => readShared(PROFILE_KEY);
 const elapsedSeconds = () => Math.max(1, Math.round((Date.now() - session.startedAt) / 1000));
 const modeLabel = (mode) => (mode === 'daily' ? 'Cabaran Harian' : 'Main Bebas');
 
@@ -147,9 +134,9 @@ function route() {
   if (path !== 'harian' && path !== 'bebas') leaveGame();
   switch (path) {
     case 'harian':
-      return withProfile(startDaily);
+      return withProfile(startDaily, { onCancel: () => go('') });
     case 'bebas':
-      return withProfile(startFree);
+      return withProfile(startFree, { onCancel: () => go('') });
     case 'keputusan':
       return lastResult ? renderResult() : go('', true);
     case 'papan':
@@ -162,149 +149,6 @@ function route() {
 function leaveGame() {
   stopTimer();
   session = null;
-}
-
-// ---------- profile ----------
-
-let checkingAccount = false; // waiting to hear whether the AppsWarga email already has a profile
-
-/** The profile changed from outside the dialog (the player's AppsWarga account). */
-function profileChanged() {
-  if (document.body.dataset.screen === 'home') renderProfileChip();
-}
-
-/**
- * Runs `fn` once there's a profile. Inside AppsWarga, a phone without one first asks whether
- * the email already has a profile (a reinstall), so a returning player isn't asked again.
- */
-function withProfile(fn) {
-  if (isBanned()) return showBanned(); // account.js: a banned player can't start a game
-  if (loadProfile()) return fn();
-  if (checkingAccount) return;
-  checkingAccount = true;
-  waitForAccount(profileChanged).then(() => {
-    checkingAccount = false;
-    if (loadProfile()) return fn();
-    renderHome();
-    afterProfile = fn;
-    openProfile();
-  });
-}
-
-function openProfile() {
-  const p = loadProfile();
-  $('#dlg-profile').returnValue = '';
-  $('#pf-name').value = p?.nickname ?? '';
-  $('#pf-type').value = p?.userType ?? '';
-  $('#pf-campus').value = p?.campus ?? '';
-  $('#pf-error').textContent = '';
-  applyUserTypeRules();
-  $('#dlg-profile').showModal();
-  if (!appAllowedTypes) syncUserTypeFromApp(); // retry, e.g. the first try was offline
-}
-
-/** The type to use when a saved one isn't allowed: the only choice, or Orang Awam for public accounts. */
-const fallbackType = (allowed) => (allowed.includes('awam') ? 'awam' : allowed[0]);
-
-/**
- * Inside AppsWarga, the signed-in account limits the user type: staff and testers are locked
- * to Staf, students to Pelajar, public accounts choose Alumni or Orang Awam. A saved profile
- * outside those choices is corrected. When AppsWarga can't say (outside the app, or no token
- * yet), the player picks any type as usual.
- */
-async function syncUserTypeFromApp() {
-  const allowed = await appsWargaAllowedUserTypes();
-  if (!allowed) return applyUserTypeRules(); // shows why, if AppsWarga refused
-  appAllowedTypes = allowed;
-  const p = loadProfile();
-  if (p && !allowed.includes(p.userType)) {
-    writeShared(PROFILE_KEY, { ...p, userType: fallbackType(allowed) });
-    renderProfileChip();
-  }
-  applyUserTypeRules();
-}
-
-function applyUserTypeRules() {
-  const select = $('#pf-type');
-  const allowed = appAllowedTypes;
-  // Types the account can't use stay listed but disabled (e.g. Pelajar/Staf for a public account).
-  for (const opt of select.options) {
-    if (!opt.value) continue; // the "Pilih kategori…" placeholder stays as it is
-    opt.disabled = Boolean(allowed) && !allowed.includes(opt.value);
-  }
-  const locked = allowed?.length === 1;
-  // Pre-select: the only choice, or Orang Awam for a public account (they may switch to Alumni).
-  if (allowed && !allowed.includes(select.value)) select.value = fallbackType(allowed);
-  // Orang Awam with no campus chosen yet: default to "Bukan warga UiTM".
-  if (select.value === 'awam' && !$('#pf-campus').value) $('#pf-campus').value = NON_UITM_CAMPUS;
-  select.disabled = locked;
-  select.parentElement.classList.toggle('locked', locked); // lock icon instead of the arrow
-  // No text under the field, except the bridge's error code when the lookup failed in AppsWarga.
-  const hint = $('#pf-type-hint');
-  const error = allowed ? null : appsWargaSessionError();
-  hint.hidden = !error;
-  hint.classList.toggle('warn', Boolean(error));
-  hint.textContent = error ? `Kategori tidak dapat disemak dengan AppsWarga (${error}).` : '';
-  // Values were set from code; show them on the custom dropdowns.
-  refreshSelect(select);
-  refreshSelect($('#pf-campus'));
-}
-
-function fillProfileOptions() {
-  const type = $('#pf-type');
-  type.append(new Option('Pilih kategori…', '', true, false));
-  type.options[0].disabled = true;
-  for (const t of USER_TYPES) type.append(new Option(t.label, t.value));
-
-  const campus = $('#pf-campus');
-  campus.append(new Option('Pilih kampus…', '', true, false));
-  campus.options[0].disabled = true;
-  for (const group of CAMPUSES) {
-    const og = document.createElement('optgroup');
-    og.label = group.state;
-    for (const c of group.items) og.append(new Option(c, c));
-    campus.append(og);
-  }
-}
-
-function saveProfileFromForm(e) {
-  e.preventDefault();
-  const nickname = $('#pf-name').value.trim().replace(/\s+/g, ' ');
-  const userType = $('#pf-type').value;
-  const campus = $('#pf-campus').value;
-  if (!nickname) return void ($('#pf-error').textContent = 'Sila masukkan nama panggilan.');
-  if (!userType || (appAllowedTypes && !appAllowedTypes.includes(userType))) {
-    return void ($('#pf-error').textContent = 'Sila pilih kategori.');
-  }
-  if (!campus) return void ($('#pf-error').textContent = 'Sila pilih kampus.');
-  const prev = loadProfile();
-  writeShared(PROFILE_KEY, { playerId: prev?.playerId ?? uuid(), nickname: nickname.slice(0, 20), userType, campus });
-  saveAccountProfile(profileChanged); // inside AppsWarga: kept against the email, for a reinstall
-  $('#dlg-profile').close('saved');
-  renderProfileChip();
-  const next = afterProfile;
-  afterProfile = null;
-  if (next) next();
-}
-
-function onProfileClosed() {
-  if ($('#dlg-profile').returnValue === 'saved') return;
-  if (afterProfile) {
-    afterProfile = null;
-    go('', true);
-  }
-}
-
-function renderProfileChip() {
-  const p = loadProfile();
-  $('#chip-avatar').textContent = p ? p.nickname.charAt(0).toUpperCase() : '?';
-  $('#chip-name').textContent = p ? p.nickname : 'Tetapkan profil';
-  // Orang Awam isn't tied to a campus, so their chip shows the category only.
-  $('#chip-meta').textContent = !p
-    ? 'Nama, kategori & kampus'
-    : p.userType === 'awam'
-      ? userTypeLabel(p.userType)
-      : `${userTypeLabel(p.userType)} · ${p.campus}`;
 }
 
 // ---------- home ----------
@@ -642,38 +486,14 @@ function openBoard() {
 // ---------- wiring ----------
 
 function init() {
-  // Players from before Arked Warga keep their profile and player id (and so their scores).
-  migrateLocal('tk.profile', PROFILE_KEY);
   initFromArked();
   initTouchButtons();
   initAppsWarga();
-  // In AppsWarga, the profile set in Arked Warga (perhaps on another site) wins.
-  syncShared([PROFILE_KEY, ACCOUNT_KEY, PROGRESS_KEY], (key) => {
-    if (key === PROFILE_KEY && document.body.dataset.screen === 'home') renderProfileChip();
-  }).then(() => linkAccount(profileChanged)) // then the account: a reinstall gets its player back
-    .then(() => refreshBan()); // then whether that player is banned
-  refreshBan(); // at once too: outside AppsWarga linkAccount never settles
-  syncUserTypeFromApp();
-  fillProfileOptions();
-  enhanceSelect($('#pf-type'));
-  enhanceSelect($('#pf-campus'));
-  // Choosing Orang Awam sets the campus to "Bukan warga UiTM"; the player can still change it.
-  $('#pf-type').addEventListener('change', () => {
-    if ($('#pf-type').value !== 'awam') return;
-    $('#pf-campus').value = NON_UITM_CAMPUS;
-    refreshSelect($('#pf-campus'));
-  });
-
-  $('#profile-chip').addEventListener('click', () => {
-    afterProfile = null;
-    openProfile();
-  });
-  $('#profile-form').addEventListener('submit', saveProfileFromForm);
-  $('#pf-cancel').addEventListener('click', () => $('#dlg-profile').close('cancel'));
-  $('#dlg-profile').addEventListener('close', () => {
-    closeSelectSheet();
-    onProfileClosed();
-  });
+  // The shared profile (shared/profile.js): the chip and form, the AppsWarga category lock, the
+  // account (a reinstall gets its player back), bans, and the move of the old tk.profile.
+  initProfile();
+  // Teka Kata's progress for the hub (arked.game.teka-kata), from AppsWarga's copy.
+  syncShared([PROGRESS_KEY]);
 
   $('#btn-help').addEventListener('click', () => $('#dlg-help').showModal());
   $('#btn-close-app').addEventListener('click', closeMiniApp);
