@@ -127,7 +127,7 @@
         Papan Markah
       </button>
 
-      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.1. Ketik untuk muat semula permainan.">Versi 1.1</button>
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.2. Ketik untuk muat semula permainan.">Versi 1.2</button>
     </section>
 
     <!-- Permainan -->
@@ -213,6 +213,7 @@
         <h2 id="res-title"></h2>
         <p id="res-detail"></p>
         <div class="score" id="res-score"></div>
+        <p class="sd-res-bonus" id="res-bonus" hidden></p>
         <dl class="sd-res-stats">
           <div><dt>Masa</dt><dd id="res-time">0:00</dd></div>
           <div><dt>Kesilapan</dt><dd id="res-mistakes">0</dd></div>
@@ -286,16 +287,47 @@
   </dialog>
 
   <!-- Cara bermain -->
-  <dialog id="dlg-help" class="dialog">
-    <h2>Cara Bermain</h2>
+  <dialog id="dlg-help" class="dialog sd-help" aria-labelledby="help-title">
+    <h2 id="help-title">Cara Bermain</h2>
+    <p class="muted">Isi setiap <b>baris</b>, <b>lajur</b> dan <b>kotak 3 × 3</b> dengan nombor 1 hingga 9, tanpa ulangan.</p>
+    <div class="sd-help-example">
+      <div class="sd-help-box" aria-hidden="true">
+        <span>3</span><span>8</span><span>1</span>
+        <span>6</span><span class="gap">5</span><span>9</span>
+        <span>2</span><span>7</span><span>4</span>
+      </div>
+      <p>Kotak ini sudah ada semua nombor kecuali <b>5</b>, jadi petak kosongnya mesti 5. Cari petak yang hanya ada satu pilihan.</p>
+    </div>
+
+    <h3>Mengisi</h3>
     <ol class="help-list">
-      <li>Isi setiap <b>baris</b>, <b>lajur</b> dan <b>kotak 3 × 3</b> dengan 1 hingga 9, tanpa ulangan.</li>
-      <li>Ketik petak, kemudian nombor. <b>Pensel</b> untuk catatan kecil, <b>Auto</b> untuk mengisi catatan semua petak kosong; <b>Padam</b> dan <b>Buat asal</b> jika tersilap. Nombor yang betul kekal.</li>
-      <li>Catatan yang bertembung dengan nombor betul di baris, lajur atau kotaknya jadi merah.</li>
-      <li>Nombor salah jadi merah. <b>Tiga kesilapan</b>, permainan tamat.</li>
-      <li><b>Markah</b> di atas berkurang dengan masa, kesilapan dan <b>petunjuk</b> (tiga sahaja); ia jadi milik anda bila teka-teki selesai.</li>
-      <li><b>Cabaran Harian</b>: teka-teki sama untuk semua, tahapnya ikut hari. Masa terus berjalan jika anda keluar; sambung bila-bila hari ini.</li>
+      <li>Ketik petak, kemudian nombor. Angka kecil pada butang nombor ialah berapa lagi yang perlu diisi.</li>
+      <li>Setiap nombor disemak serta-merta: yang <b>betul</b> kekal, yang <b>salah</b> jadi merah. <b>Tiga kesilapan</b>, permainan tamat.</li>
+      <li>Baris, lajur dan kotak petak yang dipilih diserlahkan, begitu juga nombor yang sama.</li>
     </ol>
+
+    <h3>Alat</h3>
+    <ol class="help-list">
+      <li><b>Pensel</b>: catatan kecil untuk nombor yang mungkin. <b>Auto</b> mengisi catatan semua petak kosong. Catatan yang bertembung dengan nombor betul jadi merah.</li>
+      <li><b>Padam</b> dan <b>Buat asal</b> untuk membetulkan. Nombor yang betul dan petunjuk tidak boleh dibuat asal.</li>
+      <li><b>Petunjuk</b> (tiga sahaja) mengisi petak yang dipilih, atau petak yang paling membantu.</li>
+    </ol>
+
+    <h3>Markah</h3>
+    <ol class="help-list">
+      <li>Asas ikut tahap: <b>Mudah 200</b>, <b>Sederhana 400</b>, <b>Susah 900</b>, <b>Pakar 1,500</b>, ditambah bonus masa. Lebih pantas, lebih banyak, tetapi bonus tidak pernah habis.</li>
+      <li>Setiap kesilapan dan petunjuk mengurangkan markah. Tanpa kedua-duanya: <b>Anugerah Dekan</b>, +10%.</li>
+      <li><b>Main Bebas</b> dapat separuh markah. <b>Markah</b> di atas papan menunjukkan markah jika selesai sekarang.</li>
+    </ol>
+
+    <h3>Cabaran Harian</h3>
+    <ol class="help-list">
+      <li>Teka-teki sama untuk semua, satu cubaan sehari. Tahap ikut hari: Isnin dan Jumaat Mudah, Selasa dan Khamis Sederhana, Rabu dan Sabtu Susah, Ahad Pakar.</li>
+      <li>Masa terus berjalan walaupun anda keluar; sambung bila-bila hari ini.</li>
+      <li>Menang hari berturut-turut: <b>+5% sehari</b>, hingga +25%.</li>
+    </ol>
+
+    <p class="muted sd-help-keys">Papan kekunci: anak panah untuk bergerak, 1–9 mengisi, 0 memadam, N pensel, A auto, U buat asal, H petunjuk, P jeda.</p>
     <div class="dialog-actions">
       <button type="button" class="btn btn-primary" id="help-close">Faham!</button>
     </div>

@@ -139,7 +139,24 @@
 /* Short phones: a lower pad. */
 @media (max-height: 700px) { .sd-num { min-height: 46px; font-size: 1.3rem; } .sd-tool { min-height: 44px; } }
 
+/* ---------- Cara Bermain ---------- */
+.sd-help h3 { margin: 16px 0 0; font-size: 1rem; }
+.sd-help .help-list { margin: 6px 0 0; }
+.sd-help-example { display: flex; gap: 14px; align-items: center; margin: 0 0 4px; }
+.sd-help-example p { margin: 0; color: var(--ink-2); font-size: 0.88rem; line-height: 1.45; }
+.sd-help-box { flex: none; display: grid; grid-template-columns: repeat(3, 28px); gap: 1px; padding: 2px; border-radius: 8px; background: var(--ink-2); }
+.sd-help-box span { display: grid; place-items: center; height: 28px; background: var(--surface); color: var(--ink); font-weight: 800; font-size: 0.95rem; }
+.sd-help-box span:nth-child(1) { border-top-left-radius: 6px; }
+.sd-help-box span:nth-child(3) { border-top-right-radius: 6px; }
+.sd-help-box span:nth-child(7) { border-bottom-left-radius: 6px; }
+.sd-help-box span:nth-child(9) { border-bottom-right-radius: 6px; }
+.sd-help-box .gap { background: color-mix(in srgb, var(--primary) 36%, var(--surface)); color: var(--primary); box-shadow: inset 0 0 0 2px var(--primary); }
+.sd-help-keys { margin: 14px 0; font-size: 0.8rem; }
+/* Phones have no keyboard: no need for the keys line. */
+@media (hover: none) and (pointer: coarse) { .sd-help-keys { display: none; } }
+
 /* ---------- result ---------- */
+.sd-res-bonus { margin: -4px 0 4px; color: var(--primary); font-size: 0.85rem; font-weight: 700; text-align: center; }
 .sd-res-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; margin: 4px 0 0; }
 .sd-res-stats div { background: var(--surface); border-radius: 14px; padding: 10px 6px; text-align: center; box-shadow: var(--shadow); }
 .sd-res-stats dt { font-size: 0.72rem; color: var(--ink-2); }

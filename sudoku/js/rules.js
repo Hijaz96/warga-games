@@ -11,11 +11,15 @@
 import { makePuzzle, PEERS, UNITS, rowOf, colOf, boxOf, toText, fromText } from './generator.js';
 import { dayNumber } from '../../shared/rng.js';
 
+/**
+ * Each level's base points and par (seconds: about a typical solve). The bases grow faster than
+ * the pars, so a harder level earns more a minute, and grinding Mudah never beats Pakar.
+ */
 export const LEVELS = {
-  mudah: { name: 'Mudah', base: 200, par: 300 },
-  sederhana: { name: 'Sederhana', base: 400, par: 600 },
-  susah: { name: 'Susah', base: 700, par: 900 },
-  pakar: { name: 'Pakar', base: 1000, par: 1200 },
+  mudah: { name: 'Mudah', base: 200, par: 420 },
+  sederhana: { name: 'Sederhana', base: 400, par: 720 },
+  susah: { name: 'Susah', base: 900, par: 1200 },
+  pakar: { name: 'Pakar', base: 1500, par: 1800 },
 };
 export const LEVEL_IDS = Object.keys(LEVELS);
 export const MAX_MISTAKES = 3;
@@ -24,20 +28,40 @@ export const MAX_HINTS = 3;
 export const MISTAKE_FACTOR = [1, 0.8, 0.6];
 /** Each hint takes this share of the points. */
 export const HINT_COST = 0.15;
+/** Anugerah Dekan (no mistake, no hint): this much more. */
+export const PERFECT_BONUS = 0.1;
+/** Main Bebas counts this share; Cabaran Harian counts in full. */
+export const FREE_FACTOR = 0.5;
+/** Cabaran Harian: this much more for each day in a row won before today, up to STREAK_MAX days. */
+export const STREAK_STEP = 0.05;
+export const STREAK_MAX = 5;
 /** How many undo entries a saved game keeps. */
 export const HISTORY_KEEP = 100;
-/** The most a game can score: Pakar solved at once, no mistake, no hint. */
-export const MAX_POINTS = 2 * LEVELS.pakar.base;
+/**
+ * The most a game can score: Pakar solved at once, perfect, in Cabaran Harian on a full streak
+ * (2 × 1,500 × 1.1 × 1.25 = 4,125).
+ */
+export const MAX_POINTS = Math.round(2 * LEVELS.pakar.base * (1 + PERFECT_BONUS) * (1 + STREAK_STEP * STREAK_MAX));
+
+/** The streak bonus's share for `streak` days in a row won before today (0 … 0.25). */
+export const streakBonus = (streak) =>
+  Math.round(STREAK_STEP * Math.min(STREAK_MAX, Math.max(0, Math.floor(streak || 0))) * 100) / 100;
 
 /**
- * Points for a solved puzzle: the level's base, plus a time bonus (the base again, shrinking to
- * nothing at the level's par time), times the mistakes' and hints' factors. A lost game is 0.
+ * Points for a solved puzzle (a lost game is 0):
+ *   base + base × par / (par + seconds)   a time bonus that shrinks but never runs out: the
+ *                                         whole base at once, half at par, a quarter at 3 × par
+ *   × 1 / 0.8 / 0.6 for 0 / 1 / 2 mistakes, × (1 − 0.15 a hint)
+ *   × 1.1 for Anugerah Dekan (no mistake, no hint)
+ *   × 0.5 in Main Bebas (`free`), or × (1 + 5% a day of `streak`, up to 25%) in Cabaran Harian
  */
-export function scoreFor({ level, seconds, mistakes, hints, won }) {
+export function scoreFor({ level, seconds, mistakes, hints, won, free = false, streak = 0 }) {
   if (!won) return 0;
   const { base, par } = LEVELS[level];
-  const bonus = base * Math.max(0, 1 - Math.max(0, seconds) / par);
-  const factor = (MISTAKE_FACTOR[mistakes] ?? 0) * Math.max(0, 1 - HINT_COST * hints);
+  const bonus = base * par / (par + Math.max(0, seconds));
+  let factor = (MISTAKE_FACTOR[mistakes] ?? 0) * Math.max(0, 1 - HINT_COST * hints);
+  if (!mistakes && !hints) factor *= 1 + PERFECT_BONUS;
+  factor *= free ? FREE_FACTOR : 1 + streakBonus(streak);
   return Math.min(MAX_POINTS, Math.round((base + bonus) * factor));
 }
 
@@ -281,11 +305,16 @@ export function restoreGame(made, saved, { daily = false, date = null } = {}) {
   return g;
 }
 
-/** What the result screen and the board need from a game. */
-export function summary(g, seconds) {
+/**
+ * What the result screen and the board need from a game. `free`: Main Bebas; `streak`: the
+ * Cabaran Harian days in a row won before today.
+ */
+export function summary(g, seconds, { free = false, streak = 0 } = {}) {
   const blanks = g.puzzle.filter((v) => v === 0).length;
+  const perfect = g.won && !g.mistakes && !g.hints;
   return {
-    level: g.level, won: g.won, mistakes: g.mistakes, hints: g.hints, seconds, blanks,
-    points: scoreFor({ level: g.level, seconds, mistakes: g.mistakes, hints: g.hints, won: g.won }),
+    level: g.level, won: g.won, mistakes: g.mistakes, hints: g.hints, seconds, blanks, perfect,
+    free, streak: free ? 0 : Math.max(0, Math.floor(streak || 0)),
+    points: scoreFor({ level: g.level, seconds, mistakes: g.mistakes, hints: g.hints, won: g.won, free, streak }),
   };
 }

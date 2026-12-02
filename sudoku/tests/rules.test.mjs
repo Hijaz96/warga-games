@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {
   LEVELS, LEVEL_IDS, MAX_MISTAKES, MAX_HINTS, MAX_POINTS, scoreFor, DAILY_LEVELS, dailyLevel, weekday, puzzleNumber,
   dailyPuzzle, newGame, place, toggleNote, erase, undo, hint, hintCell, remaining, editable, isRight, isWrong,
-  saveGame, restoreGame, summary, autoNotes, noteClashes, rightPeerMask, HISTORY_KEEP,
+  saveGame, restoreGame, summary, autoNotes, noteClashes, rightPeerMask, HISTORY_KEEP, streakBonus, STREAK_MAX,
 } from '../js/rules.js';
 import { makePuzzle, PEERS, LEVEL_RULES } from '../js/generator.js';
 
 // The board's limits (README.md, and arked_games in the hub's supabase/arked.sql).
-const MAX_PER_SEC = 100;
+const MAX_PER_SEC = 160;
 /** The fastest a solve can be: two taps an empty cell (the cell, then the digit), 0.25 s a tap. */
 const TAP_S = 0.25;
 
@@ -21,26 +21,53 @@ const wrongDigit = (g, i) => (g.solution[i] % 9) + 1;
 
 // ---------- points ----------
 
-test('points: the base plus a time bonus that runs out at par, times mistakes and hints', () => {
+const pts = (o) => scoreFor({ level: 'sederhana', seconds: 0, mistakes: 0, hints: 0, won: true, ...o });
+
+test('points: the base plus a time bonus that halves at par and never runs out', () => {
   const { base, par } = LEVELS.sederhana;
-  assert.equal(scoreFor({ level: 'sederhana', seconds: 0, mistakes: 0, hints: 0, won: true }), 2 * base);
-  assert.equal(scoreFor({ level: 'sederhana', seconds: par / 2, mistakes: 0, hints: 0, won: true }), 1.5 * base);
-  assert.equal(scoreFor({ level: 'sederhana', seconds: par * 3, mistakes: 0, hints: 0, won: true }), base);
-  assert.equal(scoreFor({ level: 'sederhana', seconds: par * 3, mistakes: 1, hints: 0, won: true }), 0.8 * base);
-  assert.equal(scoreFor({ level: 'sederhana', seconds: par * 3, mistakes: 2, hints: 2, won: true }), Math.round(base * 0.6 * 0.7));
+  // No mistake and no hint is Anugerah Dekan (× 1.1); a mistake leaves it out.
+  assert.equal(pts({ seconds: 0 }), Math.round(2 * base * 1.1));
+  assert.equal(pts({ seconds: par }), Math.round(1.5 * base * 1.1));
+  assert.equal(pts({ seconds: 3 * par }), Math.round(1.25 * base * 1.1));
+  // Slower is always fewer points, even long past par.
+  assert.ok(pts({ seconds: 10 * par }) > pts({ seconds: 20 * par }));
+  assert.ok(pts({ seconds: 20 * par }) > base);
+  assert.equal(pts({ seconds: par, mistakes: 1 }), Math.round(1.5 * base * 0.8));
+  assert.equal(pts({ seconds: par, mistakes: 2, hints: 2 }), Math.round(1.5 * base * 0.6 * 0.7));
   assert.equal(scoreFor({ level: 'pakar', seconds: 10, mistakes: 0, hints: 0, won: false }), 0);
-  assert.equal(MAX_POINTS, 2000);
-  for (const level of LEVEL_IDS) assert.ok(scoreFor({ level, seconds: 0, mistakes: 0, hints: 0, won: true }) <= MAX_POINTS);
+});
+
+test('points: Main Bebas is half; Cabaran Harian adds 5% a day of streak, up to 25%', () => {
+  const at = { seconds: 600, mistakes: 1 }; // not perfect, to see these factors alone
+  const { base, par } = LEVELS.sederhana;
+  const raw = (base + base * par / (par + 600)) * 0.8;
+  assert.equal(pts(at), Math.round(raw));
+  assert.equal(pts({ ...at, free: true }), Math.round(raw * 0.5));
+  assert.equal(pts({ ...at, streak: 2 }), Math.round(raw * 1.1));
+  assert.equal(pts({ ...at, streak: 5 }), pts({ ...at, streak: 9 })); // capped at 5 days
+  assert.equal(pts({ ...at, free: true, streak: 5 }), pts({ ...at, free: true })); // no streak in Main Bebas
+  assert.equal(streakBonus(0), 0);
+  assert.equal(streakBonus(3), 0.15);
+  assert.equal(streakBonus(12), 0.25);
+});
+
+test('points: a harder level earns more a minute at its par, and the most is 4,125', () => {
+  const perMinuteAtPar = LEVEL_IDS.map((level) => scoreFor({ level, seconds: LEVELS[level].par, mistakes: 1, hints: 0, won: true }) / (LEVELS[level].par / 60));
+  for (let k = 1; k < perMinuteAtPar.length; k++) assert.ok(perMinuteAtPar[k] > perMinuteAtPar[k - 1], `${LEVEL_IDS[k]} earns no more a minute`);
+  assert.equal(MAX_POINTS, 4125);
+  for (const level of LEVEL_IDS) assert.ok(scoreFor({ level, seconds: 0, mistakes: 0, hints: 0, won: true, streak: STREAK_MAX }) <= MAX_POINTS);
+  assert.equal(scoreFor({ level: 'pakar', seconds: 0, mistakes: 0, hints: 0, won: true, streak: STREAK_MAX }), MAX_POINTS);
 });
 
 test('points a second: even the fastest possible solve (two taps a cell) stays under the limit', () => {
+  const best = { mistakes: 0, won: true, streak: STREAK_MAX }; // perfect, on a full streak
   for (const level of LEVEL_IDS) {
     // The fewest blanks the level can have is where points a blank are highest.
     const fewestBlanks = 81 - LEVEL_RULES[level].givens[1];
     for (let hints = 0; hints <= MAX_HINTS; hints++) {
       // A hint fills a cell with one tap instead of two.
       const seconds = Math.max(1, Math.ceil(TAP_S * (2 * (fewestBlanks - hints) + hints)));
-      const points = scoreFor({ level, seconds, mistakes: 0, hints, won: true });
+      const points = scoreFor({ ...best, level, seconds, hints });
       assert.ok(points / seconds < MAX_PER_SEC, `${level}, ${hints} hints: ${points} in ${seconds}s`);
     }
   }
@@ -49,7 +76,7 @@ test('points a second: even the fastest possible solve (two taps a cell) stays u
     for (let seed = 1; seed <= 30; seed++) {
       const blanks = makePuzzle(seed, level).puzzle.filter((v) => v === 0).length;
       const seconds = Math.ceil(TAP_S * 2 * blanks);
-      assert.ok(scoreFor({ level, seconds, mistakes: 0, hints: 0, won: true }) / seconds < MAX_PER_SEC);
+      assert.ok(scoreFor({ ...best, level, seconds, hints: 0 }) / seconds < MAX_PER_SEC);
     }
   }
 });
@@ -222,6 +249,10 @@ test('filling every cell right wins, and completed rows, columns and boxes are r
   assert.ok(seen.size > 0 && seen.size <= 27);
   const s = summary(g, 200);
   assert.equal(s.points, scoreFor({ level: 'mudah', seconds: 200, mistakes: 0, hints: 0, won: true }));
+  assert.equal(s.perfect, true);
+  assert.equal(summary(g, 200, { free: true }).points, scoreFor({ level: 'mudah', seconds: 200, mistakes: 0, hints: 0, won: true, free: true }));
+  assert.equal(summary(g, 200, { free: true, streak: 4 }).streak, 0); // no streak in Main Bebas
+  assert.equal(summary(g, 200, { streak: 4 }).points, scoreFor({ level: 'mudah', seconds: 200, mistakes: 0, hints: 0, won: true, streak: 4 }));
   assert.equal(s.blanks, g.puzzle.filter((v) => v === 0).length);
 });
 

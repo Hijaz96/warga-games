@@ -124,7 +124,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Uji Minda | 220 | 30 |
 | Raja Ping Pong | 1,500 | 50 |
 | Bina Kata | 6,000 | 150 |
-| Sudoku | 2,000 | 100 |
+| Sudoku | 4,125 | 160 |
 
 ## Teka Kata
 
@@ -821,15 +821,22 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   **Main Bebas**: any level; its clock counts only time played (paused when the page is hidden,
   AppsWarga goes to the background, or a dialog is open), and leaving it part-way asks first and
   drops it. Jeda hides the numbers.
-- Points: the level's base (Mudah 200, Sederhana 400, Susah 700, Pakar 1,000) plus a time bonus
-  of the base again, shrinking to nothing at par (5, 10, 15, 20 minutes), × 1 / 0.8 / 0.6 for
-  0 / 1 / 2 mistakes, × 0.85 for each hint; at most 2,000. A lost game is 0 and still counts as a
-  play. A perfect solve (no mistake, no hint) is an **Anugerah Dekan**. The board's 100 a second
-  follows from taps: each open cell needs two (the cell, then the number), so even at 0.25 s a
-  tap the fastest Pakar solve (54 open cells) takes about 27 s, about 74 a second at most.
-  Reaching 100 needs every answer already known and a tap every 0.185 s for 108 taps (hints
-  never raise the rate); a real 2-minute Pakar solve is about 16 a second, so the limit only
-  ever turns away someone with the solution in hand.
+- Points: the level's base (Mudah 200, Sederhana 400, Susah 900, Pakar 1,500) plus a time bonus
+  of `base × par / (par + seconds)`, which shrinks but never runs out: the whole base again at
+  once, half at par (7, 12, 20, 30 minutes, about a typical solve), a quarter at three times par.
+  Then × 1 / 0.8 / 0.6 for 0 / 1 / 2 mistakes, × 0.85 for each hint, × 1.1 for an **Anugerah
+  Dekan** (no mistake, no hint), and × 0.5 in Main Bebas or, in Cabaran Harian, + 5% for each
+  day in a row won before today (up to + 25% from five days). At most 4,125 (an instant perfect
+  Pakar on a full streak). A lost game is 0 and still counts as a play. The bases grow faster
+  than the pars, so a harder level earns more a minute (at par: Mudah about 43, Sederhana 50,
+  Susah about 68, Pakar 75),
+  and a slow solve still ranks by its time. The result shows which of the bonuses applied.
+- The board's 160 a second follows from taps: each open cell needs two (the cell, then the
+  number), so even at 0.25 s a tap the fastest Pakar solve (54 open cells) takes about 27 s:
+  4,095 points, about 152 a second, perfect on a full streak. Reaching 160 needs every answer
+  already known and a tap every 0.237 s (hints never raise the rate); a real 2-minute Pakar solve
+  is about 33 a second at most, so the limit only ever turns away someone with the solution in
+  hand.
 - The **Markah** between the mistakes and the clock shows the points if the puzzle were finished
   now: it falls with time and drops with each mistake or hint.
 - Sound, all synthesised through a soft room reverb (`sudoku/js/sound.js`, no files):

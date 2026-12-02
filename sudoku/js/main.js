@@ -4,6 +4,7 @@
 import {
   LEVELS, MAX_MISTAKES, MAX_HINTS, dailyPuzzle, dailyLevel, puzzleNumber, newGame, place, toggleNote, erase,
   undo, hint, autoNotes, noteClashes, remaining, isGiven, isRight, isWrong, saveGame, restoreGame, summary, scoreFor,
+  PERFECT_BONUS, FREE_FACTOR, STREAK_MAX, streakBonus,
 } from './rules.js';
 import { makePuzzle, PEERS, UNITS, LEVEL_RULES, rowOf, colOf } from './generator.js';
 import {
@@ -125,7 +126,7 @@ function renderSettings() {
   for (const b of document.querySelectorAll('[data-level]')) b.setAttribute('aria-pressed', String(b.dataset.level === s.level));
   const [lo, hi] = LEVEL_RULES[s.level].givens;
   $('#level-hint').textContent = `${lo}–${hi} petak diberi`;
-  $('#free-text').textContent = `Teka-teki baharu pada tahap ${LEVELS[s.level].name}.`;
+  $('#free-text').textContent = `Teka-teki baharu pada tahap ${LEVELS[s.level].name}. Separuh markah.`;
   $('#set-sound').setAttribute('aria-checked', String(s.sound));
   $('#set-sound-hint').textContent = s.sound ? 'Kesan bunyi' : 'Senyap';
   setMusicOn(s.music);
@@ -229,7 +230,8 @@ function startDaily() {
     const startedAt = restored && Number.isFinite(d.startedAt) ? d.startedAt : Date.now();
     storeSet(K.daily, { date, status: 'playing', startedAt, game: saveGame(g) });
     recordProgress({ date, status: 'playing' });
-    return { g, date, startedAt };
+    // The days in a row won before today, for the streak bonus.
+    return { g, date, startedAt, streak: currentStreak(stats(), date) };
   });
 }
 
@@ -296,7 +298,10 @@ function renderPoints() {
   const s = session;
   if (!s || s.ending) return;
   const g = s.g;
-  const points = g.over ? 0 : scoreFor({ level: g.level, seconds: Math.ceil(elapsed(s)), mistakes: g.mistakes, hints: g.hints, won: true });
+  const points = g.over ? 0 : scoreFor({
+    level: g.level, seconds: Math.ceil(elapsed(s)), mistakes: g.mistakes, hints: g.hints, won: true,
+    free: s.mode === 'free', streak: s.streak ?? 0,
+  });
   const el = $('#sd-points');
   const text = number(points);
   if (el.textContent === text) return;
@@ -723,7 +728,8 @@ function finish() {
   const g = s.g;
   // Whole seconds, rounded up (the board's points-a-second limit is set from this).
   const seconds = Math.min(86400, Math.max(1, Math.ceil(elapsed(s))));
-  const sum = summary(g, seconds);
+  // The streak bonus counts the days won before today, so it's read before the stats change.
+  const sum = summary(g, seconds, { free: s.mode === 'free', streak: s.mode === 'daily' ? currentStreak(stats(), s.date) : 0 });
   const result = {
     ...sum, mode: s.mode, daily: s.mode === 'daily', date: s.date, number: s.mode === 'daily' ? puzzleNumber(s.date) : null,
     submit: { status: 'pending' },
@@ -766,6 +772,16 @@ function renderResult() {
     ? `Cabaran Harian #${r.number} · ${DAYS[new Date(`${r.date}T00:00:00Z`).getUTCDay()]} · ${level}`
     : `Main Bebas · ${level}`;
   $('#res-score').textContent = number(r.points);
+  // What raised or halved the points: Anugerah Dekan, the daily streak, Main Bebas.
+  const pct = (x) => `${Math.round(x * 100)}%`;
+  const bonuses = [];
+  if (perfect) bonuses.push(`Anugerah Dekan +${pct(PERFECT_BONUS)}`);
+  if (r.won && r.daily && r.streak > 0) {
+    bonuses.push(`${Math.min(r.streak, STREAK_MAX)} hari berturut-turut +${pct(streakBonus(r.streak))}`);
+  }
+  if (r.won && !r.daily) bonuses.push(`Main Bebas ×${FREE_FACTOR}`);
+  $('#res-bonus').textContent = bonuses.join(' · ');
+  $('#res-bonus').hidden = !bonuses.length;
   $('#res-time').textContent = formatTime(r.seconds);
   $('#res-mistakes').textContent = `${r.mistakes}/${MAX_MISTAKES}`;
   $('#res-hints').textContent = String(r.hints);
