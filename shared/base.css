@@ -370,6 +370,10 @@ html.appswarga-fullscreen.aw-close-visible .screen {
   box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.5);
 }
 
+/* A dialog that opens on its title (autofocus on the heading: Cara Bermain), so a long one opens
+   at its top, not scrolled down to its button. The title takes the focus but isn't a control. */
+.dialog h2[autofocus]:focus { outline: none; }
+
 .dialog::backdrop {
   background: rgba(20, 10, 35, 0.55);
   backdrop-filter: blur(3px);
