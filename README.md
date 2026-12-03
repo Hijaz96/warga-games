@@ -860,7 +860,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - Carrom on a real board's proportions (a 74 cm playing surface; pockets a little generous for a
   phone): you play **White** from the bottom, the AI (or a friend on the same phone, each shooting
   from their own side) **Black** from the top; White breaks. Slide the striker along your
-  baseline (drag on the line), then press it, pull back and let go; the guide shows where the
+  baseline (drag the striker sideways, hold it a moment and drag, or drag anywhere on the
+  line), then press it, pull back and let go: a press on the striker becomes a slide when the
+  finger first moves mostly along the baseline, and an aim any other way. The guide shows where the
   striker first touches and which way that man goes (a red ring: the striker would drop into a
   pocket), and a power gauge floats beside the finger. The pull is read on the screen and laid on
   the board as the camera faces it, stretched back for the tilt only down to about 37°, so a low

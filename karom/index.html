@@ -223,19 +223,17 @@
 
   <!-- Cara bermain -->
   <dialog id="dlg-help" class="dialog">
-    <h2>Cara Bermain</h2>
+    <h2 tabindex="-1" autofocus>Cara Bermain</h2>
     <ol class="help-list">
       <li>Anda <b>Putih</b>, lawan <b>Hitam</b>. Putih mula dahulu.</li>
-      <li>Alih striker sepanjang garisan anda: <b>seret di garisan</b>.</li>
-      <li>Tekan striker, <b>tarik ke belakang</b> dan lepaskan. Lagi jauh tarik, lagi kuat. Garisan menunjukkan arah dan ke mana buah yang dilanggar pergi; bulatan merah bermaksud striker akan masuk lubang. Tahap Mudah turut menunjukkan lantunan dari dinding.</li>
-      <li>Buah anda masuk lubang: <b>main lagi</b>. Buah lawan yang masuk dikira untuk lawan.</li>
-      <li><b>Queen</b> (merah): masukkan selepas sekurang-kurangnya sebiji buah anda masuk, kemudian <b>tutup</b> dengan sebiji buah anda pada pukulan yang sama atau seterusnya. Jika tidak, Queen kembali ke tengah.</li>
-      <li>Striker masuk lubang: <b>kesalahan</b>. Buah anda dari pukulan itu, dan sebiji lagi, kembali ke tengah.</li>
-      <li>Buah terakhir hanya boleh masuk selepas Queen ditutup. Yang pertama memasukkan semua 9 buahnya menang.</li>
-      <li>Lawan AI: 100 mata sebiji buah anda, 150 untuk Queen, dan bonus menang ikut tahap.</li>
-      <li><b>25 Mata</b>: pemenang setiap papan dapat 1 mata bagi setiap buah lawan yang tinggal, dan 3 lagi jika dia menutup Queen (selagi bawah 22). Yang pertama capai 25 menang. Lawan AI: setiap papan direkodkan.</li>
-      <li>Papan kekunci: ← → alih striker, A D arah, W S kuasa, Space jentik, Esc batal, V paparan, 0 pandangan asal.</li>
+      <li><b>Seret striker ke tepi</b> (atau tekan lama) untuk alih. <b>Tarik ke belakang dan lepas</b> untuk jentik: lagi jauh tarik, lagi kuat.</li>
+      <li>Buah anda masuk: <b>main lagi</b>. Striker masuk: <b>kesalahan</b>, buah anda kembali ke tengah.</li>
+      <li><b>Queen</b> (merah): masukkan selepas buah anda masuk, kemudian <b>tutup</b> dengan buah anda pada pukulan sama atau seterusnya.</li>
+      <li>Masukkan semua 9 buah anda dahulu untuk <b>menang</b>. Buah terakhir hanya selepas Queen ditutup.</li>
+      <li><b>25 Mata</b>: menang papan dapat 1 mata bagi setiap buah lawan yang tinggal, +3 untuk Queen. Pertama capai 25 menang.</li>
+      <li>Lawan AI: 100 mata sebiji buah, 150 untuk Queen, dan bonus menang ikut tahap.</li>
     </ol>
+    <p class="muted km-help-keys">Papan kekunci: ← → striker, A D arah, W S kuasa, Space jentik.</p>
     <div class="dialog-actions">
       <button type="button" class="btn btn-primary" id="help-close">Faham!</button>
     </div>

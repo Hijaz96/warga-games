@@ -189,6 +189,9 @@ body[data-screen='game'] { background: #110b07; }
 }
 @keyframes km-gauge-in { from { opacity: 0; scale: 0.85; } }
 
+/* ---------- help ---------- */
+.km-help-keys { margin: 10px 0 0; font-size: 0.8rem; }
+
 /* ---------- between two boards of a match to 25 ---------- */
 .km-break { text-align: center; }
 .km-break h2 { margin-bottom: 4px; }

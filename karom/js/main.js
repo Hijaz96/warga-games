@@ -203,6 +203,7 @@ async function loadEngine() {
       onTurned: renderViewButton,
       // Mudah: the guide also shows the striker's way on off a cushion.
       assist: () => !!session && isAi(session) && session.level === 'mudah',
+      onGrab: () => buzz('shot'), // the striker, held, picked up to slide
     });
   }
 }
@@ -404,7 +405,7 @@ function nextTurn() {
     s.phase = 'aim';
     scene.setTurn(true);
     const queenNote = m.queen.state === 'pending' && m.queen.by === m.turn ? ' Tutup Queen dengan buah sendiri!' : '';
-    setStatus(isAi(s) ? `Giliran anda.${queenNote || ' Seret garisan untuk alih striker; tekan striker, tarik dan lepas.'}` : `Giliran ${nameOf(s, m.turn)} (${colourName(m.turn)}).${queenNote}`, m.turn);
+    setStatus(isAi(s) ? `Giliran anda.${queenNote || ' Seret striker ke tepi untuk alih; tarik ke belakang dan lepas.'}` : `Giliran ${nameOf(s, m.turn)} (${colourName(m.turn)}).${queenNote}`, m.turn);
     playSound('turn');
     return;
   }

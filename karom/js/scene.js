@@ -18,6 +18,9 @@ const PULL_PX = 150; // a pull this long (less near the screen's edge) is full p
 const PULL_MIN = 70;
 const EDGE = 28; // keep clear of the bottom edge, where the phone's own gestures start
 const MOVE_PX = 6;
+// Pressing the striker: a move this far (px) decides it. Mostly along the baseline, the striker
+// slides; any other way, it aims. Held still this long (ms), it is picked up to slide.
+const DECIDE_PX = 10, HOLD_MS = 380;
 // A piece going into a pocket: seconds to glide over the hole, to drop to its bottom, and to lie
 // there before it goes; and how far it tips (radians) as it drops.
 const SINK = { glide: 0.14, fall: 0.2, rest: 0.08, tip: 0.45 };
@@ -526,13 +529,13 @@ function makeRing(r0, r1, color, opacity) {
  * bodies() (the pieces now, for the guide), canAim(), canPlace(), onPlace(x) (the finger slides
  * the striker), onAim({ power, x, y }), onAimEnd(shot | null), onTurned(turned) (the 3D view has
  * been turned away from where it starts, or put back), assist() (the guide also shows the
- * striker's way off one cushion).
+ * striker's way off one cushion), onGrab() (the striker, pressed, is picked up to slide).
  */
 export function createScene(stage, opts) {
   const {
     topInset = () => 0, bottomInset = () => 0, onFrame = () => {}, bodies: getBodies = () => [],
     canAim = () => false, canPlace = () => false, onPlace = () => {}, onAim = () => {}, onAimEnd = () => {},
-    onTurned = () => {}, assist = () => false,
+    onTurned = () => {}, assist = () => false, onGrab = () => {},
   } = opts;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, LOW ? 1.5 : 2));
@@ -871,12 +874,16 @@ export function createScene(stage, opts) {
     const s = getBodies()[0];
     const near = p && s && Math.hypot(p.x - s.x, p.z - s.z) < STRIKER_R * 2.2;
     if (near && canAim()) {
+      // On the striker: what the finger does next decides (see pointermove), or holding it still.
       drag = {
-        kind: 'aim', id: e.pointerId, x: e.clientX, y: e.clientY, shot: null, rect: el.getBoundingClientRect(),
+        kind: 'press', id: e.pointerId, x: e.clientX, y: e.clientY, shot: null, rect: el.getBoundingClientRect(),
         pull: Math.max(PULL_MIN, Math.min(PULL_PX, window.innerHeight - EDGE - e.clientY)),
+        grab: s.x - p.x, // where on the striker it was pressed: it keeps to the finger by that much
       };
+      const d = drag;
+      d.hold = setTimeout(() => { if (drag === d && d.kind === 'press' && canPlace()) { d.kind = 'place'; onGrab(); } }, HOLD_MS);
     } else if (p && s && canPlace() && Math.abs(p.z - s.z) < BAND * 2.6 && Math.abs(p.x) < BASE_HALF + 1.5) {
-      drag = { kind: 'place', id: e.pointerId };
+      drag = { kind: 'place', id: e.pointerId, grab: 0 };
       onPlace(p.x);
     } else if (view === '3d') {
       drag = { kind: 'view', id: e.pointerId };
@@ -897,25 +904,43 @@ export function createScene(stage, opts) {
       return;
     }
     if (!drag || e.pointerId !== drag.id) return;
-    if (drag.kind === 'place') { const p = boardPoint(e); if (p) onPlace(p.x); return; }
+    if (drag.kind === 'place') { const p = boardPoint(e); if (p) onPlace(p.x + drag.grab); return; }
     const sx = e.clientX - drag.x, sy = e.clientY - drag.y;
     const px = Math.hypot(sx, sy);
+    const [bx, bz] = onBoard(sx, sy), d = Math.hypot(bx, bz);
+    if (drag.kind === 'press') {
+      // The striker pressed: once the finger has gone far enough, mostly along the baseline it
+      // slides the striker; any other way (pulling back) it aims, and stays an aim.
+      if (px < DECIDE_PX) return;
+      clearTimeout(drag.hold);
+      if (Math.abs(bx) > 2 * Math.abs(bz) && canPlace()) {
+        drag.kind = 'place';
+        const p = boardPoint(e);
+        if (p) onPlace(p.x + drag.grab);
+        return;
+      }
+      drag.kind = 'aim';
+    }
     const at = { x: e.clientX - drag.rect.left, y: e.clientY - drag.rect.top };
     if (px < MOVE_PX) { drag.shot = null; hideAim(); onAim({ power: 0, ...at }); return; }
-    // Slingshot: the shot goes away from the pull, harder the further you pull. The pull is read
-    // on the screen and laid on the board as the camera faces it: across the screen is across the
-    // board, down the screen is towards the camera. A tilted board looks shorter that way, so the
-    // pull is stretched back by the tilt, but only so far: in a low view a small move of the
-    // finger would otherwise swing the aim a long way.
-    const k = Math.max(0.6, Math.sin(tilt));
-    const toward = sy / k, c = Math.cos(yaw), sn = Math.sin(yaw);
-    const bx = sx * c + toward * sn, bz = -sx * sn + toward * c, d = Math.hypot(bx, bz);
     if (d < 1e-6) return;
+    // Slingshot: the shot goes away from the pull, harder the further you pull.
     const power = Math.min(1, px / drag.pull);
     drag.shot = { dx: -bx / d, dz: -bz / d, power };
     showAim(drag.shot.dx, drag.shot.dz, power);
     onAim({ power, ...at });
   });
+  /**
+   * A finger's move on the screen, laid on the board as the camera faces it: across the screen is
+   * across the board, down the screen is towards the camera. A tilted board looks shorter that
+   * way, so the move is stretched back by the tilt, but only so far: in a low view a small move
+   * of the finger would otherwise swing the aim a long way.
+   */
+  function onBoard(sx, sy) {
+    const k = Math.max(0.6, Math.sin(tilt));
+    const toward = sy / k, c = Math.cos(yaw), sn = Math.sin(yaw);
+    return [sx * c + toward * sn, -sx * sn + toward * c];
+  }
   const release = (e, cancel) => {
     if (views.delete(e.pointerId)) {
       pinch = 0;
@@ -926,6 +951,8 @@ export function createScene(stage, opts) {
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag;
     drag = null;
+    clearTimeout(d.hold);
+    if (d.kind === 'press') { onAimEnd(null); return; } // a tap on the striker: nothing
     if (d.kind !== 'aim') return;
     hideAim();
     onAimEnd(!cancel && d.shot && d.shot.power >= 0.05 ? d.shot : null);
@@ -989,7 +1016,7 @@ export function createScene(stage, opts) {
     showAim,
     hideAim,
     /** Lets go of an aim in progress without shooting (the turn ended under the finger). */
-    cancelAim() { if (drag) { drag = null; hideAim(); } },
+    cancelAim() { if (drag) { clearTimeout(drag.hold); drag = null; hideAim(); } },
     /** The striker's place on the stage, in CSS pixels (for the AI's power gauge). */
     strikerOnScreen() {
       const m = meshes[0];
