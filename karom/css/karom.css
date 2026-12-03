@@ -1,0 +1,207 @@
+/* Karom. Builds on ../shared/base.css and ../shared/puzzle-page.css (home, settings, result),
+   so it looks like the other games; this file adds the opponent and level pickers, and the game
+   screen: the 3D board with the tally, status and power gauge over it, and 3D / Atas in the bar. */
+
+/* ---------- home ---------- */
+.km-stats { grid-template-columns: repeat(3, 1fr); }
+
+.km-pick-row { padding: 12px 14px; display: grid; gap: 10px; border-bottom: 1px solid var(--track); }
+.km-pick-row[hidden] { display: none; }
+.km-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: var(--track); }
+.km-pick.two { grid-template-columns: repeat(2, 1fr); }
+.km-pick button {
+  border: 0;
+  border-radius: 10px;
+  min-height: 40px;
+  padding: 6px 2px;
+  background: none;
+  color: var(--ink-2);
+  font-weight: 600;
+  font-size: 0.85rem;
+  transition: background 0.2s, color 0.2s;
+}
+.km-pick button[aria-pressed='true'] { background: var(--key); color: var(--primary); box-shadow: var(--shadow); }
+/* Shown only where it applies (their own display rules would otherwise beat [hidden]). */
+.screen-home .switch-row[hidden], .screen-home .btn[hidden], .km-resume[hidden] { display: none; }
+/* A game left unfinished: a note above Sambung. */
+.km-resume { margin: 14px 0 -4px; text-align: center; font-size: 0.82rem; font-weight: 600; color: var(--ink-2); }
+
+/* ---------- game ---------- */
+/* The board fills the whole window under the bar (wider than the 520px #app column); the bar,
+   tally and status float over it, in the column. Round the board is a dim wooden room, whatever
+   the theme: the colour tokens are redefined for the game screen (as Pemadam and 9-Ball do), and
+   the theme's primary colour stays for highlights. */
+body[data-screen='game'] { background: #110b07; }
+.screen-game {
+  --bg: #110b07;
+  --surface: rgba(46, 33, 24, 0.9);
+  --surface-2: #3a2a1e;
+  --ink: #f7ede0;
+  --ink-2: #cdb9a2;
+  --muted: #9c8670;
+  --line: rgba(220, 186, 140, 0.26);
+  --track: #3a2a1e;
+  --key: #4b3828;
+  --shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  --accent: color-mix(in srgb, var(--primary) 55%, #fff);
+  color: var(--ink);
+  background: radial-gradient(120% 80% at 50% 45%, #1c130c 0%, #110b07 70%);
+  position: relative;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  padding-left: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+}
+.screen-game .bar { position: relative; z-index: 2; width: 100%; max-width: 520px; margin: 0 auto; padding: 0 16px; }
+.screen-game .icon-btn { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line), var(--shadow); }
+.screen-game,
+.screen-game * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* The tally: each side's name and men in, the Queen's crown by whoever has her. */
+.km-tally {
+  position: relative;
+  z-index: 2;
+  width: calc(100% - 32px);
+  max-width: 488px;
+  margin: 8px auto 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  pointer-events: none;
+}
+.km-side {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line), var(--shadow);
+  opacity: 0.62;
+  transition: opacity 0.2s, box-shadow 0.2s;
+}
+.km-side.right { justify-content: flex-end; }
+.km-side.on { opacity: 1; box-shadow: inset 0 0 0 2px var(--gold), var(--shadow); }
+.km-side b { font-size: 0.8rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.km-side span { font-size: 0.85rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.km-man { flex: none; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.18); }
+.km-man.white { background: #f3ead6; }
+.km-man.black { background: #2a2622; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.16), 0 0 0 1px rgba(255, 255, 255, 0.25); }
+.km-queen { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #c8231c; color: #ffd166; }
+.km-queen[hidden] { display: none; }
+.km-queen .ico, .km-queen svg { width: 14px; height: 14px; }
+.km-queen.pending { background: transparent; box-shadow: inset 0 0 0 2px #c8231c; animation: km-blink 1s ease-in-out infinite alternate; }
+@keyframes km-blink { to { opacity: 0.4; } }
+
+.km-status {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 520px;
+  margin: 8px auto 0;
+  padding: 0 16px;
+  min-height: 2.6em;
+  text-align: center;
+  color: var(--ink-2);
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  pointer-events: none;
+}
+.km-status::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: transparent;
+}
+.km-status[data-who='0']::before { background: #f3ead6; }
+.km-status[data-who='1']::before { background: #2a2622; box-shadow: 0 0 0 1.5px #cdb9a2; }
+
+.km-stage { position: absolute; inset: 0; z-index: 0; overflow: hidden; touch-action: none; }
+.km-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+/* The view (3D or from above) beside ?, in the bar, as in 9-Ball. */
+.km-bar-actions { grid-column: 3; justify-self: end; display: flex; gap: 8px; }
+.km-view { font-weight: 800; font-size: 0.78rem; letter-spacing: 0.02em; }
+/* Once the 3D view has been dragged round, the button is ↺ (back to where it starts). */
+.km-view svg { width: 22px; height: 22px; }
+.km-view:not(.turned) svg, .km-view.turned span { display: none; }
+
+/* The power gauge beside the finger (or the AI's striker), as in Pemadam. */
+.km-gauge {
+  position: absolute;
+  z-index: 3;
+  width: 48px;
+  padding: 7px 0;
+  border-radius: 12px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.88), rgba(15, 23, 42, 0.92));
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 0 0 1.5px rgba(255, 255, 255, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+  animation: km-gauge-in 0.16s ease-out;
+}
+.km-gauge[hidden] { display: none; }
+.km-gauge-track {
+  position: relative;
+  width: 18px;
+  height: 128px;
+  border-radius: 6px;
+  overflow: hidden;
+  background:
+    linear-gradient(transparent calc(25% - 1px), rgba(255, 255, 255, 0.22) calc(25% - 1px) 25%, transparent 25%
+      calc(50% - 1px), rgba(255, 255, 255, 0.22) calc(50% - 1px) 50%, transparent 50% calc(75% - 1px),
+      rgba(255, 255, 255, 0.22) calc(75% - 1px) 75%, transparent 75%),
+    rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45), 0 0 calc(2px + 12px * var(--p, 0)) rgba(249, 115, 22, calc(0.1 + 0.6 * var(--p, 0)));
+}
+.km-gauge-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(0deg, #34d399, #facc15 55%, #f97316 78%, #ef4444);
+  clip-path: inset(100% 0 0 0 round 6px);
+  will-change: clip-path;
+}
+.km-gauge-pct {
+  min-width: 34px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #0f172a;
+  background: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes km-gauge-in { from { opacity: 0; scale: 0.85; } }
+
+/* ---------- between two boards of a match to 25 ---------- */
+.km-break { text-align: center; }
+.km-break h2 { margin-bottom: 4px; }
+.km-brk-points { margin: 0 0 12px; font-weight: 700; color: var(--primary); }
+.km-brk-score { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.km-brk-score > div { display: grid; justify-items: center; gap: 4px; padding: 10px 6px; border-radius: 14px; background: var(--track); }
+.km-brk-score b { font-size: 0.8rem; font-weight: 700; }
+.km-brk-score strong { font-size: 1.8rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+
+/* ---------- result ---------- */
+.puzzle-result .km-res-level { margin-top: -6px; font-size: 0.9rem; font-weight: 600; }
+.puzzle-result .score[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .km-gauge, .km-queen.pending { animation: none; }
+}

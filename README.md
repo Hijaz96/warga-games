@@ -23,6 +23,7 @@ AppsWarga app (hub repo: `nullifye/arcade`). Static site on GitHub Pages, no bui
 | Raja Ping Pong (3D table tennis against seven bots) | [`raja-ping-pong/`](raja-ping-pong/) | https://nullifye.github.io/warga-games/raja-ping-pong/ |
 | Bina Kata (trace Malay words on a 4×4 board) | [`bina-kata/`](bina-kata/) | https://nullifye.github.io/warga-games/bina-kata/ |
 | Sudoku (daily and four levels, puzzles made in code) | [`sudoku/`](sudoku/) | https://nullifye.github.io/warga-games/sudoku/ |
+| Karom (carrom in 3D, against the AI or a friend) | [`karom/`](karom/) | https://nullifye.github.io/warga-games/karom/ |
 
 The site root redirects to the hub. Each game shows its version at the bottom of its home
 screen (tap it for a fresh reload); bump it when the game changes.
@@ -125,6 +126,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Raja Ping Pong | 1,500 | 50 |
 | Bina Kata | 6,000 | 150 |
 | Sudoku | 4,125 | 160 |
+| Karom | 2,000 | 200 |
 
 ## Teka Kata
 
@@ -852,3 +854,58 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   the game goes back home with a message if a puzzle can't be made at all. `?debug` exposes
   `window.__sd` (it fills cells through the same input as a tap) on `localhost` only, so the live
   site never hands out a solver.
+
+## Karom
+
+- Carrom on a real board's proportions (a 74 cm playing surface; pockets a little generous for a
+  phone): you play **White** from the bottom, the AI (or a friend on the same phone, each shooting
+  from their own side) **Black** from the top; White breaks. Slide the striker along your
+  baseline (drag on the line), then press it, pull back and let go; the guide shows where the
+  striker first touches and which way that man goes (a red ring: the striker would drop into a
+  pocket), and a power gauge floats beside the finger. The pull is read on the screen and laid on
+  the board as the camera faces it, stretched back for the tilt only down to about 37°, so a low
+  view doesn't make the aim jumpy. On **Mudah** the guide also shows the striker's way on off one
+  cushion (as the physics sends it: the cushion keeps 72% of the speed across it, so it comes off
+  flatter). **3D** / **Atas** (V) in the bar turns the view between tilted and straight down. In
+  3D, dragging off the striker turns and tilts the board (down to about 4° above it), and a pinch
+  or the wheel zooms; the button then shows ↺ (or press 0) to put the view back.
+- The whole game by keyboard: ← → slide the striker, A D turn the aim, W S (or ↑ ↓) set the
+  power, Space or Enter shoots, Esc lets the aim go; Shift for small steps.
+- **Format**: **1 Papan** (one board) or **25 Mata**, as in a real match: the winner of each board
+  scores 1 point for each of the other side's men left, and 3 for the Queen if they covered her
+  (while under 22); first to 25, or after 8 boards whoever is ahead; the breaks take turns. A
+  score card shows between boards.
+- The game is saved at every turn (with the shot as it goes), so a reload or the phone closing
+  the page loses nothing: the home screen offers **Sambung** or **Permainan Baharu** (which gives
+  the old one up). A shot under way when the page went plays out again, the same, so a reload
+  can't undo it. Leaving with ‹ gives the game up, as before.
+- **Getaran** (where the phone can vibrate for a web page, Android, or in AppsWarga with its own
+  haptics): a short buzz for your shot, each piece you pocket, a foul, the Queen, and the end.
+- Rules (`karom/js/rules.js`, unit-tested): a man of your own in keeps the turn; the other
+  colour's men count for them. The striker in is a foul: your men from that shot, and one more,
+  go back to the centre, and the turn passes. The **Queen** may go in once a man of your own is
+  in, then must be **covered** by one of your own on that shot or the next, or she goes back. A
+  colour's last man can't go in before the Queen is covered (it comes back). The first to sink
+  all 9 wins.
+- Physics: flat discs on a powdered board, at a fixed 240 steps a second (sliding friction and a
+  little drag, bounces off each other and the frame), so a shot plays out the same on any screen
+  and the AI's tries match the real shot.
+- AI (Mudah, Sederhana, Susah): it lists every pot it can see (from 25 places on its baseline,
+  each of its men, and the Queen when open, into each pocket, by the ghost-ball rule, with the
+  power worked out from the friction), then Mudah takes one of its 3 best-looking; Sederhana and
+  Susah play their best 6 or 18 out in the physics at two powers and keep the one that ends best;
+  each then misses by a little, less at each level. Susah also sees pots off a cushion (aimed at
+  the ghost's image behind it, 1 / 0.72 as far back as the ghost is in front), marks down a shot
+  that ends its turn by how easy a pot it leaves the other side, and with nothing to pot plays
+  out a few drives at its nearer men and keeps the safest. It plans in about 15 ms a turn on a
+  laptop. In tests Susah beats Mudah 11 times in 12.
+- Only rounds against the AI are recorded: 100 a White man in at the end, 150 for covering the
+  Queen, and 200 / 500 / 900 for a win by level (1,950 at most). Leaving part-way with men in
+  records the round as a loss. In a match to 25 each board is recorded as its own round, the
+  same way, so the limits stay as they are.
+- 3D with Three.js (`shared/vendor/`): pale plywood with the baselines, foul arrows and centre
+  design drawn on, a one-piece teak frame with rounded corners; a piece that goes in drops into its pocket.
+  The picture is only redrawn when something changes (the ring round your striker pulses at 30
+  frames a second, not 60), and not at all while the page is hidden. On a weaker phone (4 GB of
+  memory or 4 cores or fewer, where the browser says) the shadow map is 1024 instead of 2048 and
+  the picture at most 1.5× the screen's pixels. Synthesised sounds (`karom/js/sound.js`).

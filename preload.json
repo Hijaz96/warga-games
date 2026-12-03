@@ -462,6 +462,31 @@
       "shared/leaderboard.js",
       "shared/board.js",
       "shared/reload.js"
+    ],
+    "karom": [
+      "karom/",
+      "shared/base.css",
+      "shared/puzzle-page.css",
+      "karom/css/karom.css",
+      "shared/theme-boot.js",
+      "karom/js/main.js",
+      "karom/js/rules.js",
+      "karom/js/sound.js",
+      "shared/appswarga.js",
+      "shared/touch-buttons.js",
+      "shared/arked-link.js",
+      "shared/profile.js",
+      "shared/shared-store.js",
+      "shared/profile-options.js",
+      "shared/select.js",
+      "shared/uuid.js",
+      "shared/account.js",
+      "shared/config.js",
+      "shared/rng.js",
+      "shared/leaderboard.js",
+      "shared/board.js",
+      "shared/reload.js",
+      "shared/icons.js"
     ]
   }
 }
