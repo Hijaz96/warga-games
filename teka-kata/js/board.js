@@ -1,5 +1,6 @@
 // Renders the puzzle and the on-screen keyboard, and turns taps into handler calls.
 import { letterDone } from './game.js';
+import { initKeyboard } from '../../shared/keyboard.js';
 
 const ROWS = ['QWERTYUIOP', 'ASDFGHJKL', '<ZXCVBNM>'];
 const ARROW_LEFT =
@@ -82,6 +83,7 @@ export class BoardView {
         if (k === '<' || k === '>') {
           btn.classList.add('key-nav');
           btn.dataset.nav = k === '<' ? '-1' : '1';
+          btn.dataset.repeat = ''; // held down, it keeps moving
           btn.setAttribute('aria-label', k === '<' ? 'Petak kosong sebelumnya' : 'Petak kosong seterusnya');
           btn.innerHTML = k === '<' ? ARROW_LEFT : ARROW_RIGHT;
         } else {
@@ -93,9 +95,9 @@ export class BoardView {
       }
       this.kbEl.append(r);
     }
-    this.kbEl.addEventListener('click', (e) => {
-      const b = e.target.closest('button');
-      if (!b || b.disabled) return;
+    // Behaves like the phone's keyboard: the letter pops up as it is touched (with a light
+    // buzz), it types on release, and sliding to another key types that one.
+    initKeyboard(this.kbEl, (b) => {
       if (b.dataset.nav) this.h.onMove(Number(b.dataset.nav));
       else if (b.dataset.key) this.h.onLetter(b.dataset.key);
     });

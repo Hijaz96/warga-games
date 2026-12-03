@@ -269,54 +269,14 @@ html.from-arked .profile-chip {
   font-size: clamp(1.2rem, 7cqmin, 2rem);
 }
 
-/* Keyboard: like Teka Kata's, edge to edge under the grid. */
+/* Keyboard: edge to edge under the grid. The look (the phone's own keyboard) is shared, in
+   base.css; the keys are built and handled by shared/keyboard.js. */
 .keyboard {
   flex: none;
   margin: 0 -16px;
-  background: var(--surface-2);
-  padding: 10px 6px calc(max(10px, env(safe-area-inset-bottom)) + 14px);
-  display: grid;
-  gap: 8px;
-  border-radius: 20px 20px 0 0;
-  box-shadow: 0 -6px 20px -14px rgba(0, 0, 0, 0.4);
-  user-select: none;
-  -webkit-user-select: none;
-  touch-action: manipulation;
 }
 
-.kb-row {
-  display: flex;
-  justify-content: center;
-  gap: 5px;
-}
-
-.kb-row:nth-child(2) {
-  padding: 0 4.5%;
-}
-
-.key {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 46px;
-  height: 54px;
-  border: 0;
-  border-radius: 9px;
-  background: var(--key);
-  color: var(--key-ink);
-  font-weight: 600;
-  font-size: 1.15rem;
-  box-shadow: 0 2px 0 rgba(30, 10, 60, 0.22);
-  display: grid;
-  place-items: center;
-  padding: 0;
-  transition: background 0.2s, color 0.2s;
-}
-
-.key:active {
-  transform: translateY(2px);
-  box-shadow: none;
-}
-
+/* Letters coloured by the guesses so far. */
 .key.t-correct {
   background: var(--t-correct);
   color: var(--t-correct-ink);
@@ -333,38 +293,38 @@ html.from-arked .profile-chip {
   opacity: 0.75;
 }
 
-.key-wide {
-  flex: 1.6 1 0;
-  max-width: 72px;
-  /* "TEKA" fits its key down to 320px-wide phones. */
-  font-size: clamp(0.6rem, 2.9vw, 0.78rem);
-  font-weight: 700;
+.key:is(.t-correct, .t-present, .t-absent) {
+  font-weight: 500;
+  box-shadow: none;
+  transition: background 0.2s, color 0.2s;
 }
 
+/* A coloured key keeps its colour when held, a shade darker. */
+.key.is-down:is(.t-correct, .t-present, .t-absent) {
+  filter: brightness(0.85);
+}
+
+/* TEKA and Padam, wider like the phone's enter and delete. */
+.key-wide {
+  flex: 1.5 1 0;
+  /* "TEKA" fits its key down to 320px-wide phones. */
+  font-size: clamp(0.62rem, 3vw, 0.85rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* TEKA in the game's colour, like the phone's accent enter key. */
 .key-enter {
   background: var(--primary);
   color: var(--primary-ink);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--primary) 50%, #000);
 }
 
-.key-wide svg {
-  width: 24px;
-  height: 24px;
+.key-enter.is-down {
+  background: color-mix(in srgb, #000 22%, var(--primary));
 }
 
 .keyboard.locked .key {
   pointer-events: none;
-}
-
-/* Short phones: shorter keys so the grid keeps its room. */
-@media (max-height: 640px) {
-  .key {
-    height: 46px;
-  }
-
-  .keyboard {
-    gap: 6px;
-  }
 }
 
 /* ---------- help ---------- */

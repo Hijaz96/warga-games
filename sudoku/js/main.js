@@ -12,6 +12,7 @@ import {
 } from './sound.js';
 import { initAppsWarga, appsWargaHaptic, appsWargaShare, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
 import { initTouchButtons } from '../../shared/touch-buttons.js';
+import { initKeyboard } from '../../shared/keyboard.js';
 import { initFromArked, backToArked, shareUrl } from '../../shared/arked-link.js';
 import { initProfile, loadProfile, withProfile } from '../../shared/profile.js';
 import { gameKey, readShared, writeShared } from '../../shared/shared-store.js';
@@ -342,7 +343,9 @@ function fit() {
   const scr = $('#screen-game');
   const cs = getComputedStyle(scr);
   const gap = parseFloat(cs.rowGap) || 10;
-  const others = ['.screen-game > .bar', '.sd-status', '.sd-tools', '#sd-pad'].reduce((n, sel) => n + $(sel).offsetHeight, 0);
+  const pad = $('#sd-pad');
+  const others = ['.screen-game > .bar', '.sd-status', '.sd-tools', '#sd-pad'].reduce((n, sel) => n + $(sel).offsetHeight, 0)
+    + parseFloat(getComputedStyle(pad).marginTop); // the extra room between the tools and the pad
   const free = scr.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - others - gap * 4;
   const width = scr.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const size = Math.max(180, Math.floor(Math.min(width, free, 460)));
@@ -429,9 +432,10 @@ function renderPad() {
   const pad = $('#sd-pad');
   if (!pad.children.length) {
     for (let d = 1; d <= 9; d++) {
-      const b = h('button', 'sd-num');
+      const b = h('button', 'sd-num key');
       b.type = 'button';
       b.dataset.d = String(d);
+      b.dataset.pop = String(d); // the bubble shows the digit, not the count under it
       b.append(document.createTextNode(String(d)), h('small'));
       pad.append(b);
     }
@@ -909,10 +913,9 @@ function init() {
     const cell = e.target.closest('.sd-cell');
     if (cell) { unlockSound(); select(Number(cell.dataset.i)); }
   });
-  $('#sd-pad').addEventListener('click', (e) => {
-    const b = e.target.closest('.sd-num');
-    if (b) enter(Number(b.dataset.d));
-  });
+  // The number pad works like the phone's keyboard (shared/keyboard.js): the digit pops up
+  // as it is touched, with a light buzz, and is entered on release.
+  initKeyboard($('#sd-pad'), (b) => enter(Number(b.dataset.d)));
   $('#tool-undo').addEventListener('click', doUndo);
   $('#tool-erase').addEventListener('click', doErase);
   $('#tool-pencil').addEventListener('click', togglePencil);

@@ -129,15 +129,25 @@
 .sd-tool:disabled { opacity: 0.4; }
 .sd-tool:active:not(:disabled) { transform: translateY(1px); }
 
-/* The number pad: each digit with how many are still to place. */
-.sd-pad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
-.sd-num { position: relative; display: grid; place-items: center; min-height: 56px; padding: 4px 0 12px; border: 0; border-radius: 12px; background: var(--key); color: var(--primary); box-shadow: 0 3px 0 var(--line); font-size: 1.55rem; font-weight: 700; }
-.sd-num small { position: absolute; bottom: 4px; left: 0; right: 0; font-size: 0.62rem; font-weight: 600; color: var(--muted); }
-.sd-num:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
-.sd-num:disabled { opacity: 0.3; box-shadow: none; }
-.sd-pad.pencil .sd-num { color: var(--ink-2); background: color-mix(in srgb, var(--primary) 10%, var(--key)); font-size: 1.1rem; font-weight: 600; }
+/* The number pad: each digit with how many are still to place. Its keys look and work like the
+   phone's keyboard (shared/keyboard.js, look in base.css: white keys, system font, the digit
+   popping up as it is touched); it stays here with the board, not along the bottom edge. */
+.sd-pad {
+  --kb-key-h: 56px;
+  margin-top: 10px; /* more room under the tools (20px with the screen's gap); fit() counts it */
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 5px;
+  padding: 0 0 max(6px, env(safe-area-inset-bottom));
+  background: none;
+}
+.sd-num { position: relative; padding: 0 0 13px; font-size: 1.6rem; }
+.sd-num small { position: absolute; bottom: 5px; left: 0; right: 0; font-size: 0.62rem; font-weight: 500; color: var(--kb-key-off-ink); }
+.sd-pad.pencil .sd-num { font-size: 1.15rem; }
+.sd-pad.pencil .sd-num:not(:disabled) { color: var(--ink-2); background: color-mix(in srgb, var(--primary) 10%, var(--kb-key)); }
+.sd-pad.pencil .sd-num.is-down { background: var(--kb-key-down); }
 /* Short phones: a lower pad. */
-@media (max-height: 700px) { .sd-num { min-height: 46px; font-size: 1.3rem; } .sd-tool { min-height: 44px; } }
+@media (max-height: 700px) { .sd-pad { --kb-key-h: 46px; } .sd-num { font-size: 1.35rem; } .sd-tool { min-height: 44px; } }
 
 /* ---------- Cara Bermain ---------- */
 .sd-help h3 { margin: 16px 0 0; font-size: 1rem; }
