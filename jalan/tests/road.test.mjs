@@ -221,7 +221,12 @@ test('points: longer levels are worth more; quicker and fewer deaths score more'
   assert.ok(levelPoints(10, 0, 100) > levelPoints(10, 0, 40));
   assert.ok(levelPoints(10, 0) > levelPoints(20, 0));
   assert.ok(levelPoints(10, 0) > levelPoints(10, 3));
-  assert.equal(levelPoints(999, 99), 100);
+  // A death costs 8% of the level's worth (25 a tile): 80 on a 40-tile level, 690 on 345 tiles.
+  assert.equal(levelPoints(0, 0, 40) - levelPoints(0, 1, 40), 80);
+  assert.equal(levelPoints(0, 0, 345) - levelPoints(0, 1, 345), 690);
+  // At least a quarter of the worth, however many deaths or seconds.
+  assert.equal(levelPoints(999, 99), 250);
+  assert.equal(levelPoints(0, 10, 100), 625);
 });
 
 test('levels 1 and 2 have only their counted tricks: the house never runs off or locks', () => {

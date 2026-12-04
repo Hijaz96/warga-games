@@ -9,11 +9,14 @@ import { USER_TYPES, CAMPUSES, NON_UITM_CAMPUS, userTypeLabel } from './profile-
 import { enhanceSelect, refreshSelect, closeSelectSheet } from './select.js';
 import { appsWargaAllowedUserTypes, appsWargaSessionError } from './appswarga.js';
 import { uuid } from './uuid.js';
+import { ACCOUNT_KEY, linkAccount, saveAccountProfile, waitForAccount, isBanned, refreshBan, showBanned } from './account.js';
 
 const $ = (sel) => document.querySelector(sel);
 let allowedTypes = null; // user types the AppsWarga account may use (null = any)
 let afterSave = null;
+let afterCancel = null; // runs when the dialog closes without a save (withProfile's onCancel)
 let onChange = () => {};
+let checkingAccount = false; // waiting to hear whether the AppsWarga email already has a profile
 
 export const loadProfile = () => readShared(PROFILE_KEY);
 
@@ -69,9 +72,12 @@ async function syncUserTypeFromApp() {
   applyUserTypeRules();
 }
 
-/** Opens the dialog; `then` runs after a successful save. */
-export function openProfile(then = null) {
+/**
+ * Opens the dialog; `then` runs after a successful save, `onCancel` if it closes without one.
+ */
+export function openProfile(then = null, { onCancel = null } = {}) {
   afterSave = then;
+  afterCancel = onCancel;
   const p = loadProfile();
   $('#dlg-profile').returnValue = '';
   $('#pf-name').value = p?.nickname ?? '';
@@ -83,10 +89,30 @@ export function openProfile(then = null) {
   if (!allowedTypes) syncUserTypeFromApp(); // retry, e.g. the first try was offline
 }
 
-/** Runs `fn` now if there's a profile, else after the player saves one. */
-export function withProfile(fn) {
+/** The profile changed from outside the dialog (AppsWarga's copy, or the player's account). */
+function profileChanged() {
+  renderProfileChip();
+  onChange();
+}
+
+/**
+ * Runs `fn` now if there's a profile, else after the player saves one. Inside AppsWarga, a
+ * phone without one first asks whether the email already has a profile (a reinstall), so a
+ * returning player isn't asked again. A banned player is told so instead (account.js).
+ * `onCancel` runs if the player closes the profile form without saving: a game passes
+ * `() => go('')`, so the address doesn't stay on the game it never started (#/harian), which
+ * would cost an extra Back and reopen the form on a reload.
+ */
+export function withProfile(fn, { onCancel = null } = {}) {
+  if (isBanned()) return showBanned();
   if (loadProfile()) return fn();
-  openProfile(fn);
+  if (checkingAccount) return;
+  checkingAccount = true;
+  waitForAccount(profileChanged).then(() => {
+    checkingAccount = false;
+    if (loadProfile()) fn();
+    else openProfile(fn, { onCancel });
+  });
 }
 
 function save(e) {
@@ -101,6 +127,7 @@ function save(e) {
   if (!campus) return void ($('#pf-error').textContent = 'Sila pilih kampus.');
   const prev = loadProfile();
   writeShared(PROFILE_KEY, { playerId: prev?.playerId ?? uuid(), nickname: nickname.slice(0, 20), userType, campus });
+  saveAccountProfile(profileChanged); // inside AppsWarga: kept against the email, for a reinstall
   $('#dlg-profile').close('saved');
   renderProfileChip();
   onChange();
@@ -146,13 +173,18 @@ export function initProfile({ changed = () => {} } = {}) {
   $('#pf-cancel').addEventListener('click', () => $('#dlg-profile').close('cancel'));
   $('#dlg-profile').addEventListener('close', () => {
     closeSelectSheet();
-    if ($('#dlg-profile').returnValue !== 'saved') afterSave = null;
+    const cancel = afterCancel;
+    afterCancel = null;
+    if ($('#dlg-profile').returnValue === 'saved') return;
+    afterSave = null;
+    cancel?.();
   });
   renderProfileChip();
   syncUserTypeFromApp();
-  // In AppsWarga, the profile set in Arked Warga (perhaps on another site) wins.
-  syncShared([PROFILE_KEY], () => {
-    renderProfileChip();
-    onChange();
-  });
+  // In AppsWarga, the profile set in Arked Warga (perhaps on another site) wins; then the
+  // player's account, so a reinstalled phone gets its player back even when opened in a game.
+  // Then whether this player is banned: asked at once (outside AppsWarga linkAccount never
+  // settles), and again once the account's player id is known.
+  refreshBan();
+  syncShared([PROFILE_KEY, ACCOUNT_KEY], profileChanged).then(() => linkAccount(profileChanged)).then(() => refreshBan());
 }

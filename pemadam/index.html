@@ -18,15 +18,17 @@
   <link rel="modulepreload" href="js/rules.js">
   <link rel="modulepreload" href="js/sound.js">
   <link rel="modulepreload" href="../shared/appswarga.js">
+  <link rel="modulepreload" href="../shared/touch-buttons.js">
   <link rel="modulepreload" href="../shared/arked-link.js">
   <link rel="modulepreload" href="../shared/profile.js">
   <link rel="modulepreload" href="../shared/shared-store.js">
   <link rel="modulepreload" href="../shared/profile-options.js">
   <link rel="modulepreload" href="../shared/select.js">
   <link rel="modulepreload" href="../shared/uuid.js">
+  <link rel="modulepreload" href="../shared/account.js">
+  <link rel="modulepreload" href="../shared/config.js">
   <link rel="modulepreload" href="../shared/rng.js">
   <link rel="modulepreload" href="../shared/leaderboard.js">
-  <link rel="modulepreload" href="../shared/config.js">
   <link rel="modulepreload" href="../shared/board.js">
   <link rel="modulepreload" href="../shared/reload.js">
   <!-- modulepreload:end -->
@@ -98,7 +100,7 @@
         Papan Markah
       </button>
 
-      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.2. Ketik untuk muat semula permainan.">Versi 1.2</button>
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.3. Ketik untuk muat semula permainan.">Versi 1.3</button>
     </section>
 
     <!-- Permainan -->
@@ -219,7 +221,7 @@
 
   <!-- Cara bermain -->
   <dialog id="dlg-help" class="dialog">
-    <h2>Cara Bermain</h2>
+    <h2 tabindex="-1" autofocus>Cara Bermain</h2>
     <ol class="help-list">
       <li><b>Osom</b> menentukan siapa mula.</li>
       <li>Tekan pemadam anda, <b>tarik ke belakang</b> seperti lastik dan lepaskan untuk menjentik. Lagi jauh tarik, lagi kuat.</li>

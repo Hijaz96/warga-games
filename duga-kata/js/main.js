@@ -9,11 +9,14 @@ import {
   dailyAnswer,
   puzzleNumber,
   randomAnswer,
+  upcomingDailies,
   emojiGrid,
 } from './logic.js';
 import { computeScore, formatTime } from './score.js';
 import { mulberry32, randomSeed, todayKL, dayNumber } from '../../shared/rng.js';
 import { initAppsWarga, appsWargaHaptic, appsWargaShare, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
+import { initTouchButtons } from '../../shared/touch-buttons.js';
+import { initKeyboard } from '../../shared/keyboard.js';
 import { initFromArked, backToArked, shareUrl } from '../../shared/arked-link.js';
 import { initProfile, loadProfile, withProfile } from '../../shared/profile.js';
 import { gameKey, readShared, writeShared } from '../../shared/shared-store.js';
@@ -123,7 +126,7 @@ function route() {
     case 'harian':
     case 'bebas':
       if (!loadProfile()) renderHome(); // behind the profile dialog
-      return withProfile(path === 'harian' ? startDaily : startFree);
+      return withProfile(path === 'harian' ? startDaily : startFree, { onCancel: () => go('') });
     case 'tamat':
       return lastResult ? renderResult() : go('', true);
     case 'papan':
@@ -198,7 +201,7 @@ function startDaily() {
 }
 
 function startFree() {
-  const answer = randomAnswer(mulberry32(randomSeed()), lastFreeAnswer);
+  const answer = randomAnswer(mulberry32(randomSeed()), lastFreeAnswer, undefined, upcomingDailies(todayKL()));
   lastFreeAnswer = answer;
   session = { mode: 'free', date: todayKL(), round: createRound(answer), typed: '', startedAt: Date.now(), busy: false, over: false };
   recordProgress(undefined);
@@ -264,6 +267,7 @@ function buildKeyboard() {
       } else if (k === '-') {
         b.classList.add('key-wide');
         b.dataset.key = 'BACK';
+        b.dataset.repeat = ''; // held down, it keeps deleting
         b.setAttribute('aria-label', 'Padam');
         b.innerHTML =
           '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-6-7 6-7ZM12.5 9.5l5 5M17.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -275,10 +279,9 @@ function buildKeyboard() {
     }
     kb.append(row);
   }
-  kb.addEventListener('click', (e) => {
-    const b = e.target.closest('.key');
-    if (b) press(b.dataset.key);
-  });
+  // Behaves like the phone's keyboard: the letter pops up as it is touched (with a light
+  // buzz), it types on release, and sliding to another key types that one.
+  initKeyboard(kb, (b) => press(b.dataset.key));
 }
 
 function paintKeys() {
@@ -309,7 +312,6 @@ function press(key) {
     return submitGuess();
   } else if (/^[A-Z]$/.test(key) && s.typed.length < WORD_LENGTH) {
     s.typed += key;
-    appsWargaHaptic('selection');
   }
   renderTyped();
 }
@@ -573,6 +575,7 @@ function openBoard() {
 
 function init() {
   initFromArked();
+  initTouchButtons();
   initAppsWarga();
   initProfile();
   buildKeyboard();

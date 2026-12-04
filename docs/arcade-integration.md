@@ -16,9 +16,10 @@ Add these rows to the `insert into public.arked_games ... values` section of `su
   -- clears. Big clears need many placements to set up: a greedy player averages about 7 points
   -- a placement (tested under 20), so three placements a second stays well under 200.
   ('blok',   'Susun Blok', 100000, 200),
-  -- Memori: a perfect level 1 is 450 points (4 pairs × 100 + 50). A lucky clear in under 1.5 s
-  -- rounds to 1 second, so allow 500 a second.
-  ('memori', 'Memori',     100000, 500),
+  -- Memori: 100 a pair, −15 a miss, +5 a second left when a level is cleared; the game ends
+  -- after level 40, so a round is 54,460 at most. A perfect level 1 is 560 (4 pairs and 32 s
+  -- left); a lucky clear in under 1.5 s rounds to 1 second, so allow 600 a second.
+  ('memori', 'Memori',      55000, 600),
 ```
 
 ## Hub catalogue

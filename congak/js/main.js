@@ -5,6 +5,7 @@ import {
 } from './rules.js';
 import { setMuted, unlockSound, play as playSound } from './sound.js';
 import { initAppsWarga, appsWargaHaptic, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
+import { initTouchButtons } from '../../shared/touch-buttons.js';
 import { initFromArked, backToArked } from '../../shared/arked-link.js';
 import { initProfile, loadProfile, withProfile } from '../../shared/profile.js';
 import { gameKey, readShared, writeShared } from '../../shared/shared-store.js';
@@ -86,7 +87,7 @@ function route() {
   const name = location.hash.replace(/^#\/?/, '');
   if (name === 'harian' || name === 'bebas') {
     if (session) return show('game');
-    return withProfile(name === 'harian' ? startDaily : startFree);
+    return withProfile(name === 'harian' ? startDaily : startFree, { onCancel: () => go('') });
   }
   // The phone's Back during Cabaran Harian: stay on the board and ask first (one try a day).
   if (session?.r.daily && !session.r.over && !session.leaving) {
@@ -107,7 +108,7 @@ function renderSettings() {
   for (const b of document.querySelectorAll('[data-level]')) b.setAttribute('aria-pressed', String(b.dataset.level === s.level));
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === s.mode));
   $('#level-hint').textContent = LEVELS[s.level].hint;
-  $('#mode-hint').textContent = s.mode === 'masa' ? 'Seberapa banyak dalam 60 saat' : `Tiga kali salah, tamat (hingga ${MAX_QUESTIONS} soalan)`;
+  $('#mode-hint').textContent = s.mode === 'masa' ? 'Seberapa banyak dalam 60 saat' : `Tiga kali salah, tamat · ${LEVELS[s.level].limit} saat sesoalan`;
   $('#set-sound').setAttribute('aria-checked', String(s.sound));
   $('#set-sound-hint').textContent = s.sound ? 'Kapur, jawapan dan pemadam' : 'Senyap';
 }
@@ -190,7 +191,7 @@ function startFree() {
 
 function startRound(r) {
   unlockSound();
-  session = { r, startedAt: Date.now(), endsAt: 0, clock: 0, locked: true, unlockedAt: 0 };
+  session = { r, startedAt: Date.now(), endsAt: 0, clock: 0, sumClock: 0, sumUsed: 0, sumLast: 0, sumSecond: 0, locked: true, unlockedAt: 0 };
   show('game');
   $('#game-mode').textContent = r.daily ? 'Cabaran Harian' : `${LEVELS[r.level].name} · ${MODES[r.mode].name}`;
   $('#ck-ghosts').replaceChildren();
@@ -198,6 +199,8 @@ function startRound(r) {
   $('#ck-answers').replaceChildren();
   hideFeedback();
   for (const stick of document.querySelectorAll('.ck-stick')) stick.classList.remove('snapped', 'snapping');
+  $('#ck-sumtime').hidden = r.mode !== 'nyawa';
+  setSumBar(1);
   if (r.mode === 'masa') {
     session.endsAt = performance.now() + MODES.masa.seconds * 1000;
     session.clock = setInterval(tickClock, 200);
@@ -234,7 +237,7 @@ function confirmLeaveDaily() {
 }
 
 function stopRound() {
-  if (session) clearInterval(session.clock);
+  if (session) { clearInterval(session.clock); clearInterval(session.sumClock); }
   session = null;
 }
 
@@ -254,6 +257,54 @@ function tickClock() {
     if (left === 10) announce('10 saat lagi.');
   }
   if (secondsLeft() <= 0) finish('time');
+}
+
+// ---------- Nyawa: the time for a sum ----------
+
+/** The sum's time stands still while Cara Bermain is open or the game is out of sight. */
+const sumPaused = () => document.hidden || $('#dlg-help').open;
+
+/** The chalk line under the score: `share` of the sum's time left (it turns red near the end). */
+function setSumBar(share) {
+  const bar = $('#ck-sumtime');
+  bar.style.setProperty('--left', share.toFixed(3));
+  bar.classList.toggle('low', share <= 0.3);
+}
+
+/** Starts the time for the sum just written (Nyawa only). */
+function startSumTimer() {
+  const s = session;
+  if (s.r.mode !== 'nyawa') return;
+  Object.assign(s, { sumUsed: 0, sumLast: performance.now(), sumSecond: 0 });
+  clearInterval(s.sumClock);
+  s.sumClock = setInterval(tickSum, 100);
+}
+
+/**
+ * The milliseconds the sum has taken: the time since the last count is added, unless paused (and
+ * a quarter of a second at most, should the page have slept).
+ */
+function sumTime() {
+  const s = session;
+  const now = performance.now();
+  if (!sumPaused()) s.sumUsed += Math.min(250, now - s.sumLast);
+  s.sumLast = now;
+  return s.sumUsed;
+}
+
+function tickSum() {
+  const s = session;
+  if (!s || s.locked || s.r.over) return;
+  const limit = LEVELS[s.r.level].limit * 1000;
+  const left = Math.max(0, limit - sumTime());
+  setSumBar(left / limit);
+  // The last three seconds tick.
+  const sec = Math.ceil(left / 1000);
+  if (sec !== s.sumSecond) {
+    s.sumSecond = sec;
+    if (sec > 0 && sec <= 3) playSound('tick', sec);
+  }
+  if (left <= 0) choose(null);
 }
 
 function renderHud() {
@@ -355,6 +406,7 @@ async function showQuestion(wipe) {
     }
   }
   hideFeedback();
+  if (r.mode === 'nyawa') setSumBar(1);
   const q = nextQuestion(r);
   qEl.classList.remove('wiped');
   qEl.replaceChildren();
@@ -384,19 +436,23 @@ async function showQuestion(wipe) {
   announce(`Soalan ${r.index + 1}: ${said} ${q.choices.map((v, i) => `${KEYS[i]} ${v}`).join(', ')}.`);
   s.locked = false;
   s.unlockedAt = performance.now();
+  startSumTimer();
 }
 
+/** Choice `i` picked (null: in Nyawa, the sum's time ran out). */
 async function choose(i) {
   const s = session;
   if (!s || s.locked || s.r.over) return;
   const r = s.r;
   const q = r.question;
-  const btn = $('#ck-answers').children[i];
-  if (!q || !btn) return;
+  const btn = i == null ? null : $('#ck-answers').children[i];
+  if (!q || (i != null && !btn)) return;
+  // Nyawa counts the sum's own time (not while paused); Masa, the time since the choices opened.
+  const seconds = r.mode === 'nyawa' ? sumTime() / 1000 : (performance.now() - s.unlockedAt) / 1000;
+  clearInterval(s.sumClock);
   s.locked = true;
   unlockSound();
-  const seconds = (performance.now() - s.unlockedAt) / 1000;
-  const res = answer(r, q.choices[i], seconds);
+  const res = answer(r, btn ? q.choices[i] : null, seconds);
   saveDailyProgress();
   const box = $('#ck-answers');
   box.classList.add('locked');
@@ -405,7 +461,7 @@ async function choose(i) {
   const qEl = $('#ck-question');
   qEl.lastChild?.remove();
   writeText(qEl, [[String(q.answer), 'ans']], 0);
-  const at = burstPoint(btn);
+  const at = burstPoint(btn ?? qEl);
   if (res.right) {
     btn.classList.add('right');
     playSound('right', r.streak);
@@ -413,13 +469,13 @@ async function choose(i) {
     dust(at.x, at.y, '#9ae6b4', 30);
     showFeedback(`${PRAISE[Math.floor(Math.random() * PRAISE.length)]} +${res.points}`, true);
   } else {
-    btn.classList.add('wrong');
-    btn.insertAdjacentHTML('beforeend', '<svg class="ck-strike" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="8" y1="12" x2="92" y2="88" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><line x1="92" y1="12" x2="8" y2="88" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>');
+    btn?.classList.add('wrong');
+    btn?.insertAdjacentHTML('beforeend', '<svg class="ck-strike" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="8" y1="12" x2="92" y2="88" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><line x1="92" y1="12" x2="8" y2="88" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>');
     [...box.children].find((b) => Number(b.dataset.value) === q.answer)?.classList.add('right');
     playSound('wrong');
     appsWargaHaptic('notification', 'warning');
     dust(at.x, at.y, '#fc8181', 18);
-    showFeedback(`Salah! Jawapannya ${q.answer}`, false);
+    showFeedback(`${btn ? 'Salah!' : 'Masa tamat!'} Jawapannya ${q.answer}`, false);
     if (r.mode === 'nyawa') snapChalk(r.lives);
   }
   renderHud();
@@ -580,7 +636,8 @@ function renderResult() {
   $('#res-review-title').textContent = r.missed.length ? `Semakan jawapan (${r.missed.length} salah)` : 'Semakan jawapan: tiada yang salah!';
   $('#res-review-list').replaceChildren(...r.missed.map((m) => {
     const li = h('li', null, `${m.a} ${m.op} ${m.b} = `);
-    li.append(h('span', 'was', String(m.given)), h('span', 'is', String(m.answer)));
+    // Not answered in time (Nyawa): no answer to strike out.
+    li.append(m.given == null ? h('span', 'none', 'tiada jawapan') : h('span', 'was', String(m.given)), h('span', 'is', String(m.answer)));
     return li;
   }));
   review.open = r.missed.length > 0 && r.missed.length <= 5;
@@ -640,6 +697,7 @@ function openBoard() { show('board'); board.open(); } // shared/board.js: always
 
 function init() {
   initFromArked();
+  initTouchButtons();
   initAppsWarga();
   initProfile();
   const help = () => $('#dlg-help').showModal();

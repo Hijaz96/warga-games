@@ -21,14 +21,16 @@
   <link rel="modulepreload" href="../shared/icons.js">
   <link rel="modulepreload" href="js/sound.js">
   <link rel="modulepreload" href="../shared/appswarga.js">
+  <link rel="modulepreload" href="../shared/touch-buttons.js">
   <link rel="modulepreload" href="../shared/arked-link.js">
   <link rel="modulepreload" href="../shared/profile.js">
   <link rel="modulepreload" href="../shared/shared-store.js">
   <link rel="modulepreload" href="../shared/profile-options.js">
   <link rel="modulepreload" href="../shared/select.js">
   <link rel="modulepreload" href="../shared/uuid.js">
-  <link rel="modulepreload" href="../shared/leaderboard.js">
+  <link rel="modulepreload" href="../shared/account.js">
   <link rel="modulepreload" href="../shared/config.js">
+  <link rel="modulepreload" href="../shared/leaderboard.js">
   <link rel="modulepreload" href="../shared/board.js">
   <link rel="modulepreload" href="../shared/reload.js">
   <!-- modulepreload:end -->
@@ -131,7 +133,7 @@
         Papan Markah
       </button>
 
-      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.1. Ketik untuk muat semula permainan.">Versi 1.1</button>
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.2. Ketik untuk muat semula permainan.">Versi 1.2</button>
     </section>
 
     <!-- Permainan -->
@@ -163,7 +165,7 @@
           <div class="jl-card" id="overlay-card"></div>
         </div>
       </div>
-      <div class="jl-pads">
+      <div class="jl-pads" data-own-touch>
         <div class="jl-move">
           <button type="button" class="jl-pad" data-key="left" aria-label="Kiri">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -252,13 +254,13 @@
 
   <!-- Cara bermain -->
   <dialog id="dlg-help" class="dialog">
-    <h2>Cara Bermain</h2>
+    <h2 tabindex="-1" autofocus>Cara Bermain</h2>
     <ol class="help-list">
       <li>Bawa watak anda pulang ke <b>rumah</b> di hujung setiap tahap.</li>
       <li>Butang <b>kiri</b> dan <b>kanan</b> untuk bergerak, <b>LOMPAT</b> untuk melompat. Tekan lama, lompat lebih tinggi.</li>
       <li>Jalan ini <b>penuh helah</b>, dan setiap kali mati, <b>helahnya bertukar</b>!</li>
       <li>Tak semua helah perlu lompat. Kadang-kadang lebih baik <b>berhenti</b>, <b>undur</b> atau <b>jangan lompat</b>. Rumah berkunci? Kuncinya di belakang.</li>
-      <li><b>3 nyawa</b> untuk seluruh permainan. Lulus tahap, dapat balik 1. Cepat dan kurang mati, markah lebih.</li>
+      <li><b>3 nyawa</b> untuk seluruh permainan. Lulus tahap, dapat balik 1. Setiap kali mati, markah tahap itu ditolak 8%; cepat dan kurang mati, markah lebih.</li>
     </ol>
     <div class="dialog-actions">
       <button type="button" class="btn btn-primary" id="help-close">Faham!</button>

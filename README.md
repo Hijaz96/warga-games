@@ -20,6 +20,11 @@ AppsWarga app (hub repo: `nullifye/arcade`). Static site on GitHub Pages, no bui
 | Jalan Pulang (troll platformer: random tricks, 10 levels) | [`jalan/`](jalan/) | https://nullifye.github.io/warga-games/jalan/ |
 | Lif Fakulti (run the faculty lift in the morning rush) | [`lif/`](lif/) | https://nullifye.github.io/warga-games/lif/ |
 | Gerai Siswa (serve nasi lemak orders at the stall: 10 levels of 30 seconds, beware the orang baran) | [`gerai/`](gerai/) | https://nullifye.github.io/warga-games/gerai/ |
+| Uji Minda (a campus IQ test: 20 questions, 8 domains, 10 minutes) | [`uji-minda/`](uji-minda/) | https://nullifye.github.io/warga-games/uji-minda/ |
+| Raja Ping Pong (3D table tennis against seven bots) | [`raja-ping-pong/`](raja-ping-pong/) | https://nullifye.github.io/warga-games/raja-ping-pong/ |
+| Bina Kata (trace Malay words on a 4×4 board) | [`bina-kata/`](bina-kata/) | https://nullifye.github.io/warga-games/bina-kata/ |
+| Sudoku (daily and four levels, puzzles made in code) | [`sudoku/`](sudoku/) | https://nullifye.github.io/warga-games/sudoku/ |
+| Karom (carrom in 3D, against the AI or a friend) | [`karom/`](karom/) | https://nullifye.github.io/warga-games/karom/ |
 
 The site root redirects to the hub. Each game shows its version at the bottom of its home
 screen (tap it for a fresh reload); bump it when the game changes.
@@ -106,30 +111,46 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 |---|---|---|
 | Teka Kata | 6,000 | 6,000 |
 | Ular | 6,000 | 75 |
-| Duga Kata | 2,000 | 1,400 |
+| Duga Kata | 1,400 | 1,400 |
 | Kejar Lapan | 100,000 | 300 |
 | 2048 | 100,000 | 500 |
 | Susun Blok | 100,000 | 200 |
-| Memori | 100,000 | 500 |
+| Memori | 55,000 | 600 |
 | Congkak | 1,000 | 60 |
 | 9-Ball | 2,000 | 400 |
 | Pemadam | 1,000 | 100 |
-| Congak Matematik | 8,000 | 150 |
+| Congak Matematik | 12,000 | 220 |
 | Letup-Letup | 50,000 | 300 |
 | Jalan Pulang | 60,000 | 200 |
 | Lif Fakulti | 50,000 | 100 |
 | Gerai Siswa | 21,000 | 200 |
+| Uji Minda | 220 | 30 |
+| Raja Ping Pong | 1,500 | 50 |
+| Bina Kata | 6,000 | 150 |
+| Sudoku | 4,125 | 160 |
+| Karom | 2,000 | 200 |
 
 ## Teka Kata
 
 - A cryptogram: every letter of a phrase is a number, and the same letter always has the same
   number. Some letters start revealed; tap a blank and type a letter, and ◀ ▶ move between blanks.
-- 133 phrases in three categories (UiTM, Malaysia, Peribahasa), in `teka-kata/js/phrases.js`.
+- 220 phrases, 55 in each of four categories (UiTM, Malaysia, Peribahasa, Isu Semasa), in
+  `teka-kata/js/phrases.js`. Isu Semasa (ids 301–355) covers current, non-partisan topics:
+  policies and aid (RMK13, BUDI95, gig workers, minimum wage, SARA, STR, PADU, Akaun
+  Fleksibel), the economy (semiconductors, JS-SEZ, data centres, e-Invois, DuitNow QR),
+  transport (RTS Link, ECRL, LRT, My50), online safety and scams (997, deepfakes, data
+  protection), health (diabetes, HEAL 15555), an ageing population and the environment. Their
+  facts carry dates: review them as things change.
 - **Cabaran Harian**: the same phrase for everyone, new at midnight Malaysia time, walking a
   fixed shuffle so phrases don't repeat until the list is used up. Its clock keeps running if you
-  leave. **Main Bebas**: random phrases, avoiding ones already solved on this device.
+  leave. **Main Bebas**: random phrases, avoiding ones already seen on this device, and never
+  today's daily phrase or the next 30 days' (`SPOILER_DAYS`), so playing a lot of it doesn't
+  give away a daily answer.
 - Three mistakes end the round. Score: 50 a hidden letter plus 10 a second saved under
-  8 seconds a letter, × 100 / 70 / 40 % for 0 / 1 / 2 mistakes.
+  8 seconds a letter, × 100 / 70 / 40 % for 0 / 1 / 2 mistakes. A Main Bebas phrase already
+  solved on this device (`tk.solved`) scores 10 a letter with no time bonus: typing a phrase
+  from memory used to earn about 6,600 a minute against 700–1,800 for decoding a new one; now
+  about 500.
 - Rules in `teka-kata/js/game.js`, score in `score.js` (both unit-tested).
 
 ## Ular
@@ -141,7 +162,12 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 - **Bunyi** (on by default): synthesised effects (`ular/js/sound.js`, no files): a chirp to
   go, a soft tick on each turn, a chomp that climbs about an octave over the first 40 foods, a
   crash, a fanfare for a full board, two soft notes for Rehat, and a sparkle for a new best.
-- Pauses when the page is hidden or AppsWarga goes to the background.
+- Pauses when the page is hidden or AppsWarga goes to the background. **Rehat** hides the board
+  altogether, and **Sambung** shows it for a 3-2-1 count (half a second each, the snake still)
+  before a fresh step: a pause can't be used to study the board or to take the fast late game a
+  step at a time.
+- Leaving a game part-way (‹ or Back) ends it as a crash would: its points are recorded (a
+  toast says so). Before, they were thrown away, though crashing on purpose kept them.
 - Rules in `ular/js/snake.js` (unit-tested); every round with points goes to `arked_record`.
 
 ## Duga Kata
@@ -150,7 +176,8 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
   letter, right place), **kuning** (in the word, elsewhere), **kelabu** (not in the word).
   Repeated letters are marked only as often as the answer has them.
 - **Cabaran Harian**: the same word for everyone, new at midnight Malaysia time (`dk.daily`
-  resumes it after a reload; the clock keeps running). **Main Bebas**: random words, no limit.
+  resumes it after a reload; the clock keeps running). **Main Bebas**: random words, no limit,
+  never today's daily word or the next 30 days' (`SPOILER_DAYS`), so it can't give one away.
 - A guess must be in `duga-kata/js/words.js` (`ANSWERS` + `GUESSES`); a word not in the lists
   shakes the row and doesn't use a try. **The lists are a hand-written draft: have them reviewed
   before launch.** Changing `ANSWERS` reshuffles which word falls on which day.
@@ -269,10 +296,14 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 ## Memori
 
 - Turn two cards to find a pair; clear every pair to go up a level. Level 1 has 4 pairs and one
-  more each level, up to 12 pairs (24 cards) at level 9; after that the cards stay at 24 and the
-  time limit shrinks by 2 s every 4 levels, down to 25 s. There is no last level.
-- Score: 100 a pair, −10 for each miss in the level (not below 0), and +50 × the level for
-  clearing it.
+  more each level, up to 12 pairs (24 cards) at level 9, with 8 s a pair (2 s less every 4
+  levels: 92 s at level 9). After that the cards stay at 24 and the time shrinks by 3 s a level,
+  down to 20 s, so a round ends in time even for a strong player (simulated: about 13 levels for
+  a casual player, 27 for an expert, in 13–17 minutes). The game ends after level 40.
+- Score: 100 a pair, −15 for each miss in the level (not below 0), and +5 for each second left
+  when a level is cleared, so faster play scores more and a later level is not worth more for
+  being later. Every level perfect with all its time left is 54,460, the most a round can score
+  (`MEMORY_MAX_POINTS` in `shared/puzzle-engines.js`, unit-tested).
 - Cards turn over in 3D; a found pair turns green; a cleared level stays face up for a moment
   (clock paused). While a wrong pair shows, tapping a third card turns it back at once.
 - The 12 pictures are UiTM campus objects drawn as SVG (`shared/memory-icons.js`), so they look
@@ -403,14 +434,17 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   60-second try at Sederhana; leaving early ends the try with the score so far. **Main Bebas**:
   any level (Mudah: + and −; Sederhana: two digits and tables to 12; Susah: big numbers, all four
   operations) and mode (**Masa**, 60 s; **Nyawa**, three sticks of chalk, one snaps at each wrong
-  answer, up to 60 questions).
+  answer or a sum not answered in 8, 12 or 20 s by level, shown as a chalk line that wears down
+  and stands still while Cara Bermain is open; up to 60 questions).
 - The numbers grow with the streak (four tiers per level); the operations come round in turn,
   shuffled, so the mix stays even; no sum repeats among the last five. Wrong choices are common
   mistakes: a missed carry or borrow, the answer's digits swapped, off by 10, the wrong
   operation, one row out in the times table.
-- Points: the level's 10, 15 or 20 a right answer, +50% within 2.5 s, times the combo (×2 from 2
-  in a row, ×3 from 5, ×4 from 8). Each sum shows for at least 0.9 s (written out, then the
-  feedback), which bounds a round to 8,000 points and 150 a second. Rules, questions and the
+- Points: the level's 5, 10 or 30 a right answer, +50% within its 2, 3 or 7.5 s (then less and
+  less, none from twice that), times the combo (×2 from 2 in a row, ×3 from 5, ×4 from 8). Base
+  and bonus time follow how long each level's sums take, so a harder level scores more, for a
+  quick player and a slower one alike (a 60 s round all right: about 570, 780 and 950). Each sum shows for at least 0.9 s (written out, then
+  the feedback), which bounds a round to 12,000 points and 220 a second. Rules, questions and the
   summary are in `congak/js/rules.js` (unit-tested).
 - The board: a wooden frame, a green board with chalk dust and old wiped smudges, the sum written
   character by character, the duster sweeping it off between questions (leaving a faint ghost),
@@ -559,7 +593,12 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - Drawn icons, not emoji (`shared/icons.js`): the hearts, the home screen's dice, the key's
   arrow, the flag, and the result's badge (a trophy home in 10 deaths or fewer, a house, a
   dizzy face out of lives, a flag for stopping).
-- Points per level: 25 × the level's length in tiles − 60 a death − 6 a second, at least 100.
+- Points per level: its worth (25 × its length in tiles) − 8% of the worth a death − 6 a second,
+  at least a quarter of the worth (`levelPoints` in `jalan/js/road.js`). A death costs about 95
+  on level 1 and 690 on level 10, so a full run is about 47,400 with no deaths, 43,200 with 10
+  and 34,900 with 30 (simulated): deaths now outweigh the luck of the road's length (a perfect
+  run 45,600–50,100).
+  It used to be a flat 60 a death, under 1% of a late level.
   The whole run is one round for `arked_record`, sent when it ends: all levels done, out of
   lives, or **Tamatkan & rekod markah**. With points at stake, ‹ or the phone's Back pauses
   first; pressed again while paused, it ends the run and records it.
@@ -639,3 +678,275 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   dailies, and each power-up); the round's decisions (the daily try, leaving, cheers, the
   first-round hint) in `lif/js/round.js` (unit-tested); drawing in `js/scene.js` (2D canvas).
   `?debug` exposes `window.__lf`.
+
+## Uji Minda
+
+- A campus IQ test, after a standalone reference page: 20 questions over 8 cognitive domains
+  (Abstrak, Visual & Spatial, Numerik, Memori Kerja, Logik, Kelajuan Pemprosesan, Verbal,
+  Pemikiran Kritis), 2-3-3-3-3-2-2-2 of each, in 10 minutes. Memori Kerja's three are always: a
+  word shown for 5 s before the first question and asked at question 19 or 20 (Ingatan
+  Tertunda), the digit at a position (Kedudukan Digit), and one other memory task, any of the
+  nine (Simon Says, the squares, digits, objects, …). No answers are shown during or
+  after the test: only the score, the IQ estimate and how each domain went.
+- 69 question patterns (`uji-minda/js/bank.js`), each making a fresh question from a seeded
+  random source: matrices, XOR/AND/OR grids, rotation, mirrors, paper folding, cube nets, number
+  series and pyramids, made-up operators, memory (digits forward and backward, squares, Simon,
+  objects, n-back, pairs), logic puzzles, Stroop, quick comparison and verbal analogies. Kinds of
+  answer: choices (words or pictures), typed (digits or letters), squares to pick, numbers
+  pressed in order, and a tap on the one left arrow.
+- Memory questions show their picture first ("Hafal paparan ini") for 3–6 seconds, then hide it.
+- Shapes are drawn as small SVGs (never text symbols, which some phones turn into emoji); grids
+  and charts use the theme colours, so AppsWarga's theme and dark mode apply.
+- **Cabaran Harian**: the same 20 questions for everyone that day (seeded by the date), one try,
+  used when **Mula** on its start card is pressed (backing out from the card costs nothing).
+  Kept on the phone (`uji-minda.daily`, saved after every answer) and in Arked Warga's
+  progress; sent with the daily mark (a `23505` reply counts as sent); a try cut off by closing
+  the app is recorded when the game next opens. **Main Bebas**: 20 new questions every time.
+- **Langkau** skips a question; **Tamat**, ‹ or the phone's Back ask first, then end the test and
+  record it with the answers so far.
+- Result: the **Anggaran IQ**, marked as for fun, on the usual scale (average 100, SD 15). It
+  comes from the net marks (below) in answers, so lucky guesses don't raise it, and assumes a
+  typical player nets 10, give or take 4.5 (`MEAN_NET`, `SD_NET` in `rules.js`): about 12/20
+  right with the rest guessed is 100, a net of 14.5 is 115, 20/20 is 133. Once 14 or more are
+  right, time left counts for up to one more answer. Shown between 70 and 145, with a rank and
+  "Lebih tinggi daripada sekitar N% orang" from the same normal curve, so the two always agree.
+  Adjust MEAN_NET and SD_NET once real scores show how people do. Then
+  correct answers, points and time, an 8-axis radar chart and a bar for each domain.
+- Points for the board: 10 a correct answer, less 10 ÷ (choices − 1) for a wrong one (5 options:
+  −2.5; squares to pick or numbers in order: nothing), so a guess gains nothing on average and
+  is worth no more than **Langkau**. A test scores only from a net of 50 (`MIN_NET`), about five
+  answers better than chance; then the net, plus 1 for every 30 seconds left (at most 20) once
+  14 or more are right: at most 220. Before, tapping at random through a test in about 25 s
+  earned more points a minute on the boards (which add up rounds) than a top player; now it
+  averages a point or two a test (simulated: a typical player about 80, a strong one 140). An answer only counts 0.6 s after its question shows
+  (`MIN_ANSWER_S`), so a test earns at most about 19 points a second (the limit is 30).
+- Rules in `uji-minda/js/rules.js` and the questions in `uji-minda/js/bank.js`, both
+  unit-tested: every pattern at every level over 200 seeds gives an answerable question, the same
+  seed gives the same test, and the points stay within the limits. `?debug` exposes
+  `window.__um`.
+
+## Raja Ping Pong
+
+- Table tennis in 3D against seven bots, each with its own way of playing rather than just more
+  speed (`raja-ping-pong/js/ai.js`): **Amin** (Pemula: slow, high, often off), **Cikgu Rosnah**
+  (Penghadang: blocks everything back, rarely misses), **Danial** (Pemukul: fast flat drives,
+  smashes anything high), **Pak Cik Kassim** (Pemotong: heavy backspin chops from deep, now and
+  then a chop with no spin), **Mei Ling** (Peloop: heavy topspin loops), **Arjun** (Serba Boleh)
+  and **Sang Raja** (Juara: the right stroke for each ball, aims away from you, varies depth and
+  spin). Each is numbers (steadiness, reach across, reaction, power, spin, width, how smart its
+  placement is) and a stroke mix per kind of ball (high, short, backspin, topspin, other).
+- **A ladder**: each bot unlocks when the one before is beaten; beating Sang Raja crowns you
+  ("Anda Raja Ping Pong!"). Each first win also gives a **bat** (`BATS` in `js/rules.js`):
+  trade-offs of speed, spin and control (Getah Lekit, Benteng, Karbon Kilat, Getah Bintil, Kayu
+  Hinoki), with Seimbang Emas and Pedang Raja as prizes for the last two. Bats never change the
+  points a match earns. Progress, bat and settings stay on this device (`raja-ping-pong.*`).
+- **Cabaran Harian**: the same opponent for everyone that day (one of the middle five, picked
+  from the date, with a seeded first serve), one set, one try. The try is used at **Mula**, so
+  backing out of the opponent's card costs nothing; leaving after that, or the app closing,
+  counts as a loss. Sent with the daily mark (`p_daily`, a `23505` reply counts as sent). It
+  neither needs nor opens the ladder.
+- A match cut off (the app closed, a reload) counts as lost when the game next opens
+  (`raja-ping-pong.live`), as leaving does.
+- **Strokes by swipe**: your bat moves to the ball by itself; you swipe as a ring closes on the
+  ball where you'll take it. Up: **Topspin**; up quickly: **Loop**; up quickly at a high ball:
+  **Smash**; down: **Tolak** (push); down long or quickly: **Potong** (chop); a tap or a sideways
+  swipe: **Blok**. The swipe's angle aims (45° to a corner). Serves: up **Laju** (long, topspin),
+  down **Potong** (short, backspin), sideways **Sisi** (sidespin), a tap **Biasa**.
+- **Stroke buttons** (on by default, "Butang pukulan"): three in each bottom corner, one up at
+  the outer edge and two below, acting as the finger lands. Left (defence): **Blok** over
+  **Tolak**, **Potong**; right (attack): **Smash** over **Topspin**, **Loop**. Serving, they turn
+  into the serves: **Biasa** over **Potong**, **Sisi ←**; **Laju**, **Sisi →**. The answer to
+  the incoming spin is lit gold.
+- **Keyboard**, laid out like the buttons: **Q** over **A S** (left), **O** over **K L** (right),
+  Space also for the top-left one (Blok, Biasa); ← → aim; Esc pauses (not P, next to O). The
+  key shows on each button where there is a mouse.
+- **Timing** (real time from the ideal contact): within 0.085 s **Tepat** (half the error), within
+  0.19 s Baik, earlier Awal (the bat waits for the ball), later than 0.055 s Lewat, past 0.13 s the
+  ball has gone by. A swipe more than 0.95 s early is ignored.
+- **Physics** (`js/physics.js`, 240 Hz fixed step, real table and ball in metres): gravity, drag
+  and a Magnus force that levels off at high spin, so topspin dips and backspin floats; a bounce
+  with friction at the contact point (a hollow ball), so topspin kicks on and backspin checks; a
+  swept net (no smash tunnels through) whose tape lets a ball trickle over or drop back; edge
+  balls count. The game runs at half speed (`TIME_SCALE`) so a phone can answer real pace.
+- **Spin matters**: each stroke handles incoming topspin and backspin to a degree
+  (`STROKES[].handle`); the rest tips the ball up (topspin) or down (backspin) and speeds or kills
+  it. So a drive into a heavy chop finds the net, a loop or push lifts it; a push against a heavy
+  loop flies long or sits up to be smashed, a block or chop keeps it down; a smash needs a high
+  ball. The tests check this counter matrix. The trail shows the spin (orange topspin, blue
+  backspin, violet sidespin) and a chip names it, with what answers it when Panduan leret is on.
+- **Rules** (`js/rules.js`): a serve bounces on the server's half, then the receiver's; a let
+  when it touches the net and lands good; one bounce then the other side must hit; games to 11
+  by 2, serve every 2 points and every point from 10–10, the first server swapping each game.
+  **Format**: one game, or the best of three. Shots are planned to land on a target
+  (`planShot`, bisection through the same physics) and then bent by spin and timing errors.
+- The rally engine (`js/engine.js`) serves, flies the ball, tells the umpire each bounce, plays
+  the bots and your swipes; tests play bot against bot through it (the champion always beats the
+  beginner, the chopper's returns carry heavy backspin and a flat hitter nets against it).
+- Score: only a win scores: the bot's maximum (100, 200, 300, 400, 550, 750, 1,000; × 1.5 for a
+  best of three) less up to half for the points it took, so at most 1,500. Every point takes at
+  least about 2 s (the 1.3 s after a point, the 0.42 s toss, the flight) and a win needs 11
+  points (22 in a best of three), so under 45 a second; the board allows 50. Leaving a match
+  under way asks first and counts as a loss. Every match goes to `arked_record`.
+- 3D with Three.js (`shared/vendor/`, fetched while the home screen shows): a hall with a
+  red-brown court, surrounds, a crowd in the stands, the blue table, its net, and the bot as a
+  little player in their colours (a tudung, a songkok, a headband or a crown) who shuffles across,
+  swings, cheers and sulks; your bat swings each stroke's shape. Synthesised sounds
+  (`js/sound.js`): the ball on the table and off the bat (a crack for a smash), the net, the
+  crowd. **Gelang masa**, **Panduan leret** and **Bunyi** can be switched off.
+- `?debug` exposes `window.__pp`, and `?debug=auto` lets a bot play for you; a debug match is a
+  test, so it scores nothing and unlocks nothing.
+
+## Bina Kata
+
+- A 4×4 board of letters: trace adjacent ones (diagonals too, each tile once a word) to make
+  Malay words of 3 letters or more before the time runs out. **Leret** (drag, let go to send) or
+  **Ketik** (tap the letters, then Hantar kata); sliding or tapping back onto the letter before
+  takes the last one off. Arrow keys move between tiles, Enter or Space picks, Escape clears.
+- **Cabaran Harian**: the same board for everyone that day (seeded by the date), one 90-second
+  try; leaving early ends it with the score so far, and its clock keeps running. **Main Bebas**:
+  a new board each time, 60, 90 or 120 seconds; it pauses (Rehat) when the page is hidden.
+- Points: 3 letters 10, 4 → 25, 5 → 50, 6 → 90, 7 → 140, 8 → 200, then +60 a letter. Stars at 5,
+  10 and 15 words. Words within 10 s of each other make a streak (rentetan), shown but not
+  scored. **Kocok** shuffles the same letters (keeping the words found); **Petunjuk** (3 a round)
+  lights the first three letters of the longest listed word left (no randomness, so a Cabaran
+  Harian board shuffles the same for everyone). A round is capped at 6,000, and never sends more
+  than 150 a second of play.
+- Two word lists, and nothing built by rule. `bina-kata/js/words.js` (about 8,300 words): roots,
+  everyday things such as bas, kucing, komputer and kantin, common affixed words in their own
+  right (makanan, pakaian, pelajar, perpustakaan) and everyday verbs (menulis, membaca, bermain,
+  berjalan, bekerja). `bina-kata/js/affixed.js` (3,953 words): Malay words as they're written,
+  affixed forms among them (pengalaman, kebersihan, memerlukan), from **malaytextr**'s
+  `malayrootwords` ([zahiernasrudin/malaytextr](https://github.com/zahiernasrudin/malaytextr),
+  MIT licence, © 2021 Zahier Nasrudin; the notice is in the file). About 11,800 words in all.
+  Building affixed forms by rule (se-, ke-, di-, ber-, ter-, meN-, peN-, -an, -kan, -i) made more
+  non-words than words (SEKIAI, KAYUI, UTARAAN, BERANA, MENGAKAK), so the game accepts, offers
+  and hints only listed words. Nothing over 12 letters; no clitic forms (-ku, -mu, -nya, -lah,
+  -kah, -tah). **The lists are a draft: have them reviewed before launch.**
+- New boards plant up to three everyday words (5–7 letters) and fill the rest to a Malay letter
+  mix; of 15 tries the first with 80–130 words is kept (`BOARD_WORDS`, or the closest), so every
+  round has about the same to find and starting new rounds until a rich board comes up gains
+  little (unbounded, boards ran from about 55 to 160 words, 10th to 90th percentile). The result
+  shows the words found and the 12 longest ones missed. Synthesised sounds with a **Bunyi** switch.
+- Rules, board generation, the solver and the score are in `bina-kata/js/rules.js`, the
+  dictionary in `dictionary.js` (both unit-tested). Based on `bina_kata_improved.html`.
+
+## Sudoku
+
+- Fill every row, column and 3 × 3 box with 1 to 9. Tap a cell, then a number; **Pensel** for
+  notes, **Auto** (every empty cell's notes filled with its candidates; one undo takes them back),
+  **Padam**, **Buat asal** (wrong numbers, notes and erases; never a right number, a mistake or a
+  hint; the last 100 steps are kept with a saved Cabaran Harian, so they survive a reload),
+  **Petunjuk** (three a game: the selected cell, else the open cell with the fewest candidates).
+  A note that clashes with a right number in its row, column or box shows red. Arrows, 1–9,
+  0 / Backspace, N, A, U or Ctrl+Z, H and P on a keyboard.
+- Every number is checked as it goes in: a right one is locked and clears that digit from the
+  notes in its row, column and box; a wrong one shows red and is a mistake. Three mistakes end
+  the game (the answers then show faintly). The selected cell's row, column and box are tinted,
+  and so is every cell with its number; the pad shows how many of each digit are left. A row,
+  column or box done flashes gold; a solved puzzle sweeps gold across the board.
+- **Puzzles are made in code** (`sudoku/js/generator.js`), so the same seed makes the same
+  puzzle on every phone: a seeded solution, then cells taken away in symmetric pairs while the
+  answer stays unique. A human-style solver rates them: singles (tier 1), or also pointing /
+  claiming and naked / hidden pairs (tier 2); every puzzle is solved by logic, no guessing.
+  Mudah 36–40 cells given, Sederhana 30–34 (singles only for both), Susah 26–29, Pakar 24–27
+  (always needs a tier-2 step). Attempts are counted, never timed (at most 200; Pakar needs about
+  17 on average, 148 at worst over 2,000 seeds; about 14 ms, 110 ms at worst on a laptop), and
+  the game screen shows before the puzzle is made. **Changing the generator (or
+  `GENERATOR_VERSION`) changes which puzzle falls on which day**; the tests pin three days.
+- **Cabaran Harian**: one puzzle a day for everyone, its level by weekday (Ahad Pakar, Isnin
+  Mudah, Selasa Sederhana, Rabu Susah, Khamis Sederhana, Jumaat Mudah, Sabtu Susah), numbered
+  from 28 November 2026. Saved after every move (`sudoku.daily`), so leaving or closing the app
+  resumes it later that day; the clock keeps running (as in Duga Kata), and so does the time on
+  the home card. A save that doesn't match
+  the day's puzzle is dropped. Sent with the daily mark, so the database keeps one a day.
+  **Main Bebas**: any level; its clock counts only time played (paused when the page is hidden,
+  AppsWarga goes to the background, or a dialog is open), and leaving it part-way asks first and
+  drops it. Jeda hides the numbers.
+- Points: the level's base (Mudah 200, Sederhana 400, Susah 900, Pakar 1,500) plus a time bonus
+  of `base × par / (par + seconds)`, which shrinks but never runs out: the whole base again at
+  once, half at par (7, 12, 20, 30 minutes, about a typical solve), a quarter at three times par.
+  Then × 1 / 0.8 / 0.6 for 0 / 1 / 2 mistakes, × 0.85 for each hint, × 1.1 for an **Anugerah
+  Dekan** (no mistake, no hint), and × 0.5 in Main Bebas or, in Cabaran Harian, + 5% for each
+  day in a row won before today (up to + 25% from five days). At most 4,125 (an instant perfect
+  Pakar on a full streak). A lost game is 0 and still counts as a play. The bases grow faster
+  than the pars, so a harder level earns more a minute (at par: Mudah about 43, Sederhana 50,
+  Susah about 68, Pakar 75),
+  and a slow solve still ranks by its time. The result shows which of the bonuses applied.
+- The board's 160 a second follows from taps: each open cell needs two (the cell, then the
+  number), so even at 0.25 s a tap the fastest Pakar solve (54 open cells) takes about 27 s:
+  4,095 points, about 152 a second, perfect on a full streak. Reaching 160 needs every answer
+  already known and a tap every 0.237 s (hints never raise the rate); a real 2-minute Pakar solve
+  is about 33 a second at most, so the limit only ever turns away someone with the solution in
+  hand.
+- The **Markah** between the mistakes and the clock shows the points if the puzzle were finished
+  now: it falls with time and drops with each mistake or hint.
+- Sound, all synthesised through a soft room reverb (`sudoku/js/sound.js`, no files):
+  **Bunyi** (a wood-block tap to pick; a marimba note for a number, its own pitch for each digit,
+  1 low to 9 high; a kalimba tick for a note; a soft bonk for a mistake; a marimba run when a row,
+  column or box is done; a small fanfare with a bell and a gong for a solve) and **Muzik**, each
+  its own switch. **Lagu** picks one of three original loops, and plays a few seconds of it when
+  picked: **Lo-fi** (electric piano chords, a soft swung beat), **Gamelan** (a five-note slendro
+  scale: saron, bonang, kenong and gong) and **Ceria** (bright marimba over a light groove). The
+  music plays only while a puzzle is on: it stops on Jeda, off screen, on leaving and at the end.
+- Rules in `sudoku/js/rules.js`, the generator in `generator.js` (both unit-tested). If no
+  attempt fits a level, the generator still returns a fair puzzle (unique, solvable by logic), and
+  the game goes back home with a message if a puzzle can't be made at all. `?debug` exposes
+  `window.__sd` (it fills cells through the same input as a tap) on `localhost` only, so the live
+  site never hands out a solver.
+
+## Karom
+
+- Carrom on a real board's proportions (a 74 cm playing surface; pockets a little generous for a
+  phone): you play **White** from the bottom, the AI (or a friend on the same phone, each shooting
+  from their own side) **Black** from the top; White breaks. Slide the striker along your
+  baseline (drag the striker sideways, hold it a moment and drag, or drag anywhere on the
+  line), then press it, pull back and let go: a press on the striker becomes a slide when the
+  finger first moves mostly along the baseline, and an aim any other way. The guide shows where the
+  striker first touches and which way that man goes (a red ring: the striker would drop into a
+  pocket), and a power gauge floats beside the finger. The pull is read on the screen and laid on
+  the board as the camera faces it, stretched back for the tilt only down to about 37°, so a low
+  view doesn't make the aim jumpy. On **Mudah** the guide also shows the striker's way on off one
+  cushion (as the physics sends it: the cushion keeps 72% of the speed across it, so it comes off
+  flatter). **3D** / **Atas** (V) in the bar turns the view between tilted and straight down. In
+  3D, dragging off the striker turns and tilts the board (down to about 4° above it), and a pinch
+  or the wheel zooms; the button then shows ↺ (or press 0) to put the view back.
+- The whole game by keyboard: ← → slide the striker, A D turn the aim, W S (or ↑ ↓) set the
+  power, Space or Enter shoots, Esc lets the aim go; Shift for small steps.
+- **Format**: **1 Papan** (one board) or **25 Mata**, as in a real match: the winner of each board
+  scores 1 point for each of the other side's men left, and 3 for the Queen if they covered her
+  (while under 22); first to 25, or after 8 boards whoever is ahead; the breaks take turns. A
+  score card shows between boards.
+- The game is saved at every turn (with the shot as it goes), so a reload or the phone closing
+  the page loses nothing: the home screen offers **Sambung** or **Permainan Baharu** (which gives
+  the old one up). A shot under way when the page went plays out again, the same, so a reload
+  can't undo it. Leaving with ‹ gives the game up, as before.
+- **Getaran** (where the phone can vibrate for a web page, Android, or in AppsWarga with its own
+  haptics): a short buzz for your shot, each piece you pocket, a foul, the Queen, and the end.
+- Rules (`karom/js/rules.js`, unit-tested): a man of your own in keeps the turn; the other
+  colour's men count for them. The striker in is a foul: your men from that shot, and one more,
+  go back to the centre, and the turn passes. The **Queen** may go in once a man of your own is
+  in, then must be **covered** by one of your own on that shot or the next, or she goes back. A
+  colour's last man can't go in before the Queen is covered (it comes back). The first to sink
+  all 9 wins.
+- Physics: flat discs on a powdered board, at a fixed 240 steps a second (sliding friction and a
+  little drag, bounces off each other and the frame), so a shot plays out the same on any screen
+  and the AI's tries match the real shot.
+- AI (Mudah, Sederhana, Susah): it lists every pot it can see (from 25 places on its baseline,
+  each of its men, and the Queen when open, into each pocket, by the ghost-ball rule, with the
+  power worked out from the friction), then Mudah takes one of its 3 best-looking; Sederhana and
+  Susah play their best 6 or 18 out in the physics at two powers and keep the one that ends best;
+  each then misses by a little, less at each level. Susah also sees pots off a cushion (aimed at
+  the ghost's image behind it, 1 / 0.72 as far back as the ghost is in front), marks down a shot
+  that ends its turn by how easy a pot it leaves the other side, and with nothing to pot plays
+  out a few drives at its nearer men and keeps the safest. It plans in about 15 ms a turn on a
+  laptop. In tests Susah beats Mudah 11 times in 12.
+- Only rounds against the AI are recorded: 100 a White man in at the end, 150 for covering the
+  Queen, and 200 / 500 / 900 for a win by level (1,950 at most). Leaving part-way with men in
+  records the round as a loss. In a match to 25 each board is recorded as its own round, the
+  same way, so the limits stay as they are.
+- 3D with Three.js (`shared/vendor/`): pale plywood with the baselines, foul arrows and centre
+  design drawn on, a one-piece teak frame with rounded corners; a piece that goes in drops into its pocket.
+  The picture is only redrawn when something changes (the ring round your striker pulses at 30
+  frames a second, not 60), and not at all while the page is hidden. On a weaker phone (4 GB of
+  memory or 4 cores or fewer, where the browser says) the shadow map is 1024 instead of 2048 and
+  the picture at most 1.5× the screen's pixels. Synthesised sounds (`karom/js/sound.js`).

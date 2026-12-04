@@ -1,5 +1,6 @@
 import { Game2048, BlockGame, MemoryGame, moveBoard } from './puzzle-engines.js';
 import { initAppsWarga, appsWargaHaptic, closeMiniApp, notifyAppReady } from './appswarga.js';
+import { initTouchButtons } from './touch-buttons.js';
 import { initFromArked, backToArked } from './arked-link.js';
 import { initProfile, loadProfile, withProfile } from './profile.js';
 import { gameKey, readShared, writeShared } from './shared-store.js';
@@ -32,9 +33,9 @@ const games = {
   ], create: seed => new BlockGame(seed) },
   'memori': { name: 'Memori', help: [
     'Buka dua kad untuk mencari pasangan. Selesaikan semua pasangan untuk naik tahap.',
-    'Tiada tahap akhir: permainan berterusan sehingga masa tamat.',
-    'Setiap tahap menambah satu pasangan, hingga tahap 9 (12 pasangan, 24 kad).',
-    'Selepas tahap 9, bilangan kad kekal tetapi masa berkurang 2 saat setiap 4 tahap, hingga sekurang-kurangnya 25 saat.',
+    'Markah: 100 setiap pasangan, −15 setiap salah, dan +5 bagi setiap saat berbaki apabila tahap selesai.',
+    'Setiap tahap menambah satu pasangan, hingga tahap 9 (12 pasangan, 24 kad). Selepas itu masa berkurang 3 saat setiap tahap, hingga 20 saat.',
+    'Permainan tamat apabila masa habis, atau selepas tahap 40.',
   ], create: seed => new MemoryGame(seed) },
 };
 const config = games[gameId];
@@ -84,7 +85,7 @@ function route() {
     if (game && !game.over) return show('game');
     // Back from the result lands on #/main with a finished round: go home, not to a dead board.
     if (game?.over) { game = null; history.replaceState({ ...(history.state ?? {}), up: false }, '', '#/'); return renderHome(); }
-    return withProfile(startGame);
+    return withProfile(startGame, { onCancel: () => go('') });
   }
   if (overTimer) { clearTimeout(overTimer); overTimer = 0; return finish('full'); }
   if (document.body.dataset.screen === 'game' && game && !game.over) {
@@ -228,7 +229,7 @@ function renderBlock(grid, controls, fx = {}) {
     b.setAttribute('aria-pressed', String(selectedPiece === i && Boolean(shape)));
     if (shape) b.append(pieceMini(shape, 15, 13)); else b.textContent = '✓';
     b.addEventListener('click', () => { if (dragUsed) { dragUsed = false; return; } unlockPuzzleSound(); selectedPiece = i; playPuzzle('pick'); renderGame(); });
-    b.addEventListener('pointerdown', event => startDrag(event, i));
+    b.dataset.ownTouch = ''; b.addEventListener('pointerdown', event => startDrag(event, i));
     tray.append(b);
   });
   controls.append(tray); $('#game-status').textContent = fx.message ?? 'Seret kepingan ke papan, atau pilih dan ketik petak.';
@@ -380,15 +381,17 @@ function flipCard(i) {
   const pairs = game.pairs;
   if (!game.flip(i)) return;
   appsWargaHaptic('selection'); clearTimeout(settleTimer);
-  playPuzzle(game.level !== level ? 'level' : game.pairs > pairs ? 'match' : game.revealed.length === 2 ? 'mismatch' : 'flip');
-  if (game.level !== level) {
-    // The last pair finished the level: show it face up for a moment (clock paused), then deal the next.
+  playPuzzle(game.level !== level || game.won ? 'level' : game.pairs > pairs ? 'match' : game.revealed.length === 2 ? 'mismatch' : 'flip');
+  if (game.level !== level || game.won) {
+    // The last pair finished the level: show it face up for a moment (clock paused), then deal the
+    // next, or after the last level, the result.
     card.classList.add('flipped');
     for (const c of memoryCards) { if (c.classList.contains('flipped')) c.classList.add('matched'); c.disabled = true; }
-    $('#game-status').textContent = `Tahap ${level} selesai!`;
+    $('#game-status').textContent = `Tahap ${level} selesai!${game.timeBonus ? ` Bonus masa +${number(game.timeBonus)}` : ''}`;
     $('#game-score').textContent = `${number(game.score)} mata`;
     stopClock(); holdUntil = performance.now() + 900;
-    settleTimer = setTimeout(() => { if (game && document.body.dataset.screen === 'game') renderGame(); }, 900);
+    const won = game.won;
+    settleTimer = setTimeout(() => { if (game && document.body.dataset.screen === 'game') { if (won) finish('all'); else renderGame(); } }, 900);
     return;
   }
   // A miss stays face up long enough to remember, then both cards turn back.
@@ -411,7 +414,7 @@ function finish(reason = 'manual') {
   submitResult(result); go('tamat', { replace: location.hash === '#/main' });
 }
 function renderResult() {
-  const r = lastResult; show('result'); $('#res-title').textContent = r.reason === 'timeout' ? 'Masa Tamat' : 'Pusingan Tamat'; $('#res-detail').textContent = r.detail; $('#res-score').textContent = number(r.score); $('#res-time').textContent = `Masa ${lb.formatDuration(r.seconds)}`; renderSubmit();
+  const r = lastResult; show('result'); $('#res-title').textContent = r.reason === 'timeout' ? 'Masa Tamat' : r.reason === 'all' ? 'Semua Tahap Selesai!' : 'Pusingan Tamat'; $('#res-detail').textContent = r.detail; $('#res-score').textContent = number(r.score); $('#res-time').textContent = `Masa ${lb.formatDuration(r.seconds)}`; renderSubmit();
 }
 function renderSubmit() {
   if (!lastResult) return;
@@ -437,7 +440,7 @@ function init() {
     for (const rule of config.help) list.append(h('li', null, rule));
     $('#help-text').replaceWith(list);
   } else $('#help-text').textContent = config.help;
-  initFromArked(); initAppsWarga(); initProfile();
+  initTouchButtons(); initFromArked(); initAppsWarga(); initProfile();
   const help = () => $('#dlg-help').showModal(); $('#btn-help').addEventListener('click', help); $('#help-close').addEventListener('click', () => $('#dlg-help').close());
   // Susun Blok: hovering the board with a mouse previews the selected piece; drags follow the pointer.
   $('#game-grid').addEventListener('pointermove', event => { if (gameId === 'blok' && !drag && event.pointerType === 'mouse') showPreview(selectedPiece, cellAt(event.clientX, event.clientY)); });

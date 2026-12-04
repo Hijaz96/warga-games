@@ -2,6 +2,7 @@
 import { createGame, step, stepMs, turn, POINTS } from './snake.js';
 import { setMuted, unlockSound, play as playSound } from './sound.js';
 import { initAppsWarga, appsWargaHaptic, appsWargaShare, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
+import { initTouchButtons } from '../../shared/touch-buttons.js';
 import { initFromArked, backToArked, shareUrl } from '../../shared/arked-link.js';
 import { initProfile, loadProfile, withProfile } from '../../shared/profile.js';
 import { gameKey, readShared, writeShared } from '../../shared/shared-store.js';
@@ -85,10 +86,13 @@ function go(path, replace = false) {
 
 function route() {
   const path = location.hash.replace(/^#\/?/, '');
-  if (path !== 'main') stopGame();
+  if (path !== 'main') {
+    endOnLeave();
+    stopGame();
+  }
   switch (path) {
     case 'main':
-      return withProfile(startGame);
+      return withProfile(startGame, { onCancel: () => go('') });
     case 'tamat':
       return lastResult ? renderResult() : go('', true);
     case 'papan':
@@ -145,8 +149,14 @@ function startGame() {
   writeShared(gameKey(GAME_ID), { ...readShared(gameKey(GAME_ID)), lastPlayedAt: Date.now(), daily: null });
 }
 
+/** Mula (or the first turn) sets off at once; Sambung after Rehat counts down first. */
 function start() {
-  if (!game || game.phase === 'running' || game.phase === 'over') return;
+  if (!game || game.phase === 'running' || game.phase === 'over' || game.phase === 'resuming') return;
+  if (game.phase === 'paused') return resume();
+  run();
+}
+
+function run() {
   unlockSound();
   playSound('go');
   game.phase = 'running';
@@ -156,25 +166,74 @@ function start() {
   rafId = requestAnimationFrame(tick);
 }
 
+// Rehat hides the board, and Sambung shows it for a 3-2-1 count with the snake still, then starts
+// the next step from the beginning: pausing can't be used to study the board or to take the
+// fast late game a step at a time.
+const COUNT_MS = 500;
+
 function pause() {
-  if (game?.phase !== 'running') return;
+  if (game?.phase !== 'running' && game?.phase !== 'resuming') return;
   game.phase = 'paused';
   cancelAnimationFrame(rafId);
+  stopCount();
   playSound('rest');
-  overlay('Rehat', 'Sambung', start); // ‹ at the top leaves the game
+  overlay('Rehat', 'Sambung', start, { solid: true, hint: '‹ untuk tamat: markah disimpan' });
+}
+
+function resume() {
+  const g = game;
+  g.phase = 'resuming';
+  unlockSound();
+  overlay(null);
+  let n = 3;
+  const count = $('#countdown');
+  const showCount = () => {
+    count.textContent = String(n);
+    count.hidden = false;
+    count.style.animation = 'none'; // each number pops in afresh
+    void count.offsetWidth;
+    count.style.animation = '';
+    playSound('turn');
+  };
+  showCount();
+  g.countTimer = setInterval(() => {
+    if (game !== g || g.phase !== 'resuming') return stopCount(g);
+    n -= 1;
+    if (n > 0) return showCount();
+    stopCount(g);
+    g.acc = 0; // a whole step before the snake moves
+    run();
+  }, COUNT_MS);
+}
+
+function stopCount(g = game) {
+  if (g) clearInterval(g.countTimer);
+  $('#countdown').hidden = true;
+}
+
+/** Leaving (‹ or Back) during a game: it ends there, as a crash would, and its points count. */
+function endOnLeave() {
+  if (!game || !['running', 'paused', 'resuming'].includes(game.phase) || !game.state.score) return;
+  const points = game.state.score;
+  finish(false, { left: true });
+  toast(`Permainan tamat: ${points.toLocaleString('ms-MY')} mata disimpan`);
 }
 
 function stopGame() {
   cancelAnimationFrame(rafId);
+  stopCount();
   if (game && game.phase !== 'over') game.phase = 'over';
   game = null;
 }
 
-function overlay(text, button, onClick) {
+function overlay(text, button, onClick, { solid = false, hint = '' } = {}) {
   const box = $('#overlay');
   box.hidden = !text;
   if (!text) return;
+  box.classList.toggle('solid', solid);
   $('#overlay-text').textContent = text;
+  $('#overlay-hint').textContent = hint;
+  $('#overlay-hint').hidden = !hint;
   const btn = $('#overlay-btn');
   btn.textContent = button;
   btn.onclick = onClick;
@@ -220,13 +279,14 @@ function renderScore() {
   $('#game-score').textContent = `${game.state.score.toLocaleString('ms-MY')} mata`;
 }
 
-async function finish(won) {
+/** The end of a game: a crash, a full board, or (left) leaving it part-way. */
+async function finish(won, { left = false } = {}) {
   const g = game;
   g.phase = 'over';
   const { state } = g;
   const seconds = Math.max(1, Math.round(g.playedMs / 1000));
-  appsWargaHaptic('notification', won ? 'success' : 'error');
-  if (!won) {
+  if (!left) appsWargaHaptic('notification', won ? 'success' : 'error');
+  if (!won && !left) {
     $('#board-box').classList.remove('hit');
     void $('#board-box').offsetWidth;
     $('#board-box').classList.add('hit');
@@ -357,7 +417,7 @@ function onKey(e) {
     steer(KEYS[e.key]);
   } else if (e.key === ' ' || e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
     e.preventDefault();
-    if (game.phase === 'running') pause();
+    if (game.phase === 'running' || game.phase === 'resuming') pause();
     else if (game.phase !== 'over') start();
   }
 }
@@ -489,6 +549,7 @@ function openBoard() {
 
 function init() {
   initFromArked();
+  initTouchButtons();
   initAppsWarga();
   initProfile();
 
@@ -508,7 +569,7 @@ function init() {
   $('#btn-board').addEventListener('click', () => go('papan'));
 
   $('#btn-quit').addEventListener('click', () => go(''));
-  $('#btn-pause').addEventListener('click', () => (game?.phase === 'running' ? pause() : start()));
+  $('#btn-pause').addEventListener('click', () => (game?.phase === 'running' || game?.phase === 'resuming' ? pause() : start()));
   initDpad();
   initSwipe();
   document.addEventListener('keydown', onKey);

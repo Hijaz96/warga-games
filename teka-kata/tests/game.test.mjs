@@ -11,6 +11,8 @@ import {
   applyProgress,
   filledIndices,
   dailyIndex,
+  upcomingDailies,
+  SPOILER_DAYS,
   MAX_MISTAKES,
 } from '../js/game.js';
 import { mulberry32, hashString, todayKL } from '../../shared/rng.js';
@@ -144,6 +146,14 @@ test('daily phrase is deterministic and cycles through the list without repeats'
     seen.add(dailyIndex(new Date(start + d * 86400000).toISOString().slice(0, 10), n));
   }
   assert.equal(seen.size, n);
+});
+
+test('upcoming dailies: today and the next 30 days, all different', () => {
+  const n = PHRASES.length;
+  const up = upcomingDailies('2026-12-04', n);
+  assert.equal(up.size, SPOILER_DAYS + 1);
+  assert.ok(up.has(dailyIndex('2026-12-04', n)) && up.has(dailyIndex('2027-01-03', n)));
+  assert.ok(!up.has(dailyIndex('2027-01-04', n)));
 });
 
 test('todayKL uses Malaysia time', () => {

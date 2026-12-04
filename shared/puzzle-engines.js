@@ -86,10 +86,21 @@ export class BlockGame {
   }
 }
 
+// Memori: 4 pairs at level 1, one more a level up to 12 (24 cards) at level 9. The time for a
+// level: 8 s a pair, 2 s less every 4 levels, to 92 s at level 9; then 3 s less each level, down
+// to 20 s, so even a strong player runs out of time in the end. A pair is 100, a miss −15 (a
+// level's pairs and misses never below 0), and clearing a level +5 for each second left. The
+// game ends after MEMORY_LAST_LEVEL, which bounds a round to MEMORY_MAX_POINTS (arked.sql).
+export const MEMORY_LAST_LEVEL = 40;
+export const PAIR_POINTS = 100;
+export const MISS_POINTS = 15;
+export const SECOND_POINTS = 5;
 export const pairsForLevel = (level) => Math.min(12, level + 3);
-export const limitForLevel = (level) => Math.max(25, pairsForLevel(level) * 8 - Math.floor((level - 1) / 4) * 2) * 1000;
+export const limitForLevel = (level) => (level <= 9 ? pairsForLevel(level) * 8 - Math.floor((level - 1) / 4) * 2 : Math.max(20, 92 - (level - 9) * 3)) * 1000;
+/** Every level cleared at once, with no miss: all the pairs, and every second of every limit. */
+export const MEMORY_MAX_POINTS = Array.from({ length: MEMORY_LAST_LEVEL }, (_, i) => pairsForLevel(i + 1) * PAIR_POINTS + (limitForLevel(i + 1) / 1000) * SECOND_POINTS).reduce((a, b) => a + b, 0);
 export class MemoryGame {
-  constructor(seed) { this.seed = seed; this.level = 1; this.score = 0; this.completedScore = 0; this.highestCompleted = 0; this.totalMoves = 0; this.over = false; this.enterLevel(); }
+  constructor(seed) { this.seed = seed; this.level = 1; this.score = 0; this.completedScore = 0; this.highestCompleted = 0; this.totalMoves = 0; this.over = false; this.won = false; this.enterLevel(); }
   enterLevel() {
     const pairs = pairsForLevel(this.level), random = seededRandom((this.seed + this.level) >>> 0);
     this.deck = Array.from({ length: pairs * 2 }, (_, i) => i % pairs);
@@ -103,8 +114,13 @@ export class MemoryGame {
       this.moves++; this.totalMoves++;
       const [a, b] = this.revealed;
       if (this.deck[a] === this.deck[b]) { this.matched[a] = this.matched[b] = true; this.revealed = []; this.pairs++; }
-      this.score = this.completedScore + Math.max(0, this.pairs * 100 - Math.max(0, this.moves - this.pairs) * 10);
-      if (this.pairs === pairsForLevel(this.level)) { this.highestCompleted = this.level; this.completedScore = this.score + this.level * 50; this.score = this.completedScore; this.level++; this.enterLevel(); }
+      this.score = this.completedScore + Math.max(0, this.pairs * PAIR_POINTS - Math.max(0, this.moves - this.pairs) * MISS_POINTS);
+      if (this.pairs === pairsForLevel(this.level)) {
+        // Cleared: +5 for each second left (as the timer shows it), then the next level, or the end after the last.
+        this.highestCompleted = this.level; this.timeBonus = Math.ceil(Math.max(0, this.timeLeft) / 1000) * SECOND_POINTS;
+        this.completedScore = this.score + this.timeBonus; this.score = this.completedScore;
+        if (this.level >= MEMORY_LAST_LEVEL) { this.over = true; this.won = true; } else { this.level++; this.enterLevel(); }
+      }
     }
     return true;
   }

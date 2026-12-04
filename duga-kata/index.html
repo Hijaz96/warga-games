@@ -19,14 +19,17 @@
   <link rel="modulepreload" href="../shared/rng.js">
   <link rel="modulepreload" href="js/score.js">
   <link rel="modulepreload" href="../shared/appswarga.js">
+  <link rel="modulepreload" href="../shared/touch-buttons.js">
+  <link rel="modulepreload" href="../shared/keyboard.js">
   <link rel="modulepreload" href="../shared/arked-link.js">
   <link rel="modulepreload" href="../shared/profile.js">
   <link rel="modulepreload" href="../shared/shared-store.js">
   <link rel="modulepreload" href="../shared/profile-options.js">
   <link rel="modulepreload" href="../shared/select.js">
   <link rel="modulepreload" href="../shared/uuid.js">
-  <link rel="modulepreload" href="../shared/leaderboard.js">
+  <link rel="modulepreload" href="../shared/account.js">
   <link rel="modulepreload" href="../shared/config.js">
+  <link rel="modulepreload" href="../shared/leaderboard.js">
   <link rel="modulepreload" href="../shared/board.js">
   <link rel="modulepreload" href="../shared/reload.js">
   <!-- modulepreload:end -->
@@ -93,7 +96,7 @@
         <div><dt>Terbaik</dt><dd id="st-best">0</dd></div>
       </dl>
 
-      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.4. Ketik untuk muat semula permainan.">Versi 1.4</button>
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.7. Ketik untuk muat semula permainan.">Versi 1.7</button>
     </section>
 
     <!-- Permainan -->
@@ -192,7 +195,7 @@
 
   <!-- Cara bermain -->
   <dialog id="dlg-help" class="dialog">
-    <h2>Cara Bermain</h2>
+    <h2 tabindex="-1" autofocus>Cara Bermain</h2>
     <p class="muted">Teka kata <b>5 huruf</b> dalam <b>6 cubaan</b>. Guna perkataan Bahasa Melayu yang sah.</p>
     <div class="help-example">
       <div class="dk-row-mini" aria-hidden="true"><span class="dk-tile t-correct">B</span><span class="dk-tile">U</span><span class="dk-tile">N</span><span class="dk-tile">G</span><span class="dk-tile">A</span></div>

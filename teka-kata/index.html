@@ -19,17 +19,20 @@
   <link rel="modulepreload" href="../shared/rng.js">
   <link rel="modulepreload" href="js/score.js">
   <link rel="modulepreload" href="js/board.js">
+  <link rel="modulepreload" href="../shared/keyboard.js">
+  <link rel="modulepreload" href="../shared/appswarga.js">
   <link rel="modulepreload" href="../shared/leaderboard.js">
   <link rel="modulepreload" href="../shared/config.js">
   <link rel="modulepreload" href="../shared/profile-options.js">
+  <link rel="modulepreload" href="../shared/account.js">
+  <link rel="modulepreload" href="../shared/shared-store.js">
+  <link rel="modulepreload" href="../shared/uuid.js">
   <link rel="modulepreload" href="../shared/board.js">
   <link rel="modulepreload" href="../shared/profile.js">
-  <link rel="modulepreload" href="../shared/shared-store.js">
   <link rel="modulepreload" href="../shared/select.js">
-  <link rel="modulepreload" href="../shared/appswarga.js">
-  <link rel="modulepreload" href="../shared/uuid.js">
   <link rel="modulepreload" href="js/storage.js">
   <link rel="modulepreload" href="../shared/arked-link.js">
+  <link rel="modulepreload" href="../shared/touch-buttons.js">
   <!-- modulepreload:end -->
   <script type="module" src="js/main.js"></script>
 </head>
@@ -96,7 +99,7 @@
         <div><dt>Markah terbaik</dt><dd id="st-best">0</dd></div>
       </dl>
 
-      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.9. Ketik untuk muat semula permainan.">Versi 1.9</button>
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.11. Ketik untuk muat semula permainan.">Versi 1.11</button>
     </section>
 
     <!-- Permainan -->
@@ -198,13 +201,14 @@
 
   <!-- Cara bermain -->
   <dialog id="dlg-help" class="dialog">
-    <h2>Cara Bermain</h2>
+    <h2 tabindex="-1" autofocus>Cara Bermain</h2>
     <ol class="help-list">
       <li><b>Nombor sama = huruf sama.</b> Setiap huruf ada nombor unik.</li>
       <li>Ketik petak kosong, kemudian taip huruf.</li>
       <li><b>◀ ▶</b>: pilih petak kosong sebelum / seterusnya.</li>
       <li><b>3 kesilapan</b> = tamat.</li>
       <li><b>Pantas + kurang silap</b> = lebih markah.</li>
+      <li><b>Main Bebas</b>: frasa yang pernah anda selesaikan bernilai 10 mata sehuruf, tanpa bonus masa.</li>
       <li><b>Harian</b>: masa terus berjalan walaupun anda keluar.</li>
     </ol>
     <div class="dialog-actions">

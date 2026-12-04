@@ -37,3 +37,15 @@ test('the kit is self-contained: shared modules import only from shared/ (a game
     }
   }
 });
+
+// The files the hub and every game share must be the same in both repos (the hub sits beside
+// this repo as ../arked when both are checked out; elsewhere this is skipped).
+test('the shared files are the same as the hub\'s copies', (t) => {
+  const HUB = new URL('../../arked/js/', import.meta.url);
+  let hub;
+  try { hub = readdirSync(HUB); } catch { return t.skip('the hub repo is not checked out beside this one'); }
+  for (const file of ['account.js', 'appswarga.js', 'shared-store.js', 'uuid.js', 'config.js']) {
+    if (!hub.includes(file)) continue;
+    assert.equal(readFileSync(new URL(file, SHARED), 'utf8'), readFileSync(new URL(file, HUB), 'utf8'), `shared/${file} differs from the hub's js/${file}`);
+  }
+});

@@ -17,14 +17,16 @@
   <link rel="modulepreload" href="js/snake.js">
   <link rel="modulepreload" href="js/sound.js">
   <link rel="modulepreload" href="../shared/appswarga.js">
+  <link rel="modulepreload" href="../shared/touch-buttons.js">
   <link rel="modulepreload" href="../shared/arked-link.js">
   <link rel="modulepreload" href="../shared/profile.js">
   <link rel="modulepreload" href="../shared/shared-store.js">
   <link rel="modulepreload" href="../shared/profile-options.js">
   <link rel="modulepreload" href="../shared/select.js">
   <link rel="modulepreload" href="../shared/uuid.js">
-  <link rel="modulepreload" href="../shared/leaderboard.js">
+  <link rel="modulepreload" href="../shared/account.js">
   <link rel="modulepreload" href="../shared/config.js">
+  <link rel="modulepreload" href="../shared/leaderboard.js">
   <link rel="modulepreload" href="../shared/board.js">
   <link rel="modulepreload" href="../shared/rng.js">
   <link rel="modulepreload" href="../shared/reload.js">
@@ -97,7 +99,7 @@
         Papan Markah
       </button>
 
-      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.5. Ketik untuk muat semula permainan.">Versi 1.5</button>
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.6. Ketik untuk muat semula permainan.">Versi 1.6</button>
     </section>
 
     <!-- Permainan -->
@@ -119,14 +121,18 @@
           <canvas id="board" aria-label="Papan permainan ular"></canvas>
           <div class="ul-overlay" id="overlay" hidden>
             <p id="overlay-text"></p>
-            <button type="button" class="btn btn-gold" id="overlay-btn"></button>          </div>
+            <button type="button" class="btn btn-gold" id="overlay-btn"></button>
+            <small class="ul-overlay-hint" id="overlay-hint" hidden></small>
+          </div>
+          <!-- After Rehat: 3, 2, 1 over the board before the snake moves again. -->
+          <p class="ul-count" id="countdown" aria-live="assertive" hidden></p>
         </div>
       </div>
       <div class="dpad" id="dpad" aria-label="Arah">
-        <button type="button" class="dpad-btn up" data-dir="up" aria-label="Atas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <button type="button" class="dpad-btn left" data-dir="left" aria-label="Kiri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <button type="button" class="dpad-btn down" data-dir="down" aria-label="Bawah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <button type="button" class="dpad-btn right" data-dir="right" aria-label="Kanan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" data-own-touch class="dpad-btn up" data-dir="up" aria-label="Atas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" data-own-touch class="dpad-btn left" data-dir="left" aria-label="Kiri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" data-own-touch class="dpad-btn down" data-dir="down" aria-label="Bawah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" data-own-touch class="dpad-btn right" data-dir="right" aria-label="Kanan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
       <p class="swipe-hint" id="swipe-hint">Leret pada papan untuk menukar arah.</p>
     </section>
@@ -207,12 +213,13 @@
 
   <!-- Cara bermain -->
   <dialog id="dlg-help" class="dialog">
-    <h2>Cara Bermain</h2>
+    <h2 tabindex="-1" autofocus>Cara Bermain</h2>
     <ol class="help-list">
       <li><b>Makan</b> untuk tambah panjang, kelajuan dan mata.</li>
       <li>Arah: <b>butang arah</b>, <b>leret</b>, anak panah / WASD.</li>
       <li>Langgar badan sendiri = <b>tamat</b>.</li>
       <li><b>Dinding hidup</b>: tepi membawa maut, 15 mata/makanan. <b>Mati</b>: tembus ke sisi lain, 10 mata/makanan.</li>
+      <li><b>Rehat</b> menyembunyikan papan; <b>Sambung</b> mengira 3, 2, 1 dahulu. Keluar dengan ‹ menamatkan permainan dan markah disimpan.</li>
       <li>Markah direkod di papan markah dan Arked Warga.</li>
     </ol>
     <div class="dialog-actions">

@@ -37,6 +37,13 @@ export function paletteFor(theme) {
     '--key-off': mix(p, '#ffffff', 0.72),
     '--track': mix(p, '#ffffff', 0.8),
     '--key-off-ink': mix(p, '#ffffff', 0.42),
+    // The on-screen keyboard (keyboard.js): the phone keyboard's greys with a touch of the
+    // theme, as a phone keyboard looks in a colour theme. The keys themselves stay white.
+    '--kb-bg': mix('#e6e9ed', p, 0.12),
+    '--kb-key-ink': mix('#1f1f1f', p, 0.2),
+    '--kb-key-down': mix('#bcc3cb', p, 0.2),
+    '--kb-key-off': mix('#f1f3f5', p, 0.07),
+    '--kb-key-off-ink': mix('#a7aeb7', p, 0.22),
   };
 }
 
@@ -184,8 +191,41 @@ const ALLOWED_TYPES = {
   student: ['pelajar'],
   public: ['alumni', 'awam'],
 };
-let allowedPromise = null;
+let sessionPromise = null;
+let session = null; // the last good getUserSession data
 let lastSessionError = null;
+
+/**
+ * The signed-in AppsWarga user's session (getUserSession's data: userLogin, userType, token,
+ * tokenExpiresAt…), or null when AppsWarga can't give one (not signed in, TOKEN_UNAVAILABLE,
+ * offline). Kept and reused until the token is within a minute of expiring (it lasts 15).
+ * Outside AppsWarga the promise never settles.
+ */
+export function appsWargaSession() {
+  const fresh = session && (!session.tokenExpiresAt || session.tokenExpiresAt - Date.now() / 1000 > 60);
+  if (fresh) return Promise.resolve(session);
+  sessionPromise ??= (async () => {
+    await whenReady(); // outside AppsWarga this stays pending
+    try {
+      // The first call may wait for AppsWarga's token server to start (cold start).
+      const reply = await callBridge('getUserSession');
+      if (reply?.status !== 'success') {
+        lastSessionError = reply?.code || 'NO_REPLY';
+        return null;
+      }
+      lastSessionError = null;
+      return reply.data ?? null;
+    } catch {
+      lastSessionError = 'BRIDGE_ERROR';
+      return null;
+    }
+  })().then((data) => {
+    sessionPromise = null; // a failure is tried again next time (e.g. back online)
+    if (data) session = data;
+    return data;
+  });
+  return sessionPromise;
+}
 
 /**
  * Why the last user-type lookup failed inside AppsWarga, e.g. TOKEN_UNAVAILABLE (no token
@@ -200,28 +240,13 @@ export const appsWargaSessionError = () => lastSessionError;
  * secret yet — getUserSession then returns no user type at all). Outside AppsWarga the
  * promise never settles, so nothing is restricted.
  */
-export function appsWargaAllowedUserTypes() {
-  allowedPromise ??= (async () => {
-    await whenReady(); // outside AppsWarga this stays pending: no restriction, nothing to report
-    try {
-      // The first call may wait for AppsWarga's token server to start (cold start).
-      const reply = await callBridge('getUserSession');
-      if (reply?.status !== 'success') {
-        lastSessionError = reply?.code || 'NO_REPLY';
-        return null;
-      }
-      const allowed = ALLOWED_TYPES[reply.data?.userType] ?? null;
-      lastSessionError = allowed ? null : `UNKNOWN_USER_TYPE:${reply.data?.userType}`;
-      return allowed;
-    } catch {
-      lastSessionError = 'BRIDGE_ERROR';
-      return null;
-    }
-  })().then((allowed) => {
-    if (!allowed) allowedPromise = null; // try again next time (e.g. after coming back online)
-    return allowed;
-  });
-  return allowedPromise;
+export async function appsWargaAllowedUserTypes() {
+  // The user type doesn't expire with the token, so a kept session will do.
+  const s = session ?? (await appsWargaSession());
+  if (!s) return null;
+  const allowed = ALLOWED_TYPES[s.userType] ?? null;
+  lastSessionError = allowed ? null : `UNKNOWN_USER_TYPE:${s.userType}`;
+  return allowed;
 }
 
 export function initAppsWarga() {

@@ -9,6 +9,7 @@ import {
 import { draw, drawCue, BALL_COLORS, resetSpin, setTableImage } from './render.js';
 import { setMuted, unlockSound, play as playSound } from './sound.js';
 import { initAppsWarga, appsWargaHaptic, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
+import { initTouchButtons } from '../../shared/touch-buttons.js';
 import { initFromArked, backToArked } from '../../shared/arked-link.js';
 import { initProfile, loadProfile, withProfile } from '../../shared/profile.js';
 import { gameKey, readShared, writeShared } from '../../shared/shared-store.js';
@@ -88,7 +89,7 @@ function route() {
   const name = location.hash.replace(/^#\/?/, '');
   if (name === 'main') {
     if (g && g.state !== 'over') return show('game');
-    return withProfile(startGame);
+    return withProfile(startGame, { onCancel: () => go('') });
   }
   endRound(); // leaving a round (‹ or the phone's Back) gives it up
   if (name === 'tamat' && lastResult) return renderResult();
@@ -996,6 +997,7 @@ function openBoard() { show('board'); board.open(); } // shared/board.js: always
 
 function init() {
   initFromArked();
+  initTouchButtons();
   initAppsWarga();
   initProfile();
   // The canvas draws the table at a fixed size; CSS scales it to fit.
