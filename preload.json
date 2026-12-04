@@ -487,6 +487,35 @@
       "shared/board.js",
       "shared/reload.js",
       "shared/icons.js"
+    ],
+    "guru-vokal": [
+      "guru-vokal/",
+      "shared/base.css",
+      "shared/puzzle-page.css",
+      "guru-vokal/css/guru.css",
+      "shared/theme-boot.js",
+      "guru-vokal/js/main.js",
+      "guru-vokal/js/levels.js",
+      "shared/rng.js",
+      "guru-vokal/js/rules.js",
+      "guru-vokal/js/pitch.js",
+      "guru-vokal/js/mic.js",
+      "guru-vokal/js/render.js",
+      "guru-vokal/js/sound.js",
+      "shared/appswarga.js",
+      "shared/arked-link.js",
+      "shared/profile.js",
+      "shared/shared-store.js",
+      "shared/profile-options.js",
+      "shared/select.js",
+      "shared/uuid.js",
+      "shared/account.js",
+      "shared/config.js",
+      "shared/leaderboard.js",
+      "shared/board.js",
+      "shared/reload.js",
+      "shared/touch-buttons.js",
+      "shared/icons.js"
     ]
   }
 }

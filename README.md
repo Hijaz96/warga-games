@@ -24,6 +24,7 @@ AppsWarga app (hub repo: `nullifye/arcade`). Static site on GitHub Pages, no bui
 | Bina Kata (trace Malay words on a 4×4 board) | [`bina-kata/`](bina-kata/) | https://nullifye.github.io/warga-games/bina-kata/ |
 | Sudoku (daily and four levels, puzzles made in code) | [`sudoku/`](sudoku/) | https://nullifye.github.io/warga-games/sudoku/ |
 | Karom (carrom in 3D, against the AI or a friend) | [`karom/`](karom/) | https://nullifye.github.io/warga-games/karom/ |
+| Guru Vokal (fly a bird with your voice: 15 levels, 5 stages) | [`guru-vokal/`](guru-vokal/) | https://nullifye.github.io/warga-games/guru-vokal/ |
 
 The site root redirects to the hub. Each game shows its version at the bottom of its home
 screen (tap it for a fresh reload); bump it when the game changes.
@@ -127,6 +128,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Bina Kata | 6,000 | 150 |
 | Sudoku | 4,125 | 160 |
 | Karom | 2,000 | 200 |
+| Guru Vokal | 1,500 | 30 |
 
 ## Teka Kata
 
@@ -934,3 +936,54 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   frames a second, not 60), and not at all while the page is hidden. On a weaker phone (4 GB of
   memory or 4 cores or fewer, where the browser says) the shadow map is 1024 instead of 2048 and
   the picture at most 1.5× the screen's pixels. Synthesised sounds (`karom/js/sound.js`).
+
+## Guru Vokal
+
+- Fly a bird through gaps with your voice alone: sing or hum higher and it climbs, lower and it
+  drops, quiet and it sinks slowly. The bird is a murai (magpie-robin) in a gold bow tie; it opens its
+  beak while you sing. Three hearts a run; a gate hit costs one; reach **TAMAT** to clear.
+- **The voice** (`guru-vokal/js/pitch.js`, unit-tested on made-up voices): YIN on 2,048-sample
+  frames (halved above 30 kHz, about 1–2 ms a frame), 70 Hz–1 kHz; a tracker that gates out the
+  room (a noise floor that follows the quiet), needs a clear periodic sound, ignores a one-off
+  octave slip, takes a median of three, smooths lightly, and holds the note through a 0.14 s
+  breath. The microphone (`js/mic.js`) is asked for when a run starts, with echo cancellation,
+  noise suppression and auto gain off (they flatten a held note), and closed on pause, on the
+  result, on leaving and when the app goes to the background.
+- **Julat suara**: optional. Without it the bird follows **Suara biasa**, D3–E4 (147–330 Hz),
+  so the courses ask for E3 to D#4 (tested), comfortable for most voices. A calibration records
+  the player's lowest and highest comfortable notes (2 s each, the median of what's heard), or
+  picks a preset (Suara biasa, Suara rendah A2–B3, Suara tinggi G3–A4); at least 7 semitones.
+  **Set semula ke Suara biasa** (in the calibration, once a range is saved) forgets it again.
+  The low note flies the bird at 0.1 of the height, the high note at 0.9.
+- **Voice only.** Without a microphone the game can't be played: the home screen says so where
+  the browser offers none, and the intro card explains a refused, missing or silent microphone
+  (with the request given up after 8 s) so the player can allow it and press Mula again. A
+  microphone lost mid-run (a call, another app) pauses the run. On a keyboard, Enter starts a
+  run and P or Esc pauses it. Whether AppsWarga's web view grants the microphone needs checking
+  on a phone.
+- **Levels** (`js/levels.js`): 15, three a stage, each a fixed course (seeded by its id): the gaps
+  follow a tune on the scale's rungs (do to do', shown on the voice meter at the left): up the
+  scale, thirds, arpeggios, held corridors, waves, fifths, octaves, random, or a mix; later
+  levels have narrower gaps (0.40 → 0.27 of the height), more speed (0.24 → 0.43 heights a
+  second), bigger leaps and gates that bob. A level opens once the one before is cleared.
+- **Stages** (`js/render.js`, Canvas 2D, parallax layers painted once per size): Pintu Gerbang
+  (UiTM's main gate, Menara SAAS, an Arked Warga airship; flag poles), Perpustakaan (PTAR, an
+  Arked Warga billboard; book stacks), Dewan Agung (a dusk concert at Dewan Agung Tuanku
+  Canselor with spotlights, the crowd and an Arked Warga LED screen; speaker stacks), Arked
+  Warga (a neon night: the giant sign, arcade cabinets, a neon grid; arcade cabinets), and
+  Konvokesyen (night, fireworks, UiTM in gold, Tahniah Graduan; degree scrolls).
+- **Stars**: ★ to clear, ★★ with 70% of the notes, ★★★ with 90% and no gate hit.
+- **Cabaran Harian**: a course made from the day (a mix, about level 9's difficulty, on a stage
+  that changes daily), one try, sent with the daily mark; one cut off by closing the app counts.
+- Points: 5 a gate, 10 a note, and at the finish 100 + 20 × the level (Cabaran Harian 300) and
+  50 a heart kept; at most 1,240 (level 15), so 1,500 is the cap. A run's points can't come
+  faster than its course's length allows: at most about 24 a second (level 11), so the board
+  allows 30. Leaving a run with points (or the daily try) asks first and records it.
+- Tests (`guru-vokal/tests/`): every level and three days' daily courses are cleared by a
+  made-up singer who is 0.2 s late and a little off key, mostly without a hit; a sloppier singer
+  clears the first stage but rarely three-stars the last; silence or one held note fails every
+  course; nothing but a voice moves the bird; and the point limits hold, at every moment of a run.
+- Sounds are synthesised (`js/sound.js`) and mostly unpitched (a whoosh, a thud, clicks), so the
+  microphone doesn't mistake them for the player; the short sparkle for a note pauses listening
+  for 0.18 s. Earphones help. `?debug` exposes `window.__gv` and never records a round;
+  `?debug=auto` lets a made-up singer play.

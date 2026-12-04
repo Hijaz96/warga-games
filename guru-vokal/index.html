@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Guru Vokal</title>
+  <meta name="description" content="Guru Vokal: terbangkan burung murai dengan suara anda. Nada tinggi naik, nada rendah turun. 15 level di UiTM dan Arked Warga.">
+  <meta name="theme-color" content="#7b1fa2">
+  <script src="../shared/theme-boot.js"></script>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="../shared/puzzle-page.css">
+  <link rel="stylesheet" href="css/guru.css">
+  <!-- modulepreload:start (tools/preload.mjs) -->
+  <link rel="modulepreload" href="js/levels.js">
+  <link rel="modulepreload" href="../shared/rng.js">
+  <link rel="modulepreload" href="js/rules.js">
+  <link rel="modulepreload" href="js/pitch.js">
+  <link rel="modulepreload" href="js/mic.js">
+  <link rel="modulepreload" href="js/render.js">
+  <link rel="modulepreload" href="js/sound.js">
+  <link rel="modulepreload" href="../shared/appswarga.js">
+  <link rel="modulepreload" href="../shared/arked-link.js">
+  <link rel="modulepreload" href="../shared/profile.js">
+  <link rel="modulepreload" href="../shared/shared-store.js">
+  <link rel="modulepreload" href="../shared/profile-options.js">
+  <link rel="modulepreload" href="../shared/select.js">
+  <link rel="modulepreload" href="../shared/uuid.js">
+  <link rel="modulepreload" href="../shared/account.js">
+  <link rel="modulepreload" href="../shared/config.js">
+  <link rel="modulepreload" href="../shared/leaderboard.js">
+  <link rel="modulepreload" href="../shared/board.js">
+  <link rel="modulepreload" href="../shared/reload.js">
+  <link rel="modulepreload" href="../shared/touch-buttons.js">
+  <link rel="modulepreload" href="../shared/icons.js">
+  <!-- modulepreload:end -->
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-screen="home">
+  <div id="app">
+    <!-- Laman utama -->
+    <section id="screen-home" class="screen screen-home">
+      <header class="home-head">
+        <!-- Only when opened from Arked Warga (html.from-arked): back to the game hub. -->
+        <button type="button" class="icon-btn" id="btn-hub" aria-label="Kembali ke Arked Warga">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="profile-chip" id="profile-chip">
+          <span class="avatar" id="chip-avatar" aria-hidden="true">?</span>
+          <span class="chip-text">
+            <strong id="chip-name">Tetapkan profil</strong>
+            <small id="chip-meta">Nama, kategori &amp; kampus</small>
+          </span>
+        </button>
+        <div class="head-actions">
+          <button type="button" class="icon-btn" id="btn-help" aria-label="Cara bermain">?</button>
+          <!-- Only inside AppsWarga, unless opened from Arked Warga: leaves the webapp. -->
+          <button type="button" class="icon-btn" id="btn-close-app" aria-label="Tutup permainan">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="puzzle-brand">
+        <img src="icon.svg" alt="" width="84" height="84">
+        <h1>Guru Vokal</h1>
+        <p>Terbangkan burung murai dengan suara anda. Nada tinggi naik, nada rendah turun.</p>
+      </div>
+
+      <dl class="puzzle-home-stats gv-stats">
+        <div><dt>Bintang</dt><dd id="st-stars">0</dd></div>
+        <div><dt>Markah terbaik</dt><dd id="st-best">0</dd></div>
+        <div><dt>Level lulus</dt><dd id="st-cleared">0</dd></div>
+      </dl>
+
+      <!-- Cabaran Harian: the same course for everyone today, one try. -->
+      <article class="gv-daily">
+        <div class="gv-daily-top">
+          <span class="tag tag-gold">Cabaran Harian</span>
+          <span class="gv-daily-date" id="daily-date"></span>
+        </div>
+        <p class="gv-daily-text" id="daily-status">Laluan yang sama untuk semua pemain. Satu cubaan sehari.</p>
+        <button type="button" class="btn btn-gold" id="btn-daily">Main</button>
+      </article>
+
+      <!-- The map: five stages, three levels each; a level opens once the one before is cleared. -->
+      <section class="gv-map" aria-labelledby="map-title">
+        <div class="gv-map-head">
+          <h2 id="map-title">Peta Pentas</h2>
+          <small id="map-progress">0 / 15 lulus</small>
+        </div>
+        <ol class="gv-stages" id="gv-stages"></ol>
+      </section>
+
+      <div class="puzzle-settings" role="group" aria-label="Tetapan">
+        <button type="button" class="switch-row gv-range-row" id="set-range">
+          <span class="switch-text"><strong>Julat suara</strong><small id="set-range-hint">Suara biasa (D3 – E4) · kalibrasi untuk lebih tepat</small></span>
+          <span class="gv-range-go">Kalibrasi</span>
+        </button>
+        <button type="button" class="switch-row" id="set-sound" role="switch" aria-checked="true">
+          <span class="switch-text"><strong>Bunyi</strong><small id="set-sound-hint">Kesan bunyi</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <p class="gv-mic-note" id="mic-note" role="note" hidden>Guru Vokal dimainkan dengan suara sahaja, dan pelayar ini tidak membenarkan mikrofon. Cuba buka dalam Chrome atau Safari.</p>
+
+      <button type="button" class="btn btn-primary btn-wide" id="btn-play">Main</button>
+      <button type="button" class="btn btn-ghost btn-wide" id="btn-board">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Papan Markah
+      </button>
+
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.0. Ketik untuk muat semula permainan.">Versi 1.0</button>
+    </section>
+
+    <!-- Permainan -->
+    <section id="screen-game" class="screen screen-game" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="btn-quit" aria-label="Kembali ke laman utama">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid gv-bar-mid">
+          <span class="bar-title" id="game-title">Level 1</span>
+          <span class="gv-progress" aria-hidden="true"><i id="gv-progress"></i></span>
+        </div>
+        <button type="button" class="icon-btn" id="btn-pause" aria-label="Jeda">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="gv-hud" id="gv-hud">
+        <span class="gv-hearts" id="gv-hearts" aria-label="Nyawa"></span>
+        <span class="gv-notes" id="gv-notes" aria-label="Not dikutip"><b id="gv-notes-n">0</b>/<span id="gv-notes-t">0</span></span>
+        <span class="gv-points" id="gv-points" aria-live="polite">0</span>
+      </div>
+      <!-- The stage (js/render.js) under everything. -->
+      <div class="gv-stage" id="gv-stage">
+        <canvas class="gv-canvas" id="gv-canvas"></canvas>
+        <p class="gv-hint" id="gv-hint" hidden></p>
+        <div class="gv-count" id="gv-count" aria-live="assertive" hidden></div>
+
+        <!-- Before the run: where, what, and the microphone. -->
+        <div class="gv-intro" id="gv-intro" hidden>
+          <div class="gv-intro-card">
+            <p class="gv-intro-stage" id="intro-stage">Pentas 1 · Pintu Gerbang</p>
+            <h2 id="intro-name">Do Re Mi</h2>
+            <p id="intro-tip"></p>
+            <p class="gv-intro-mode" id="intro-mode"></p>
+            <p class="gv-intro-err" id="intro-err" role="alert" hidden></p>
+            <button type="button" class="btn btn-primary btn-wide" id="btn-start">Mula</button>
+            <div class="gv-intro-alt">
+              <button type="button" class="btn btn-ghost" id="btn-cal-intro">Kalibrasi suara</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="gv-pause" id="gv-pause" hidden>
+          <p class="gv-pause-title">Dijeda</p>
+          <p class="gv-pause-note">Mikrofon ditutup semasa jeda.</p>
+          <button type="button" class="btn btn-primary" id="btn-resume">Sambung</button>
+          <button type="button" class="btn btn-ghost" id="btn-pause-help">Cara Bermain</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Keputusan -->
+    <section id="screen-result" class="screen screen-result" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="res-home" aria-label="Kembali ke laman utama">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+      <div class="puzzle-result">
+        <img class="res-icon" src="icon.svg" alt="" width="72" height="72">
+        <h2 id="res-title"></h2>
+        <p class="gv-res-level" id="res-level"></p>
+        <div class="gv-res-stars" id="res-stars" role="img"></div>
+        <div class="score" id="res-score"></div>
+        <dl class="gv-res-stats" id="res-stats"></dl>
+        <p class="gv-res-new" id="res-new" hidden></p>
+        <div class="res-submit" id="res-submit" role="status"></div>
+        <div class="puzzle-actions">
+          <button type="button" class="btn btn-primary" id="res-next" hidden>Level Seterusnya</button>
+          <button type="button" class="btn btn-primary" id="res-again">Cuba Lagi</button>
+          <button type="button" class="btn btn-ghost" id="res-board">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Papan Markah
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Papan markah -->
+    <section id="screen-board" class="screen screen-board" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="btn-board-back" aria-label="Kembali">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid"><span class="bar-title">Papan Markah</span><span class="bar-sub" id="board-sub"></span></div>
+        <button type="button" class="icon-btn" id="btn-board-refresh" aria-label="Muat semula">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="daily" aria-selected="true">Hari Ini</button>
+        <button type="button" role="tab" data-tab="alltime" aria-selected="false">Keseluruhan</button>
+        <button type="button" role="tab" data-tab="campus" aria-selected="false">Kampus</button>
+      </div>
+      <div class="lb-body" id="lb-body" role="tabpanel"></div>
+    </section>
+  </div>
+
+  <!-- Profil -->
+  <dialog id="dlg-profile" class="dialog">
+    <form id="profile-form" method="dialog" novalidate>
+      <h2>Profil Pemain</h2>
+      <p class="muted">Digunakan dalam semua permainan dan papan markah.</p>
+      <label class="field">
+        <span>Nama panggilan</span>
+        <input id="pf-name" name="nickname" maxlength="20" required autocomplete="nickname" placeholder="cth. Siti_FSKM">
+      </label>
+      <label class="field">
+        <span>Kategori</span>
+        <span class="select-wrap"><select id="pf-type" name="user_type" required aria-describedby="pf-type-hint"></select></span>
+        <small class="field-hint" id="pf-type-hint" hidden></small>
+      </label>
+      <label class="field">
+        <span>Kampus</span>
+        <span class="select-wrap"><select id="pf-campus" name="campus" required></select></span>
+      </label>
+      <p class="form-error" id="pf-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="pf-cancel">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Kalibrasi: the player's lowest and highest comfortable notes -->
+  <dialog id="dlg-cal" class="dialog gv-cal" aria-labelledby="cal-title">
+    <h2 id="cal-title" tabindex="-1" autofocus>Julat Suara Anda</h2>
+    <p class="muted">Pilihan sahaja: tanpa kalibrasi, permainan guna Suara biasa. Burung terbang dari nada paling rendah anda (bawah) ke nada paling tinggi (atas). Dengung atau nyanyi "ooo" dengan selesa, jangan menjerit.</p>
+    <div class="gv-cal-live" aria-hidden="true">
+      <span class="gv-cal-note" id="cal-note">–</span>
+      <span class="gv-cal-level"><i id="cal-level"></i></span>
+    </div>
+    <div class="gv-cal-steps">
+      <div class="gv-cal-step">
+        <span class="gv-cal-label">Nada rendah</span>
+        <strong id="cal-lo">–</strong>
+        <button type="button" class="btn btn-ghost" id="cal-rec-lo">Rakam</button>
+      </div>
+      <div class="gv-cal-step">
+        <span class="gv-cal-label">Nada tinggi</span>
+        <strong id="cal-hi">–</strong>
+        <button type="button" class="btn btn-ghost" id="cal-rec-hi">Rakam</button>
+      </div>
+    </div>
+    <p class="gv-cal-msg" id="cal-msg" role="status"></p>
+    <div class="gv-cal-presets">
+      <span>Atau pilih julat sedia ada:</span>
+      <button type="button" class="btn btn-link" data-preset="biasa">Suara biasa</button>
+      <button type="button" class="btn btn-link" data-preset="rendah">Suara rendah</button>
+      <button type="button" class="btn btn-link" data-preset="tinggi">Suara tinggi</button>
+    </div>
+    <button type="button" class="btn btn-link gv-cal-reset" id="cal-reset" hidden>Set semula ke Suara biasa (D3 – E4)</button>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" id="cal-cancel">Batal</button>
+      <button type="button" class="btn btn-primary" id="cal-save" disabled>Simpan</button>
+    </div>
+  </dialog>
+
+  <!-- Leaving a run under way -->
+  <dialog id="dlg-leave" class="dialog" aria-labelledby="leave-title">
+    <h2 id="leave-title">Tamatkan larian?</h2>
+    <p class="muted" id="leave-text">Larian ini tamat dan markah setakat ini direkodkan.</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" id="leave-go">Keluar</button>
+      <button type="button" class="btn btn-primary" id="leave-stay">Teruskan</button>
+    </div>
+  </dialog>
+
+  <!-- Cara bermain -->
+  <dialog id="dlg-help" class="dialog">
+    <h2 tabindex="-1" autofocus>Cara Bermain</h2>
+    <ol class="help-list">
+      <li>Permainan bermula dengan julat <b>Suara biasa</b>. Jika terlalu tinggi atau rendah untuk anda, <b>kalibrasi</b>: rakam nada paling rendah dan paling tinggi yang selesa.</li>
+      <li>Nyanyi atau dengung "ooo". <b>Nada tinggi</b>, burung naik; <b>nada rendah</b>, burung turun. Diam, burung turun perlahan.</li>
+      <li>Terbang melalui celah setiap halangan. Kutip <b>not muzik</b> untuk markah dan bintang.</li>
+      <li>Langgar halangan: hilang satu nyawa (ada 3). Sampai garisan <b>TAMAT</b> untuk lulus.</li>
+      <li>Bintang: lulus ★, 70% not ★★, 90% not tanpa langgar ★★★. Lulus membuka level seterusnya.</li>
+      <li>Permainan ini <b>suara sahaja</b>: benarkan mikrofon apabila diminta.</li>
+      <li>Guna fon telinga atau tempat yang senyap untuk pengesanan nada yang terbaik.</li>
+    </ol>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-primary" id="help-close">Faham!</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
