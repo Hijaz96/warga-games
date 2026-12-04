@@ -350,6 +350,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   the break may be a **push-out** (Tolak keluar): the cue ball may go anywhere, only a scratch is
   a foul, nothing potted counts (a 9 is re-spotted), and the opponent then plays from there or
   hands it back. **Three fouls in a row** by one player lose the rack (with a warning after two).
+  Each rack nudges every object ball by up to 0.3 px in a random direction (`RACK_NUDGE`): on a
+  perfect rack the same break (aim, power and spin set by key presses) replayed exactly, and one
+  sank the 9 every time; nudged, the best fixed break does it on about 4% of racks.
 - Against the AI (Mudah, Sederhana, Susah: more accurate aim, and Susah plays its best few shots
   out in the physics first, with a centre, follow or draw strike, keeping the one that leaves the
   cue ball best placed for the next ball; Sederhana sometimes adds a little follow or draw; the
