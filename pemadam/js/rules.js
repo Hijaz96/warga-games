@@ -61,7 +61,9 @@ export const LEVELS = {
   mudah: { name: 'Mudah', tries: 0, aim: 0.3, power: 0.22, max: 100 },
   sederhana: { name: 'Sederhana', tries: 10, aim: 0.12, power: 0.1, max: 400 },
   susah: { name: 'Susah', tries: 24, aim: 0.05, power: 0.05, max: 700 },
-  pakar: { name: 'Pakar', tries: 80, aim: 0.015, power: 0.02, max: 1000 },
+  // Pakar is won about half as often as Susah by a strong player, so it pays more a win to
+  // still earn the most a minute (about 527 against Susah's 482, in simulation).
+  pakar: { name: 'Pakar', tries: 80, aim: 0.015, power: 0.02, max: 1500 },
 };
 
 // ---------- geometry ----------

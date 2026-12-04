@@ -117,7 +117,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Memori | 55,000 | 600 |
 | Congkak | 1,500 | 60 |
 | 9-Ball | 2,000 | 400 |
-| Pemadam | 1,000 | 100 |
+| Pemadam | 1,500 | 150 |
 | Congak Matematik | 12,000 | 220 |
 | Letup-Letup | 50,000 | 300 |
 | Jalan Pulang | 60,000 | 200 |
@@ -418,8 +418,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   power; the others try 10, 24 or 80 flicks out in a copy of the physics, judged by the same
   rules, and keep the best (a point, or failing that a good spot away from the edges), then
   miss by a little less at each level (`planFlick` in `pemadam/js/physics.js`). The AI shows its
-  arrow and gauge as it aims. Only a win scores: the level's maximum (100, 400, 700, 1,000) less
-  a tenth for each point the AI got.
+  arrow and gauge as it aims. Only a win scores: the level's maximum (100, 400, 700, 1,500) less
+  a tenth for each point the AI got. A strong simulated player wins Susah 95% of the time and
+  Pakar 50%, so Pakar's maximum is set for it to still pay the most a minute.
 - 3D with Three.js (`shared/vendor/`): a light wooden school desk with grain, knots
   and old scratches on a steel frame, soft shadows, and flag erasers: yours the Jalur Gemilang,
   the AI's one of 11 others, a different one each match (Japan, Indonesia, Thailand, Singapore,
