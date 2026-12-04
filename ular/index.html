@@ -121,7 +121,11 @@
           <canvas id="board" aria-label="Papan permainan ular"></canvas>
           <div class="ul-overlay" id="overlay" hidden>
             <p id="overlay-text"></p>
-            <button type="button" class="btn btn-gold" id="overlay-btn"></button>          </div>
+            <button type="button" class="btn btn-gold" id="overlay-btn"></button>
+            <small class="ul-overlay-hint" id="overlay-hint" hidden></small>
+          </div>
+          <!-- After Rehat: 3, 2, 1 over the board before the snake moves again. -->
+          <p class="ul-count" id="countdown" aria-live="assertive" hidden></p>
         </div>
       </div>
       <div class="dpad" id="dpad" aria-label="Arah">
@@ -215,6 +219,7 @@
       <li>Arah: <b>butang arah</b>, <b>leret</b>, anak panah / WASD.</li>
       <li>Langgar badan sendiri = <b>tamat</b>.</li>
       <li><b>Dinding hidup</b>: tepi membawa maut, 15 mata/makanan. <b>Mati</b>: tembus ke sisi lain, 10 mata/makanan.</li>
+      <li><b>Rehat</b> menyembunyikan papan; <b>Sambung</b> mengira 3, 2, 1 dahulu. Keluar dengan ‹ menamatkan permainan dan markah disimpan.</li>
       <li>Markah direkod di papan markah dan Arked Warga.</li>
     </ol>
     <div class="dialog-actions">

@@ -149,7 +149,12 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 - **Bunyi** (on by default): synthesised effects (`ular/js/sound.js`, no files): a chirp to
   go, a soft tick on each turn, a chomp that climbs about an octave over the first 40 foods, a
   crash, a fanfare for a full board, two soft notes for Rehat, and a sparkle for a new best.
-- Pauses when the page is hidden or AppsWarga goes to the background.
+- Pauses when the page is hidden or AppsWarga goes to the background. **Rehat** hides the board
+  altogether, and **Sambung** shows it for a 3-2-1 count (half a second each, the snake still)
+  before a fresh step: a pause can't be used to study the board or to take the fast late game a
+  step at a time.
+- Leaving a game part-way (‹ or Back) ends it as a crash would: its points are recorded (a
+  toast says so). Before, they were thrown away, though crashing on purpose kept them.
 - Rules in `ular/js/snake.js` (unit-tested); every round with points goes to `arked_record`.
 
 ## Duga Kata

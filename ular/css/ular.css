@@ -209,6 +209,36 @@ html.from-arked .profile-chip {
   text-align: center;
 }
 
+/* Rehat: the board hidden altogether, so a pause can't be used to plan the next moves. */
+.ul-overlay.solid {
+  background: #0b0b10;
+  backdrop-filter: none;
+}
+
+.ul-overlay-hint {
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+.ul-overlay-hint[hidden] { display: none; }
+
+/* Sambung's 3, 2, 1 over the board (which shows, the snake still). */
+.ul-count {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  font-size: 4.5rem;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+  animation: ul-count 0.5s ease-out;
+}
+.ul-count[hidden] { display: none; }
+@keyframes ul-count { from { transform: scale(1.4); opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .ul-count { animation: none; } }
+
 .ul-overlay p {
   margin: 0;
   font-weight: 700;
