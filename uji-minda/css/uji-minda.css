@@ -3,10 +3,11 @@
    reference test (white cards, soft option buttons, a thin progress bar, a timer pill, the IQ
    circle), drawn in the theme's colours so AppsWarga's theme and dark mode apply. */
 
-/* The home screen has the theme's tinted background, like every other game. The test, the
-   result and the board are a clean white page, as in the reference (the theme's surface: dark
-   in dark mode); cards on it get a hairline border to stand apart. */
-body:not([data-screen='home']) {
+/* The home screen and the board (Papan Markah) have the theme's tinted background, like every
+   other game: the board's rows are white cards (shared/base.css) made to sit on it. The test and
+   the result are a clean white page, as in the reference (the theme's surface: dark in dark
+   mode); cards on it get a hairline border to stand apart. */
+body:not([data-screen='home']):not([data-screen='board']) {
   background: var(--surface);
 }
 
