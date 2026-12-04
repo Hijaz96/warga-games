@@ -110,7 +110,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 |---|---|---|
 | Teka Kata | 6,000 | 6,000 |
 | Ular | 6,000 | 75 |
-| Duga Kata | 2,000 | 1,400 |
+| Duga Kata | 1,400 | 1,400 |
 | Kejar Lapan | 100,000 | 300 |
 | 2048 | 100,000 | 500 |
 | Susun Blok | 100,000 | 200 |
@@ -174,7 +174,8 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
   letter, right place), **kuning** (in the word, elsewhere), **kelabu** (not in the word).
   Repeated letters are marked only as often as the answer has them.
 - **Cabaran Harian**: the same word for everyone, new at midnight Malaysia time (`dk.daily`
-  resumes it after a reload; the clock keeps running). **Main Bebas**: random words, no limit.
+  resumes it after a reload; the clock keeps running). **Main Bebas**: random words, no limit,
+  never today's daily word or the next 30 days' (`SPOILER_DAYS`), so it can't give one away.
 - A guess must be in `duga-kata/js/words.js` (`ANSWERS` + `GUESSES`); a word not in the lists
   shakes the row and doesn't use a try. **The lists are a hand-written draft: have them reviewed
   before launch.** Changing `ANSWERS` reshuffles which word falls on which day.
