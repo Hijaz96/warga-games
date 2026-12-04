@@ -1,7 +1,10 @@
 // Rules adapted from UiTM PlayZone's 2048, Block and progressive Memory engines.
 export function seededRandom(seed) {
   let state = (seed >>> 0) || 0x6d2b79f5;
-  return () => { state ^= state << 13; state ^= state >>> 17; state ^= state << 5; return (state >>> 0) / 4294967296; };
+  const next = () => { state ^= state << 13; state ^= state >>> 17; state ^= state << 5; return (state >>> 0) / 4294967296; };
+  // Where it has got to: seededRandom(next.state()) carries on with the same numbers.
+  next.state = () => state >>> 0;
+  return next;
 }
 
 // Also reports where each tile went (`moves`: from → to) and which cells hold a merge (`merged`),
@@ -48,6 +51,16 @@ export class Game2048 {
     if (this.board.some(value => value >= 2048)) this.won = true;
     if (!canMove(this.board) || this.moves >= 10000) this.over = true;
     return true;
+  }
+  /** The game as plain data, to keep between visits (the page saves it after every move). */
+  save() { return { board: [...this.board], score: this.score, moves: this.moves, won: this.won, continued: this.continued, over: this.over, rng: this.random.state() }; }
+  /** A game from save(): it carries on exactly, the same tiles coming next. Null if the data won't do. */
+  static restore(data) {
+    if (!data || !Array.isArray(data.board) || data.board.length !== 16 || !data.board.every((v) => Number.isInteger(v) && v >= 0)) return null;
+    if (!Number.isInteger(data.score) || data.score < 0 || !Number.isInteger(data.moves) || data.moves < 0 || !Number.isInteger(data.rng)) return null;
+    const game = new Game2048(1);
+    Object.assign(game, { board: [...data.board], score: data.score, moves: data.moves, won: !!data.won, continued: !!data.continued, over: !!data.over, random: seededRandom(data.rng) });
+    return game;
   }
 }
 

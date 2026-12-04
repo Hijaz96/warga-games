@@ -10,6 +10,19 @@ test('2048 merges equal tiles once and accumulates points', () => {
   assert.equal(game.board.filter(Boolean).length, 2);
 });
 
+test('2048 saved and restored carries on exactly, the same tiles coming next', () => {
+  const play = (game, n) => { const dirs = ['left', 'down', 'right', 'up']; for (let k = 0; k < n && !game.over; k++) dirs.some((d) => game.move(d)); };
+  const a = new Game2048(7);
+  play(a, 40);
+  const saved = JSON.parse(JSON.stringify(a.save()));
+  const b = Game2048.restore(saved);
+  assert.deepEqual(b.save(), a.save());
+  play(a, 60);
+  play(b, 60);
+  assert.deepEqual(b.save(), a.save());
+  for (const bad of [null, {}, { ...saved, board: [1, 2] }, { ...saved, score: -1 }, { ...saved, rng: 'x' }]) assert.equal(Game2048.restore(bad), null);
+});
+
 test('block game places a piece, clears a line and rejects overlap', () => {
   const game = new BlockGame(1);
   game.board.fill(0);

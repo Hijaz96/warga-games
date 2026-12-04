@@ -54,6 +54,10 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 const statsKey = `${gameId}.stats`;
 const settingsKey = `${gameId}.settings`;
 const progressKey = gameKey(gameId);
+// 2048 keeps the game in play after every move, so a reload or the phone closing the page loses
+// nothing: Sambung carries on where it was (the same tiles coming next). Leaving with ‹ still ends
+// it and records the points.
+const savedKey = `${gameId}.saved`;
 const screens = ['home', 'game', 'result', 'board'];
 let memoryDeck = null, memoryCards = [], holdUntil = 0;
 const number = value => Number(value).toLocaleString('ms-MY');
@@ -78,7 +82,22 @@ function go(name, { replace = false } = {}) {
   route();
 }
 function stats() { return storeGet(statsKey, { played: 0, best: 0 }); }
-function renderHome() { show('home'); renderSettings(); const s = stats(); $('#st-best').textContent = number(s.best); $('#st-played').textContent = s.played; }
+function savedRound() {
+  if (gameId !== '2048') return null;
+  const data = storeGet(savedKey, null);
+  const saved = data?.v === 1 ? Game2048.restore(data.game) : null;
+  return saved && !saved.over ? { game: saved, playedMs: Math.max(0, Number(data.playedMs) || 0) } : null;
+}
+function saveRound() {
+  if (gameId !== '2048' || !game || game.over) return;
+  const running = lastTick ? Math.max(0, performance.now() - lastTick) : 0;
+  storeSet(savedKey, { v: 1, game: game.save(), playedMs: playedMs + running });
+}
+function clearSavedRound() { try { localStorage.removeItem(savedKey); } catch { /* unavailable */ } }
+function renderHome() {
+  show('home'); renderSettings(); const s = stats(); $('#st-best').textContent = number(s.best); $('#st-played').textContent = s.played;
+  if (gameId === '2048') $('#btn-play').textContent = savedRound() ? 'Sambung' : 'Main';
+}
 function route() {
   const name = location.hash.replace(/^#\/?/, '');
   if (name === 'main') {
@@ -92,6 +111,7 @@ function route() {
     stopClock();
     // Leaving a live round (quit button or browser Back) ends it, so earned points are recorded.
     if (game.score > 0) return finish('manual');
+    clearSavedRound(); // nothing earned yet: nothing to carry on
   }
   if (name === 'tamat' && lastResult) return renderResult();
   if (name === 'papan') return openBoard();
@@ -132,8 +152,10 @@ function startGame() {
   slide && (clearTimeout(slide.timer), slide = null);
   clearing && (clearTimeout(clearing.timer), clearing = null);
   clearTimeout(settleTimer); stopClock();
-  const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-  game = config.create(seed); playedMs = 0; lastTick = performance.now(); selectedPiece = 0;
+  const saved = savedRound();
+  if (saved) { game = saved.game; playedMs = saved.playedMs; } else { game = config.create(crypto.getRandomValues(new Uint32Array(1))[0]); playedMs = 0; }
+  lastTick = performance.now(); selectedPiece = 0;
+  saveRound();
   const previous = readShared(progressKey);
   writeShared(progressKey, { ...previous, lastPlayedAt: Date.now() });
   show('game'); renderGame();
@@ -183,7 +205,7 @@ function render2048(grid, controls, fx = {}) {
     controls.append(pad);
   }
   $('#game-status').textContent = game.won && !game.continued ? '2048! Terus bermain, atau tekan ‹ untuk simpan markah.' : `Gerakan: ${number(game.moves)}`;
-  if (game.won && !game.continued) { const keep = h('button', 'btn btn-gold', 'Terus bermain'); keep.addEventListener('click', () => { game.continued = true; lastTick = performance.now(); renderGame(); }); controls.append(keep); stopClock(); }
+  if (game.won && !game.continued) { const keep = h('button', 'btn btn-gold', 'Terus bermain'); keep.addEventListener('click', () => { game.continued = true; lastTick = performance.now(); saveRound(); renderGame(); }); controls.append(keep); stopClock(); }
 }
 function placeTile(tile, index) { tile.style.setProperty('--r', Math.floor(index / 4)); tile.style.setProperty('--c', index % 4); }
 function endSlide() { if (!slide) return; const done = slide; slide = null; clearTimeout(done.timer); done.finish(); }
@@ -193,6 +215,7 @@ function move2048(direction) {
   unlockPuzzleSound();
   const plan = moveBoard(game.board, direction), wasWon = game.won;
   if (!game.move(direction)) return;
+  if (game.over) clearSavedRound(); else saveRound(); // an ending move can't be taken back by a reload
   appsWargaHaptic('selection');
   if (game.over) playPuzzle('over');
   else if (game.won && !wasWon) playPuzzle('win');
@@ -405,6 +428,7 @@ function finish(reason = 'manual') {
   clearing && (clearTimeout(clearing.timer), clearing = null);
   clearTimeout(overTimer); overTimer = 0;
   game.over = true;
+  clearSavedRound();
   const seconds = Math.min(86400, Math.max(1, Math.round(playedMs / 1000)));
   const result = { game, score: game.score, seconds, reason, detail: gameId === 'memori' ? `Tahap ${game.highestCompleted} selesai` : gameId === 'blok' ? `${game.lines} garisan` : gameId === '2048' ? `${game.moves} gerakan` : 'Pusingan ditamatkan', submit: { status: 'pending' } };
   lastResult = result;
@@ -455,7 +479,7 @@ function init() {
   $('#res-home').addEventListener('click', () => go('')); $('#res-again').addEventListener('click', () => { game = null; go('main', { replace: true }); }); $('#res-board').addEventListener('click', () => go('papan'));
   $('#btn-board-back').addEventListener('click', () => go(''));  document.addEventListener('keydown', event => { if (gameId !== '2048' || document.body.dataset.screen !== 'game' || document.querySelector('dialog[open]')) return; const dir = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[event.key]; if (dir) { event.preventDefault(); move2048(dir); } });
   let touch = null; $('#game-grid').addEventListener('pointerdown', event => { if (gameId !== '2048') return; touch = { x: event.clientX, y: event.clientY }; try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* pointer already gone */ } }); $('#game-grid').addEventListener('pointercancel', () => { touch = null; }); $('#game-grid').addEventListener('pointerup', event => { if (!touch || gameId !== '2048') return; const dx = event.clientX - touch.x, dy = event.clientY - touch.y; touch = null; if (Math.max(Math.abs(dx), Math.abs(dy)) >= 24) move2048(Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up'); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stopClock(); else if (activeClock()) lastTick = performance.now(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { stopClock(); saveRound(); } else if (activeClock()) lastTick = performance.now(); });
   window.addEventListener('hashchange', route); timer = setInterval(updateClock, 100); route(); requestAnimationFrame(notifyAppReady);
 }
 init();

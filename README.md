@@ -112,7 +112,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Ular | 6,000 | 75 |
 | Duga Kata | 1,400 | 1,400 |
 | Kejar Lapan | 100,000 | 300 |
-| 2048 | 100,000 | 500 |
+| 2048 | 300,000 | 500 |
 | Susun Blok | 100,000 | 200 |
 | Memori | 55,000 | 600 |
 | Congkak | 1,500 | 60 |
@@ -273,7 +273,11 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - Slide all tiles with a swipe, the arrow keys or the on-screen D-pad (**Butang arah**, placed
   like Ular's). Equal tiles merge, adding the new tile's value to the score; each move adds a 2
   (90 %) or a 4. Reach 2048, then keep going or press ‹ to save. The round ends when no move is
-  left.
+  left (or at 10,000 moves). The game in play is saved after every move (`2048.saved`, with where
+  its random tiles have got to), so a reload or the phone closing the page loses nothing: the home
+  screen's **Sambung** carries on, the same tiles coming next. A simulated strong player reaches
+  2048 at about 20,000 points and 4096 at about 44,000 (8192 about 97,000), so the board's limit
+  is 300,000.
 - The header shows the score and the time played; the move count sits above the board.
 - Tiles slide, merges pop, and new tiles zoom in from their own cell. Sounds: a swoosh on slides,
   merge blips that rise in pitch with the tile, a fanfare at 2048, a game-over tune.
