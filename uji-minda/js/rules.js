@@ -20,6 +20,12 @@ export const POINTS_EACH = 10;
 export const BONUS_FROM = 14;
 export const MAX_BONUS = 20;
 export const MAX_POINTS = TOTAL * POINTS_EACH + MAX_BONUS;
+/**
+ * A test scores only from this many net marks (right answers less wrong ones' penalties), about
+ * five answers better than chance: a test can't score below 0, so without it a run of quick
+ * guesses would keep its lucky tests and lose nothing on the rest.
+ */
+export const MIN_NET = 50;
 
 export const dailySeed = (date) => hashString(`uji-minda:${date}`);
 
@@ -89,32 +95,52 @@ export function answerOf(q, given) {
 
 export const isRight = (q, answer) => answer != null && answer === (q.kind === 'input' ? normalise(q.answer) : q.answer);
 
-/** Points: 10 a correct answer, plus up to 20 for time left once 14 or more are correct. */
-export function pointsFor(correct, secondsLeft) {
-  const bonus = correct >= BONUS_FROM ? Math.min(MAX_BONUS, Math.floor(Math.max(0, secondsLeft) / 30)) : 0;
-  return correct * POINTS_EACH + bonus;
+/** How many answers a guess picks from: a choice's options, a search's squares (others: no guessing). */
+export function chancesOf(q) {
+  if (q.kind === 'choice') return q.options.length;
+  if (q.kind === 'search') return q.search * q.search;
+  return Infinity;
 }
 
 /**
- * The IQ estimate, on the usual scale (average 100, standard deviation 15). It assumes a typical
- * player gets MEAN_CORRECT of the 20 right, give or take SD_CORRECT, so 12/20 is 100. Once 14
- * or more are right, time left counts for up to one more correct answer (all 5 minutes or
- * more left). An estimate for fun, not a normed test: MEAN_CORRECT and SD_CORRECT are
- * assumptions, to adjust once real scores show how people actually do.
+ * What a wrong answer costs: 10 / (choices − 1), so a guess gains nothing on average (5 options:
+ * −2.5, 4: −3.3, 2: −10) and Langkau, which costs nothing, is worth the same as a guess. Answers
+ * hardly ever guessed right (squares to pick, numbers in order) cost nothing.
  */
-export const MEAN_CORRECT = 12;
-export const SD_CORRECT = 3.5;
+export const penaltyFor = (q) => (Number.isFinite(chancesOf(q)) ? POINTS_EACH / (chancesOf(q) - 1) : 0);
+
+/**
+ * Points from net marks and correct answers: nothing below MIN_NET; otherwise the net marks
+ * (rounded), plus 1 for every 30 s left (at most 20) once 14 or more are correct.
+ */
+export function pointsFor(net, correct, secondsLeft) {
+  const marks = Math.round(net);
+  if (marks < MIN_NET) return 0;
+  const bonus = correct >= BONUS_FROM ? Math.min(MAX_BONUS, Math.floor(Math.max(0, secondsLeft) / 30)) : 0;
+  return marks + bonus;
+}
+
+/**
+ * The IQ estimate, on the usual scale (average 100, standard deviation 15), from the net marks
+ * in answers (net / 10: what a player knew, as lucky guesses and their penalties even out). It
+ * assumes a typical player nets MEAN_NET answers, give or take SD_NET: about 12/20 right with
+ * the rest guessed is 100, 20/20 about 133. Once 14 or more are right, time left counts for up
+ * to one more answer (all 5 minutes or more left). An estimate for fun, not a normed test:
+ * MEAN_NET and SD_NET are assumptions, to adjust once real scores show how people actually do.
+ */
+export const MEAN_NET = 10;
+export const SD_NET = 4.5;
 export const IQ_MIN = 70;
 export const IQ_MAX = 145;
 
 /** How far above or below a typical player, in standard deviations. */
-function zScore(correct, secondsLeft) {
+function zScore(net, correct, secondsLeft) {
   const time = correct >= BONUS_FROM ? Math.min(1, Math.max(0, secondsLeft) / 300) : 0;
-  return (correct + time - MEAN_CORRECT) / SD_CORRECT;
+  return (net / POINTS_EACH + time - MEAN_NET) / SD_NET;
 }
 
-export const iqEstimate = (correct, secondsLeft) =>
-  Math.min(IQ_MAX, Math.max(IQ_MIN, Math.round(100 + 15 * zScore(correct, secondsLeft))));
+export const iqEstimate = (net, correct, secondsLeft) =>
+  Math.min(IQ_MAX, Math.max(IQ_MIN, Math.round(100 + 15 * zScore(net, correct, secondsLeft))));
 
 /** The share of people (0–1) below an IQ, from the normal curve (Abramowitz–Stegun erf). */
 export function shareBelow(iq) {
@@ -137,23 +163,29 @@ export function rankFor(iq) {
 
 /**
  * A finished (or cut-short) test: `answers` holds each question's stored answer (null if
- * skipped or not reached).
+ * skipped or not reached). net: the right answers' 10 each less the wrong ones' penalties.
  */
 export function score(questions, answers, secondsLeft) {
   const byDomain = DOMAINS.map(() => ({ right: 0, total: 0 }));
-  let correct = 0;
+  let correct = 0, wrong = 0, net = 0;
   questions.forEach((q, i) => {
     byDomain[q.domain].total += 1;
     if (isRight(q, answers[i])) {
       correct += 1;
+      net += POINTS_EACH;
       byDomain[q.domain].right += 1;
+    } else if (answers[i] != null) {
+      wrong += 1;
+      net -= penaltyFor(q);
     }
   });
-  const iq = iqEstimate(correct, secondsLeft);
+  const iq = iqEstimate(net, correct, secondsLeft);
   return {
     correct,
+    wrong,
     answered: answers.filter((a) => a != null).length,
-    points: pointsFor(correct, secondsLeft),
+    net: Math.round(net),
+    points: pointsFor(net, correct, secondsLeft),
     iq,
     ...rankFor(iq),
     byDomain,

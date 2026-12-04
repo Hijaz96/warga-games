@@ -1,7 +1,7 @@
 // Uji Minda: screens, Cabaran Harian and Main Bebas, the 20-question test (memorise, then
 // answer: choices, pictures, typed answers, squares, Simon and search), the result with the IQ
 // estimate and radar chart, and the board.
-import { TOTAL, SECONDS, MIN_ANSWER_S, makeTest, dailySeed, answerOf, score } from './rules.js';
+import { TOTAL, SECONDS, MIN_ANSWER_S, MIN_NET, makeTest, dailySeed, answerOf, score } from './rules.js';
 import { DOMAINS, DOMAIN_SHORT, esc, range } from './bank.js';
 import { setMuted, unlockSound, play as playSound } from './sound.js';
 import { initAppsWarga, appsWargaHaptic, appsWargaShare, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
@@ -156,6 +156,7 @@ function openTest({ daily, date, seed }) {
       <p>${TOTAL} soalan, ${SECONDS / 60} minit. Masa bermula sebaik anda tekan <b>Mula</b>.${daily ? ' Satu cubaan sahaja hari ini.' : ''}</p>
       <ul class="um-start-tips">
         <li>Soalan memori hilang selepas beberapa saat: hafal dahulu.</li>
+        <li>Jawapan salah ditolak sedikit markah; tidak pasti? <b>Langkau</b>.</li>
         <li>Markah dan anggaran IQ ditunjukkan di hujung.</li>
       </ul>
       <button type="button" class="btn btn-primary btn-wide" id="btn-begin">Mula</button>
@@ -528,7 +529,11 @@ function renderResult() {
   $('#res-correct').textContent = `${r.correct}/${TOTAL}`;
   $('#res-points').textContent = number(r.points);
   $('#res-time').textContent = clock(r.seconds);
-  $('#res-reason').textContent = `${REASON[r.reason] ?? ''}${r.best ? ' Markah terbaik anda!' : ''}`;
+  // How the marks came out: under the minimum, nothing; otherwise the wrong answers' cost.
+  const marks = r.net == null ? '' : r.net < MIN_NET
+    ? ` Markah bersih ${r.net}, kurang daripada ${MIN_NET}: tiada markah.`
+    : r.wrong ? ` ${r.wrong} jawapan salah ditolak sedikit markah.` : '';
+  $('#res-reason').textContent = `${REASON[r.reason] ?? ''}${marks}${r.best ? ' Markah terbaik anda!' : ''}`;
   $('#res-radar').innerHTML = radar(r.byDomain);
   $('#res-bars').innerHTML = DOMAINS.map((name, i) => {
     const d = r.byDomain[i];

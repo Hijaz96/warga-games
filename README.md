@@ -681,14 +681,20 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - **Langkau** skips a question; **Tamat**, ‹ or the phone's Back ask first, then end the test and
   record it with the answers so far.
 - Result: the **Anggaran IQ**, marked as for fun, on the usual scale (average 100, SD 15). It
-  assumes a typical player gets 12 of 20 right, give or take 3.5 (`MEAN_CORRECT`,
-  `SD_CORRECT` in `rules.js`): 12/20 is 100, 16/20 about 117, 20/20 about 134. Once 14 or more
-  are right, time left counts for up to one more correct answer. Shown between 70 and 145, with
-  a rank and "Lebih tinggi daripada sekitar N% orang" from the same normal curve, so the two
-  always agree. Adjust MEAN_CORRECT and SD_CORRECT once real scores show how people do. Then
+  comes from the net marks (below) in answers, so lucky guesses don't raise it, and assumes a
+  typical player nets 10, give or take 4.5 (`MEAN_NET`, `SD_NET` in `rules.js`): about 12/20
+  right with the rest guessed is 100, a net of 14.5 is 115, 20/20 is 133. Once 14 or more are
+  right, time left counts for up to one more answer. Shown between 70 and 145, with a rank and
+  "Lebih tinggi daripada sekitar N% orang" from the same normal curve, so the two always agree.
+  Adjust MEAN_NET and SD_NET once real scores show how people do. Then
   correct answers, points and time, an 8-axis radar chart and a bar for each domain.
-- Points for the board: 10 a correct answer, plus 1 for every 30 seconds left (at most 20) once
-  14 or more are right: at most 220. An answer only counts 0.6 s after its question shows
+- Points for the board: 10 a correct answer, less 10 ÷ (choices − 1) for a wrong one (5 options:
+  −2.5; squares to pick or numbers in order: nothing), so a guess gains nothing on average and
+  is worth no more than **Langkau**. A test scores only from a net of 50 (`MIN_NET`), about five
+  answers better than chance; then the net, plus 1 for every 30 seconds left (at most 20) once
+  14 or more are right: at most 220. Before, tapping at random through a test in about 25 s
+  earned more points a minute on the boards (which add up rounds) than a top player; now it
+  averages a point or two a test (simulated: a typical player about 80, a strong one 140). An answer only counts 0.6 s after its question shows
   (`MIN_ANSWER_S`), so a test earns at most about 19 points a second (the limit is 30).
 - Rules in `uji-minda/js/rules.js` and the questions in `uji-minda/js/bank.js`, both
   unit-tested: every pattern at every level over 200 seeds gives an answerable question, the same
