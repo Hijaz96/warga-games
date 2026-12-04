@@ -88,7 +88,7 @@ export const KINDS = {
   pensyarah: { name: 'Pensyarah', chance: 0.22 },
   pakguard: { name: 'Pak Guard', chance: 0.18 },
 };
-/** How many looks each kind has (art.js draws them). */
+/** How many looks each kind has (art.js draws them). cubaanb */
 export const LOOKS = 4;
 
 /** In the queue, patience runs at half speed: they can see they're being served in turn. */
