@@ -33,9 +33,9 @@ const games = {
   ], create: seed => new BlockGame(seed) },
   'memori': { name: 'Memori', help: [
     'Buka dua kad untuk mencari pasangan. Selesaikan semua pasangan untuk naik tahap.',
-    'Tiada tahap akhir: permainan berterusan sehingga masa tamat.',
-    'Setiap tahap menambah satu pasangan, hingga tahap 9 (12 pasangan, 24 kad).',
-    'Selepas tahap 9, bilangan kad kekal tetapi masa berkurang 2 saat setiap 4 tahap, hingga sekurang-kurangnya 25 saat.',
+    'Markah: 100 setiap pasangan, −15 setiap salah, dan +5 bagi setiap saat berbaki apabila tahap selesai.',
+    'Setiap tahap menambah satu pasangan, hingga tahap 9 (12 pasangan, 24 kad). Selepas itu masa berkurang 3 saat setiap tahap, hingga 20 saat.',
+    'Permainan tamat apabila masa habis, atau selepas tahap 40.',
   ], create: seed => new MemoryGame(seed) },
 };
 const config = games[gameId];
@@ -381,15 +381,17 @@ function flipCard(i) {
   const pairs = game.pairs;
   if (!game.flip(i)) return;
   appsWargaHaptic('selection'); clearTimeout(settleTimer);
-  playPuzzle(game.level !== level ? 'level' : game.pairs > pairs ? 'match' : game.revealed.length === 2 ? 'mismatch' : 'flip');
-  if (game.level !== level) {
-    // The last pair finished the level: show it face up for a moment (clock paused), then deal the next.
+  playPuzzle(game.level !== level || game.won ? 'level' : game.pairs > pairs ? 'match' : game.revealed.length === 2 ? 'mismatch' : 'flip');
+  if (game.level !== level || game.won) {
+    // The last pair finished the level: show it face up for a moment (clock paused), then deal the
+    // next, or after the last level, the result.
     card.classList.add('flipped');
     for (const c of memoryCards) { if (c.classList.contains('flipped')) c.classList.add('matched'); c.disabled = true; }
-    $('#game-status').textContent = `Tahap ${level} selesai!`;
+    $('#game-status').textContent = `Tahap ${level} selesai!${game.timeBonus ? ` Bonus masa +${number(game.timeBonus)}` : ''}`;
     $('#game-score').textContent = `${number(game.score)} mata`;
     stopClock(); holdUntil = performance.now() + 900;
-    settleTimer = setTimeout(() => { if (game && document.body.dataset.screen === 'game') renderGame(); }, 900);
+    const won = game.won;
+    settleTimer = setTimeout(() => { if (game && document.body.dataset.screen === 'game') { if (won) finish('all'); else renderGame(); } }, 900);
     return;
   }
   // A miss stays face up long enough to remember, then both cards turn back.
@@ -412,7 +414,7 @@ function finish(reason = 'manual') {
   submitResult(result); go('tamat', { replace: location.hash === '#/main' });
 }
 function renderResult() {
-  const r = lastResult; show('result'); $('#res-title').textContent = r.reason === 'timeout' ? 'Masa Tamat' : 'Pusingan Tamat'; $('#res-detail').textContent = r.detail; $('#res-score').textContent = number(r.score); $('#res-time').textContent = `Masa ${lb.formatDuration(r.seconds)}`; renderSubmit();
+  const r = lastResult; show('result'); $('#res-title').textContent = r.reason === 'timeout' ? 'Masa Tamat' : r.reason === 'all' ? 'Semua Tahap Selesai!' : 'Pusingan Tamat'; $('#res-detail').textContent = r.detail; $('#res-score').textContent = number(r.score); $('#res-time').textContent = `Masa ${lb.formatDuration(r.seconds)}`; renderSubmit();
 }
 function renderSubmit() {
   if (!lastResult) return;

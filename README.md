@@ -114,7 +114,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Kejar Lapan | 100,000 | 300 |
 | 2048 | 100,000 | 500 |
 | Susun Blok | 100,000 | 200 |
-| Memori | 100,000 | 500 |
+| Memori | 55,000 | 600 |
 | Congkak | 1,000 | 60 |
 | 9-Ball | 2,000 | 400 |
 | Pemadam | 1,000 | 100 |
@@ -277,10 +277,14 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 ## Memori
 
 - Turn two cards to find a pair; clear every pair to go up a level. Level 1 has 4 pairs and one
-  more each level, up to 12 pairs (24 cards) at level 9; after that the cards stay at 24 and the
-  time limit shrinks by 2 s every 4 levels, down to 25 s. There is no last level.
-- Score: 100 a pair, −10 for each miss in the level (not below 0), and +50 × the level for
-  clearing it.
+  more each level, up to 12 pairs (24 cards) at level 9, with 8 s a pair (2 s less every 4
+  levels: 92 s at level 9). After that the cards stay at 24 and the time shrinks by 3 s a level,
+  down to 20 s, so a round ends in time even for a strong player (simulated: about 13 levels for
+  a casual player, 27 for an expert, in 13–17 minutes). The game ends after level 40.
+- Score: 100 a pair, −15 for each miss in the level (not below 0), and +5 for each second left
+  when a level is cleared, so faster play scores more and a later level is not worth more for
+  being later. Every level perfect with all its time left is 54,460, the most a round can score
+  (`MEMORY_MAX_POINTS` in `shared/puzzle-engines.js`, unit-tested).
 - Cards turn over in 3D; a found pair turns green; a cleared level stays face up for a moment
   (clock paused). While a wrong pair shows, tapping a third card turns it back at once.
 - The 12 pictures are UiTM campus objects drawn as SVG (`shared/memory-icons.js`), so they look

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Game2048, BlockGame, MemoryGame, moveBoard, canMove, shapes, limitForLevel } from '../shared/puzzle-engines.js';
+import { Game2048, BlockGame, MemoryGame, moveBoard, canMove, shapes, limitForLevel, pairsForLevel, MEMORY_LAST_LEVEL, MEMORY_MAX_POINTS, PAIR_POINTS, SECOND_POINTS } from '../shared/puzzle-engines.js';
 
 test('2048 merges equal tiles once and accumulates points', () => {
   const result = moveBoard([2, 2, 2, 2, ...Array(12).fill(0)], 'left');
@@ -30,7 +30,7 @@ test('memory game matches pairs and advances after a full deck', () => {
   }
   assert.equal(game.highestCompleted, 1);
   assert.equal(game.level, 2);
-  assert.equal(game.score, 450);
+  assert.equal(game.score, 400 + 32 * 5); // the pairs, and 32 s left
 });
 
 // The hub's arked_record limits (docs/arcade-integration.md) rest on these per-action bounds.
@@ -108,19 +108,40 @@ test('a greedy block player averages well under 20 points a placement', () => {
   }
 });
 
-test('memory penalises misses and a perfect first level is worth 450', () => {
+test('memory penalises misses, and clearing a level pays 5 a second left', () => {
   const game = new MemoryGame(7);
   const pair = value => game.deck.flatMap((card, i) => card === value ? [i] : []);
   const [a] = pair(0), [b] = pair(1);
   game.flip(a); game.flip(b); game.settle();
   const [c, d] = pair(0);
   game.flip(c); game.flip(d);
-  assert.equal(game.score, 100 - 10);
-  assert.equal(limitForLevel(1), 32000);
-  assert.equal(limitForLevel(9), 92000);
+  assert.equal(game.score, 100 - 15);
   const perfect = new MemoryGame(3);
+  perfect.timeLeft = 20400; // 21 s on the timer
   for (let value = 0; value < 4; value++) for (const i of perfect.deck.flatMap((card, j) => card === value ? [j] : [])) perfect.flip(i);
-  assert.equal(perfect.score, 450);
+  assert.equal(perfect.score, 400 + 21 * 5);
+});
+
+test('memory: the time per level shrinks after level 9, down to 20 s', () => {
+  assert.deepEqual([1, 5, 9, 10, 11, 20, 33, 40].map((l) => limitForLevel(l) / 1000), [32, 62, 92, 89, 86, 59, 20, 20]);
+  for (let l = 10; l <= MEMORY_LAST_LEVEL; l++) assert.ok(limitForLevel(l) <= limitForLevel(l - 1));
+});
+
+// arked.sql: Memori 55,000 points a round, 600 a second.
+test('memory ends after the last level, and a round never scores more than MEMORY_MAX_POINTS', () => {
+  const game = new MemoryGame(11);
+  while (!game.over) {
+    // Every level perfect, with its whole time left: the most a round can score.
+    const level = game.level;
+    for (let value = 0; value < pairsForLevel(level); value++) for (const i of game.deck.flatMap((card, j) => card === value ? [j] : [])) game.flip(i);
+  }
+  assert.equal(game.won, true);
+  assert.equal(game.highestCompleted, MEMORY_LAST_LEVEL);
+  assert.equal(game.flip(0), false);
+  assert.equal(game.score, MEMORY_MAX_POINTS);
+  assert.ok(MEMORY_MAX_POINTS <= 55000);
+  // The fastest first level: 8 taps, at least a second; a level later pays less a second.
+  assert.ok(pairsForLevel(1) * PAIR_POINTS + (limitForLevel(1) / 1000) * SECOND_POINTS <= 600);
 });
 
 test('2048 moves report where each tile slid and which cells merged', () => {
