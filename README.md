@@ -118,7 +118,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Congkak | 1,000 | 60 |
 | 9-Ball | 2,000 | 400 |
 | Pemadam | 1,000 | 100 |
-| Congak Matematik | 8,000 | 150 |
+| Congak Matematik | 12,000 | 220 |
 | Letup-Letup | 50,000 | 300 |
 | Jalan Pulang | 60,000 | 200 |
 | Lif Fakulti | 50,000 | 100 |
@@ -411,14 +411,17 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   60-second try at Sederhana; leaving early ends the try with the score so far. **Main Bebas**:
   any level (Mudah: + and −; Sederhana: two digits and tables to 12; Susah: big numbers, all four
   operations) and mode (**Masa**, 60 s; **Nyawa**, three sticks of chalk, one snaps at each wrong
-  answer, up to 60 questions).
+  answer or a sum not answered in 8, 12 or 20 s by level, shown as a chalk line that wears down
+  and stands still while Cara Bermain is open; up to 60 questions).
 - The numbers grow with the streak (four tiers per level); the operations come round in turn,
   shuffled, so the mix stays even; no sum repeats among the last five. Wrong choices are common
   mistakes: a missed carry or borrow, the answer's digits swapped, off by 10, the wrong
   operation, one row out in the times table.
-- Points: the level's 10, 15 or 20 a right answer, +50% within 2.5 s, times the combo (×2 from 2
-  in a row, ×3 from 5, ×4 from 8). Each sum shows for at least 0.9 s (written out, then the
-  feedback), which bounds a round to 8,000 points and 150 a second. Rules, questions and the
+- Points: the level's 5, 10 or 30 a right answer, +50% within its 2, 3 or 7.5 s (then less and
+  less, none from twice that), times the combo (×2 from 2 in a row, ×3 from 5, ×4 from 8). Base
+  and bonus time follow how long each level's sums take, so a harder level scores more, for a
+  quick player and a slower one alike (a 60 s round all right: about 570, 780 and 950). Each sum shows for at least 0.9 s (written out, then
+  the feedback), which bounds a round to 12,000 points and 220 a second. Rules, questions and the
   summary are in `congak/js/rules.js` (unit-tested).
 - The board: a wooden frame, a green board with chalk dust and old wiped smudges, the sum written
   character by character, the duster sweeping it off between questions (leaving a faint ghost),

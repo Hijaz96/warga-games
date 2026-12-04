@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  LEVELS, OPS, MAX_QUESTIONS, MAX_POINTS, MIN_QUESTION_S, multiplier, tierFor, pointsFor, makeOperands, makeQuestion,
+  LEVELS, MODES, OPS, MAX_QUESTIONS, MAX_POINTS, MIN_QUESTION_S, multiplier, tierFor, pointsFor, speedBonus, makeOperands, makeQuestion,
   noCarrySum, noBorrowDiff, swapDigits, mistakes, wrongChoices, newRound, nextQuestion, answer, end, summary, tipFor, dailySeed,
 } from '../js/rules.js';
 import { mulberry32 } from '../../shared/rng.js';
@@ -83,22 +83,61 @@ test('wrong choices lead with the most telling mistakes', () => {
 
 // ---------- scoring ----------
 
-test('points: the level base, +50% when fast, times the combo', () => {
+test('points: the level base plus the speed bonus, times the combo', () => {
   assert.deepEqual([0, 1, 2, 4, 5, 7, 8, 30].map(multiplier), [1, 1, 2, 2, 3, 3, 4, 4]);
-  assert.equal(pointsFor('mudah', 1, 4), 10);
-  assert.equal(pointsFor('mudah', 1, 1), 15);
-  assert.equal(pointsFor('sederhana', 2, 4), 30);
-  assert.equal(pointsFor('susah', 8, 1), 120);
+  assert.equal(pointsFor('mudah', 1, 1.5), 8);
+  assert.equal(pointsFor('mudah', 1, 4), 5);
+  assert.equal(pointsFor('sederhana', 2, 2.5), 30);
+  assert.equal(pointsFor('sederhana', 2, 4.5), 25);
+  assert.equal(pointsFor('sederhana', 2, 9), 20);
+  assert.equal(pointsFor('susah', 1, 7), 45);
+  assert.equal(pointsFor('susah', 1, 15), 30);
+  assert.equal(pointsFor('susah', 8, 1), 180);
 });
 
-test('a round can never score more than MAX_POINTS (8,000 in arked.sql)', () => {
+test('the speed bonus: +50% within the level\'s fast time, then down evenly to none at twice that', () => {
+  assert.equal(speedBonus('sederhana', 0), 0.5);
+  assert.equal(speedBonus('sederhana', 3), 0.5);
+  assert.equal(speedBonus('sederhana', 4.5), 0.25);
+  assert.equal(speedBonus('sederhana', 6), 0);
+  assert.equal(speedBonus('sederhana', 30), 0);
+  // Never a jump: a tenth of a second slower costs at most a little.
+  for (const level of Object.keys(LEVELS)) {
+    for (let t = 0; t < 20; t += 0.1) assert.ok(speedBonus(level, t) - speedBonus(level, t + 0.1) <= 0.05 / LEVELS[level].fast + 1e-9);
+  }
+});
+
+test('a harder level pays more a sum, and gives longer for the bonus and to answer', () => {
+  const [m, s, h] = ['mudah', 'sederhana', 'susah'].map((k) => LEVELS[k]);
+  assert.ok(m.base < s.base && s.base < h.base);
+  assert.ok(m.fast < s.fast && s.fast < h.fast);
+  assert.ok(m.limit < s.limit && s.limit < h.limit);
+  // The bonus is gone well before a Nyawa sum runs out.
+  for (const l of [m, s, h]) assert.ok(2 * l.fast < l.limit);
+});
+
+test('Nyawa: a sum not answered in time counts as wrong', () => {
+  const r = newRound({ level: 'mudah', mode: 'nyawa', seed: 't' });
+  answer(r, nextQuestion(r).answer, 1);
+  nextQuestion(r);
+  const res = answer(r, null, LEVELS.mudah.limit);
+  assert.deepEqual(res, { right: false, points: 0 });
+  assert.equal(r.streak, 0);
+  assert.equal(r.lives, MODES.nyawa.lives - 1);
+  assert.equal(r.answered[1].given, null);
+  const sum = summary(r);
+  assert.equal(sum.missed.length, 1);
+  assert.ok(sum.tip);
+});
+
+test('a round can never score more than MAX_POINTS (12,000 in arked.sql)', () => {
   // A perfect, instant player in Masa: one question every MIN_QUESTION_S for 60 s, at Susah.
   const r = newRound({ level: 'susah', mode: 'masa', seed: 'max' });
   for (let t = 0; t + MIN_QUESTION_S <= 60; t += MIN_QUESTION_S) answer(r, nextQuestion(r).answer, 0.1);
   assert.ok(r.score <= MAX_POINTS, `${r.score} ≤ ${MAX_POINTS}`);
-  assert.ok(MAX_POINTS <= 8000);
-  // Points a second stay under arked.sql's 150.
-  assert.ok(r.score / 60 <= 150 && MAX_POINTS / (MAX_QUESTIONS * MIN_QUESTION_S) <= 150);
+  assert.ok(MAX_POINTS <= 12000);
+  // Points a second stay under arked.sql's 220.
+  assert.ok(r.score / 60 <= 220 && MAX_POINTS / (MAX_QUESTIONS * MIN_QUESTION_S) <= 220);
 });
 
 // ---------- a round ----------

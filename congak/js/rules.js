@@ -3,8 +3,8 @@
 // (tests/rules.test.mjs) and Cabaran Harian gives everyone the same questions.
 //
 // A round: a question at a time, four choices. Masa: as many as you can in 60 s. Nyawa: three
-// sticks of chalk, one snaps at each wrong answer; the round ends with the last one, or after
-// MAX_QUESTIONS. The numbers grow with your streak (four tiers per level) and the operations come
+// sticks of chalk, one snaps at each wrong answer (or a sum not answered within the level's
+// limit); the round ends with the last one, or after MAX_QUESTIONS. The numbers grow with your streak (four tiers per level) and the operations come
 // round in turn, shuffled, so the mix stays even.
 import { mulberry32, hashString } from '../../shared/rng.js';
 
@@ -12,12 +12,16 @@ export const OPS = ['+', '−', '×', '÷'];
 
 /**
  * Levels. ops: the operations asked. base: points for a right answer before the bonus and the
- * combo. Each level's numbers by tier (0–3, up with the streak) are in makeOperands.
+ * combo. fast: answered within this many seconds, +50% of the base, then less and less, none
+ * from twice that. Both follow how long a level's sums take, so a round scores more the harder
+ * the level, for a quick player and a slower one alike (Masa, all right: about 570, 780 and
+ * 950). limit: in Nyawa, the seconds a sum may take; past that it counts as wrong. Each level's
+ * numbers by tier (0–3, up with the streak) are in makeOperands.
  */
 export const LEVELS = {
-  mudah: { name: 'Mudah', ops: ['+', '−'], base: 10, hint: 'Tambah dan tolak' },
-  sederhana: { name: 'Sederhana', ops: ['+', '−', '×', '÷'], base: 15, hint: 'Dua digit, sifir hingga 12' },
-  susah: { name: 'Susah', ops: ['+', '−', '×', '÷'], base: 20, hint: 'Nombor besar, empat operasi' },
+  mudah: { name: 'Mudah', ops: ['+', '−'], base: 5, fast: 2, limit: 8, hint: 'Tambah dan tolak' },
+  sederhana: { name: 'Sederhana', ops: ['+', '−', '×', '÷'], base: 10, fast: 3, limit: 12, hint: 'Dua digit, sifir hingga 12' },
+  susah: { name: 'Susah', ops: ['+', '−', '×', '÷'], base: 30, fast: 7.5, limit: 20, hint: 'Nombor besar, empat operasi' },
 };
 
 export const MODES = {
@@ -29,7 +33,6 @@ export const MODES = {
 export const DAILY = { level: 'sederhana', mode: 'masa' };
 
 export const MAX_QUESTIONS = 60; // a Nyawa round ends here at the latest
-export const FAST_S = 2.5; // answered sooner: +50% of the base
 /** Each question shows for at least this long: written out (answers locked), then the feedback. */
 export const MIN_QUESTION_S = 0.9;
 
@@ -41,10 +44,19 @@ export function multiplier(streak) {
 /** Bigger numbers as the streak grows: tier 0 to 3, up one every 4 right in a row. */
 export const tierFor = (streak) => Math.min(3, Math.floor(streak / 4));
 
-/** Points for a right answer: the level's base (+50% if fast), times the combo. */
+/**
+ * The speed bonus, a share of the base: 0.5 within the level's `fast` seconds, then down evenly
+ * to nothing at twice that, so a moment slower costs a little, not the whole bonus.
+ */
+export function speedBonus(level, seconds) {
+  const { fast } = LEVELS[level] ?? LEVELS.mudah;
+  return 0.5 * Math.min(1, Math.max(0, (2 * fast - seconds) / fast));
+}
+
+/** Points for a right answer: the level's base plus the speed bonus, times the combo. */
 export function pointsFor(level, streak, seconds) {
-  const base = (LEVELS[level] ?? LEVELS.mudah).base;
-  return Math.round((base + (seconds < FAST_S ? base / 2 : 0)) * multiplier(streak));
+  const { base } = LEVELS[level] ?? LEVELS.mudah;
+  return Math.round(base * (1 + speedBonus(level, seconds)) * multiplier(streak));
 }
 
 /** The most a round can score: every question right and fast at ×4, as fast as allowed. */
@@ -186,8 +198,9 @@ export function nextQuestion(r) {
 }
 
 /**
- * Answers the current question with `given` after `seconds`. Returns { right, points }. A wrong
- * answer resets the streak and, in Nyawa, snaps a chalk (the round ends with the last one).
+ * Answers the current question with `given` after `seconds` (null: not answered in time, in
+ * Nyawa). Returns { right, points }. A wrong answer resets the streak and, in Nyawa, snaps a
+ * chalk (the round ends with the last one).
  */
 export function answer(r, given, seconds) {
   const q = r.question;

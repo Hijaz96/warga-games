@@ -118,6 +118,21 @@ body[data-screen='game'] { background: radial-gradient(circle at 50% 40%, #2c2a2
 /* The last five seconds: the time beats once a second. */
 .ck-hud-end b.last { animation: ck-beat 1s ease-out infinite; }
 @keyframes ck-beat { 0% { transform: scale(1.25); } 35%, 100% { transform: scale(1); } }
+/* Nyawa: the time left for the sum, a line of chalk under the score that wears down from the
+   right, red near the end. */
+.ck-sumtime { position: relative; z-index: 2; flex: none; height: 5px; margin: 7px 4px 0; border-radius: 3px; background: rgba(244, 244, 240, 0.08); }
+.ck-sumtime[hidden] { display: none; }
+.ck-sumtime i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--chalk-blue);
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.25);
+  transform: scaleX(var(--left, 1));
+  transform-origin: left;
+  transition: transform 0.1s linear, background 0.3s;
+}
+.ck-sumtime.low i { background: var(--chalk-red); }
 /* Read out to screen readers, not shown. */
 .ck-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .ck-combo { padding: 1px 12px; border-radius: 999px; border: 1.5px dashed rgba(251, 182, 206, 0.7); background: rgba(251, 182, 206, 0.1); color: var(--chalk-pink); font-size: 1.15rem; font-weight: 700; }
@@ -283,6 +298,7 @@ body[data-screen='game'] { background: radial-gradient(circle at 50% 40%, #2c2a2
 .ck-review summary { padding: 10px 14px; font-weight: 700; cursor: pointer; }
 .ck-review-list { margin: 0; padding: 0 14px 12px 34px; display: grid; gap: 4px; max-height: 220px; overflow-y: auto; font-size: 0.88rem; }
 .ck-review-list .was { color: #c0412c; text-decoration: line-through; margin-left: 6px; }
+.ck-review-list .none { color: #c0412c; font-style: italic; margin-left: 6px; }
 .ck-review-list .is { color: var(--ok, #2e9e5b); font-weight: 700; margin-left: 6px; }
 
 @media (prefers-reduced-motion: reduce) {
