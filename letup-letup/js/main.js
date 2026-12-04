@@ -58,7 +58,8 @@ const stats = () => ({ played: 0, best: 0, bestLevel: 0, ...storeGet(K.stats, {}
 const todaysDaily = () => { const d = storeGet(K.daily, null); return d?.date === todayKL() ? d : null; };
 
 /**
- * session: { g (rules state), startedAt, busy (steps playing), paused, idle (board-idle seconds
+ * session: { g (rules state), startedAt, busy (steps playing), timerRuns (the steps playing are
+ * a move that pops nothing: the row timer keeps running), paused, idle (board-idle seconds
  * towards the next wave), raf, lastTs, sel, cursor, held, els (piece id → element), leaving }.
  * null when no game is open.
  */
@@ -296,12 +297,16 @@ function frame(ts) {
   if (!s.popup) s.clock += dt;
   checkFrameRate(s, ts);
   renderCombo();
-  if (s.busy) return;
-  maybeHint(s);
+  // The timer waits while birds pop and fall (and while a row drops), so play isn't hurried by
+  // the animations; but not for a swap or slide that pops nothing, or swapping two birds back and
+  // forth would hold the rows off (and only with animations on, as a quick swap takes no time).
+  if (s.busy && !s.timerRuns) return;
+  if (!s.busy) maybeHint(s);
   s.idle += dt;
   const iv = waveInterval(s.g.level);
-  renderTimer(s.idle / iv);
+  renderTimer(Math.min(1, s.idle / iv));
   if (s.idle >= iv) {
+    if (s.busy) { s.idle = iv; return; } // due during a move: it drops as soon as the move is done
     s.idle = 0;
     doDrop();
   }
@@ -1101,6 +1106,7 @@ async function trySwap(a, b) {
   const t0 = performance.now();
   playSound('swap');
   const steps = swap(s.g, a, b, s.clock);
+  s.timerRuns = !steps.some((x) => x.type === 'clear');
   await playSteps(steps);
   // A move that pops something takes at least MIN_MOVE_S (also with reduced motion).
   if (steps.some((x) => x.type === 'clear')) {
@@ -1109,6 +1115,7 @@ async function trySwap(a, b) {
   }
   if (session !== s) return;
   saveDailyProgress();
+  s.timerRuns = false;
   setBusy(s, false);
   renderAll();
 }

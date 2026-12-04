@@ -490,7 +490,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   Sepanjang Hayat; caged birds rise from none to 18%; the sixth bird (white) joins from Ijazah. Every level
   up shows a "Tahniah!" popup over the board (the new level, the row speed, caged birds, a new
   bird when one joins; confetti; a graduation version with tossed mortarboards and a longer
-  fanfare for a new programme). It closes after about 2 s or on a tap, and the row timer waits. The row timer only runs while nothing is moving, and pauses
+  fanfare for a new programme). It closes after about 2 s or on a tap, and the row timer waits. The row timer waits while birds pop and fall and while a row drops,
+  but keeps running through a swap or slide that pops nothing (a row due then drops as soon as
+  the move is done), so swapping two birds back and forth can't hold the rows off. It pauses
   (Jeda) when the page is hidden, AppsWarga goes to the background, or a dialog is open. A greedy
   test player (scoring swaps only, one every 1.2 s) lasts about 2 minutes, to around Diploma
   Semester 2. **Tap the waiting row** (or J) to drop it at once, for 3 points a second saved if you have
