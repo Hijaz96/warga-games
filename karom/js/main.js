@@ -262,7 +262,7 @@ async function startGame() {
   if (session || document.body.dataset.screen !== 'game' || location.hash !== '#/main') return;
   const now = Date.now();
   session = {
-    match: saved?.match ?? newMatch(mode), level, phase: 'after', events: [], acc: 0,
+    match: saved?.match ?? newMatch(mode, P1, Math.random), level, phase: 'after', events: [], acc: 0,
     series: saved ? saved.series ?? null : set.format === 'mata' ? newSeries() : null,
     lastX: saved?.lastX ?? [0, 0], recorded: saved?.recorded ?? 0,
     startedAt: now - (saved?.elapsed ?? 0) * 1000, matchStartedAt: now - (saved?.matchElapsed ?? 0) * 1000,
@@ -571,7 +571,7 @@ function boardOver() {
   if (s.series.over) return finishMatch(s, board);
   // The next board, ready (and saved) while the score shows.
   const n = s.series.boards.length;
-  s.match = newMatch(m.mode, nextBreaker(s.series));
+  s.match = newMatch(m.mode, nextBreaker(s.series), Math.random);
   s.lastX = [0, 0];
   s.startedAt = Date.now();
   s.phase = 'break';

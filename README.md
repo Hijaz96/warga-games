@@ -934,7 +934,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   all 9 wins.
 - Physics: flat discs on a powdered board, at a fixed 240 steps a second (sliding friction and a
   little drag, bounces off each other and the frame), so a shot plays out the same on any screen
-  and the AI's tries match the real shot.
+  and the AI's tries match the real shot. Each new rack nudges every piece by up to 0.009 (about
+  0.3 mm, `RACK_NUDGE`) at random, so no two boards play out alike: without it every board
+  started the same, and a shot set with the keyboard's fixed steps could be repeated exactly.
 - AI (Mudah, Sederhana, Susah): it lists every pot it can see (from 25 places on its baseline,
   each of its men, and the Queen when open, into each pocket, by the ghost-ball rule, with the
   power worked out from the friction), then Mudah takes one of its 3 best-looking; Sederhana and
@@ -949,7 +951,13 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   records the round as a loss. In a match to 25 each board is recorded as its own round, the
   same way, so the limits stay as they are.
 - 3D with Three.js (`shared/vendor/`): pale plywood with the baselines, foul arrows and centre
-  design drawn on, a one-piece teak frame with rounded corners; a piece that goes in drops into its pocket.
+  design drawn on, a one-piece teak frame with rounded corners. A piece goes in only once it can't
+  rest on the rim (`dropRadius`: its centre past the line between the two points where its edge
+  crosses the rim, 0.66 from a pocket's middle for a man, 0.55 for the striker), so one can stop
+  hanging over the edge; going in, it carries on the way it was moving, leans down on the hole's
+  side and drops to the bottom, rather than being pulled to the pocket's middle. White men are
+  near-white with a darker band round the rim and dark grooves, so they stand out on the pale
+  plywood from straight above too, where the lamp is overhead and no shadow outlines them.
   The picture is only redrawn when something changes (the ring round your striker pulses at 30
   frames a second, not 60), and not at all while the page is hidden. On a weaker phone (4 GB of
   memory or 4 cores or fewer, where the browser says) the shadow map is 1024 instead of 2048 and

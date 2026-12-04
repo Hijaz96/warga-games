@@ -9,6 +9,14 @@ export const HALF = 10; // the playing surface is 20 × 20
 export const PIECE_R = 0.45; // a carrom man: 3.3 cm across
 export const STRIKER_R = 0.58; // the striker: 4.3 cm
 export const POCKET_R = 0.8; // a corner pocket (generous: a real one is 0.6)
+/**
+ * How close to a pocket's middle a piece of radius r must come to fall in. Over the hole, a flat
+ * disc rests on the board round the rim: it stays up while its centre is on the board's side of
+ * the line joining the two points where its edge crosses the rim, and tips in once it passes it.
+ * That line is sqrt(R² − r²) from the middle (a man 0.66, the striker 0.55), so a piece can
+ * stop hanging over the edge without going in.
+ */
+export const dropRadius = (r) => Math.sqrt(POCKET_R * POCKET_R - r * r);
 export const POCKET_AT = HALF - 0.8; // each pocket's centre, ±POCKET_AT on both axes
 export const POCKETS = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => ({ x: sx * POCKET_AT, z: sz * POCKET_AT }));
 export const BASE_Z = 7.2; // the baselines, ±BASE_Z from the centre
@@ -48,11 +56,21 @@ function body(kind, x, z) {
 }
 
 /**
+ * How far (at most) each piece of a new rack is nudged from its place: about 0.3 mm on a real
+ * board, too little to see, but the physics is exact, so without it every board started the
+ * same and a shot set with the keyboard's fixed steps played out the same every time (a whole
+ * opening could be worked out once and repeated). With it, no two boards play out alike. The
+ * pieces sit 0.02 apart, so two nudges together can't make them overlap.
+ */
+export const RACK_NUDGE = 0.009;
+
+/**
  * The opening rack: the Queen in the middle, six men round her and twelve round them, touching,
  * White and Black in a pattern that turns by a third (each colour forms a Y), and the striker on
- * Pemain 1's baseline. bodies[0] is always the striker.
+ * Pemain 1's baseline. bodies[0] is always the striker. With `random` (0–1), every piece but the
+ * striker is moved by up to RACK_NUDGE in a random direction.
  */
-export function rack() {
+export function rack(random = null) {
   const bodies = [body(STRIKER, 0, BASE_Z), body(QUEEN, 0, 0)];
   const d = PIECE_R * 2 + 0.02;
   const at = (a, dist, kind) => bodies.push(body(kind, Math.cos(a) * dist, Math.sin(a) * dist));
@@ -62,6 +80,13 @@ export function rack() {
     const corner = i % 2 === 0; // the ring's six corners, and the six between them
     const kind = corner ? ((i / 2) % 2 ? BLACK : WHITE) : ((i - 1) / 2) % 2 ? BLACK : WHITE;
     at(tilt + (i * Math.PI) / 6, corner ? 2 * d : d * Math.sqrt(3), kind);
+  }
+  if (random) {
+    for (const b of bodies.slice(1)) {
+      const a = random() * 2 * Math.PI, r = Math.sqrt(random()) * RACK_NUDGE;
+      b.x += Math.cos(a) * r;
+      b.z += Math.sin(a) * r;
+    }
   }
   return bodies;
 }
@@ -125,9 +150,11 @@ export function shoot(bodies, dx, dz, power) {
 // ---------- the physics ----------
 
 /**
- * One fixed step: every piece slides, drops into a pocket its centre reaches, bounces off the
- * frame and off the others, and slows. Events are pushed to `events`: { type: 'pocket', i, kind,
- * pocket } · { type: 'hit', n } (two pieces, n their closing speed) · { type: 'wall', n }.
+ * One fixed step: every piece slides, drops into a pocket once it can no longer rest on the rim
+ * (dropRadius), bounces off the frame and off the others, and slows. A piece that drops keeps
+ * the place and the speed it had as it went over the edge (x, z, vx, vz), so it can be drawn
+ * carrying on into the hole. Events are pushed to `events`: { type: 'pocket', i, kind, pocket }
+ * · { type: 'hit', n } (two pieces, n their closing speed) · { type: 'wall', n }.
  */
 export function step(bodies, events = [], dt = STEP) {
   const n = bodies.length;
@@ -138,8 +165,8 @@ export function step(bodies, events = [], dt = STEP) {
     b.z += b.vz * dt;
     for (let k = 0; k < 4; k++) {
       const p = POCKETS[k];
-      if (Math.hypot(b.x - p.x, b.z - p.z) < POCKET_R) {
-        Object.assign(b, { in: true, vx: 0, vz: 0, x: p.x, z: p.z });
+      if (Math.hypot(b.x - p.x, b.z - p.z) < dropRadius(b.r)) {
+        b.in = true;
         events.push({ type: 'pocket', i, kind: b.kind, pocket: k });
         break;
       }
@@ -250,18 +277,19 @@ export function castShot(bodies, sx, sz, dx, dz) {
   return { i: hit, x: sx + ux * best, z: sz + uz * best };
 }
 
-/** Where a striker running from (x0, z0) to (x1, z1) first reaches a pocket (its centre within POCKET_R), or null. */
+/** Where a striker running from (x0, z0) to (x1, z1) first drops into a pocket (its centre within its dropRadius), or null. */
 function pocketOnLeg(x0, z0, x1, z1) {
   const len = Math.hypot(x1 - x0, z1 - z0);
   if (len < 1e-9) return null;
   const ux = (x1 - x0) / len, uz = (z1 - z0) / len;
+  const R = dropRadius(STRIKER_R);
   let best = null;
   for (const p of POCKETS) {
     const rx = p.x - x0, rz = p.z - z0;
     const along = rx * ux + rz * uz;
     const side2 = rx * rx + rz * rz - along * along;
-    if (side2 >= POCKET_R * POCKET_R) continue;
-    const t = Math.max(0, along - Math.sqrt(POCKET_R * POCKET_R - side2));
+    if (side2 >= R * R) continue;
+    const t = Math.max(0, along - Math.sqrt(R * R - side2));
     if (t <= len && (!best || t < best.t)) best = { t, x: x0 + ux * t, z: z0 + uz * t };
   }
   return best;
@@ -300,12 +328,13 @@ export function castPath(bodies, sx, sz, dx, dz, bounces = 0) {
 
 /**
  * A new match. mode: 'ai' (you are Pemain 1, the AI Pemain 2) or 'duo' (two players on one
- * phone). Pemain 1 (White) breaks.
+ * phone). Pemain 1 (White) breaks. `random`: nudges the rack (see RACK_NUDGE); the game passes
+ * one, and the bodies are saved with the match, so a reload plays the same board.
  * queen: { state: 'board' | 'pending' | 'covered', by } — 'pending' while its pocketer still has
  * to cover it with one of their own men.
  */
-export function newMatch(mode = 'ai', breaker = P1) {
-  const bodies = rack();
+export function newMatch(mode = 'ai', breaker = P1, random = null) {
+  const bodies = rack(random);
   if (breaker !== P1) placeStriker(bodies, breaker, 0);
   return { mode, bodies, turn: breaker, queen: { state: 'board', by: null }, over: false, winner: null, shots: 0 };
 }

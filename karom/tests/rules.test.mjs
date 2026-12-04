@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  rack, newMatch, judge, step, settle, shoot, placeStriker, canPlace, castShot, castPath, candidates, planShot,
+  rack, newMatch, judge, step, dropRadius, settle, shoot, placeStriker, canPlace, castShot, castPath, candidates, planShot,
   newSeries, scoreBoard, nextBreaker, SERIES, PIECES_EACH, E_WALL, copyBodies, roundPoints, centreSpot, slideDistance, speedFor, speedAfter, pocketed, onBoard,
-  P1, P2, WHITE, BLACK, QUEEN, STRIKER, POCKETS, POCKET_R, HALF, BASE_Z, BASE_HALF, PIECE_R, STRIKER_R, MAX_SPEED, LEVELS, STEP,
+  P1, P2, WHITE, BLACK, QUEEN, STRIKER, POCKETS, POCKET_R, HALF, BASE_Z, BASE_HALF, PIECE_R, STRIKER_R, MAX_SPEED, LEVELS, STEP, RACK_NUDGE,
 } from '../js/rules.js';
 
 /** A seeded 0–1 random, so the AI's misses are the same every run. */
@@ -17,6 +17,28 @@ function sink(bodies, list) {
   return list.map((b) => { b.in = true; return pocketEvent(bodies, b); });
 }
 const first = (bodies, kind, n = 1) => bodies.filter((b) => b.kind === kind && !b.in).slice(0, n);
+
+test('a nudged rack: every piece within RACK_NUDGE of its place, none overlapping, no two alike', () => {
+  const plain = rack();
+  const a = rack(seeded(1)), b = rack(seeded(2));
+  assert.deepEqual([a[0].x, a[0].z], [plain[0].x, plain[0].z], 'the striker stays put');
+  for (let i = 1; i < a.length; i++) {
+    assert.ok(Math.hypot(a[i].x - plain[i].x, a[i].z - plain[i].z) <= RACK_NUDGE + 1e-12, `piece ${i}`);
+  }
+  for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) {
+    assert.ok(Math.hypot(a[i].x - a[j].x, a[i].z - a[j].z) >= a[i].r + a[j].r, `${i} and ${j} overlap`);
+  }
+  assert.notDeepEqual(a.map((p) => [p.x, p.z]), b.map((p) => [p.x, p.z]));
+  // The same shot on two nudged racks ends differently: a keyboard shot can't be repeated.
+  const ends = [seeded(3), seeded(4)].map((random) => {
+    const m = newMatch('ai', P1, random);
+    placeStriker(m.bodies, P1, 0);
+    shoot(m.bodies, 0, -1, 1);
+    settle(m.bodies);
+    return m.bodies.map((p) => `${p.x.toFixed(2)},${p.z.toFixed(2)},${p.in}`).join('|');
+  });
+  assert.notEqual(ends[0], ends[1]);
+});
 
 test('the rack: the striker, the Queen in the middle, 9 White and 9 Black, none touching', () => {
   const b = rack();
@@ -69,6 +91,32 @@ test('physics: a piece sent at a pocket drops in it', () => {
   const events = settle(b);
   assert.ok(events.some((e) => e.type === 'pocket' && e.kind === BLACK && e.pocket === 3));
   assert.equal(b[1].in, true);
+});
+
+test('physics: a piece over the rim stays up until it loses the rim\'s support, then keeps its way', () => {
+  const p = POCKETS[3];
+  assert.ok(Math.abs(dropRadius(PIECE_R) - Math.sqrt(POCKET_R ** 2 - PIECE_R ** 2)) < 1e-12);
+  assert.ok(dropRadius(STRIKER_R) < dropRadius(PIECE_R) && dropRadius(PIECE_R) < POCKET_R);
+  // A man creeping to a stop with its centre over the hole, short of the line: it hangs there.
+  const toward = (dist, slide) => {
+    const u = Math.SQRT1_2, v = speedFor(slide);
+    return [
+      { kind: STRIKER, x: -5, z: 0, vx: 0, vz: 0, r: STRIKER_R, m: 2.6, in: true },
+      { kind: BLACK, x: p.x - u * dist, z: p.z - u * dist, vx: u * v, vz: u * v, r: PIECE_R, m: 1, in: false },
+    ];
+  };
+  const hang = toward(POCKET_R + 0.1, 0.18); // stops about 0.72 from the middle
+  assert.ok(!settle(hang).some((e) => e.type === 'pocket'));
+  const d = Math.hypot(hang[1].x - p.x, hang[1].z - p.z);
+  assert.ok(d < POCKET_R && d >= dropRadius(PIECE_R), `hangs over the rim at ${d}`);
+  // A little further and it goes in, where it went over the edge and still moving that way.
+  const fall = toward(POCKET_R + 0.1, 1);
+  const events = [];
+  for (let k = 0; k < 2400 && !fall[1].in; k++) step(fall, events);
+  assert.equal(fall[1].in, true);
+  const at = Math.hypot(fall[1].x - p.x, fall[1].z - p.z);
+  assert.ok(at > dropRadius(PIECE_R) - 0.1 && at < dropRadius(PIECE_R), `went in at ${at}, not snapped to the middle`);
+  assert.ok(fall[1].vx > 0 && fall[1].vz > 0, 'keeps its speed for the drawing');
 });
 
 test('slide distance and the speed for a distance agree', () => {
