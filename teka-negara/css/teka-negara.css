@@ -1,0 +1,1068 @@
+/* Teka Negara. The home, result and board screens use the kit's theme; the game screen is
+   night-sky dark whatever the theme, so the lit globe stands out. */
+
+/* ---------- home ---------- */
+/* Cabaran Harian and Main Bebas side by side, as in the other games (Sudoku's cards). */
+.tn-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 0 0 14px;
+}
+
+.tn-mode {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tn-mode-daily {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--gold-2) 30%, var(--surface)), var(--surface) 60%);
+}
+
+.tn-mode-free {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--primary) 14%, var(--surface)), var(--surface) 60%);
+}
+
+.tn-mode-top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.tn-mode-date {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.tn-mode-text {
+  flex: 1;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.tn-settings {
+  margin: 0 0 12px;
+}
+
+.tn-pick-row {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
+}
+
+.tn-pick {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.tn-pick button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.tn-pick button[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--primary-ink);
+  box-shadow: var(--shadow);
+}
+
+/* ---------- game screen ---------- */
+body[data-screen='game'] {
+  background: #050b16;
+}
+
+.screen-game {
+  --tn-ink: #eef4ff;
+  --tn-ink-2: #a9bbd6;
+  --tn-glass: rgba(10, 22, 42, 0.72);
+  --tn-line: rgba(150, 190, 255, 0.18);
+  --tn-near: #ffa726;
+  --tn-far: #e2566b;
+  --tn-target: #ffd54a;
+  --tn-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+  /* The whole window, whatever the page's column: the globe behind, the bar and the panel over
+     it (each at most the column's width). main.js sets --tn-top and --tn-bottom to what they cover. */
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  min-height: 0;
+  padding: 0;
+  color: var(--tn-ink);
+  background: radial-gradient(120% 70% at 50% 40%, #0d1f3a 0%, #050b16 70%);
+}
+
+.tn-bar {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) 16px 10px;
+}
+
+.tn-bar::before {
+  /* A shade behind the bar, so it reads over a bright globe. */
+  content: '';
+  position: absolute;
+  inset: 0 -100vw;
+  z-index: -1;
+  background: linear-gradient(rgba(5, 11, 22, 0.75), rgba(5, 11, 22, 0));
+  pointer-events: none;
+}
+
+.tn-bar .icon-btn {
+  background: var(--tn-glass);
+  color: var(--tn-ink);
+  box-shadow: none;
+}
+
+.tn-bar .bar-sub {
+  color: var(--tn-ink-2);
+}
+
+.tn-score {
+  min-width: 64px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--tn-glass);
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  line-height: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tn-score b {
+  font-size: 1.05rem;
+  color: var(--tn-target);
+}
+
+.tn-score small {
+  font-size: 0.7rem;
+  color: var(--tn-ink-2);
+}
+
+/* A small phone: just the number, so the title keeps its room. */
+@media (max-width: 400px) {
+  .tn-score small {
+    display: none;
+  }
+}
+
+.tn-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.tn-globe {
+  position: absolute;
+  inset: 0;
+}
+
+.tn-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.tn-over {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--tn-top, 64px);
+  bottom: var(--tn-bottom, 0px);
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 4px 16px 8px;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.tn-hud {
+  align-self: stretch;
+  padding: 10px 14px 12px;
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 18px;
+  background: rgba(10, 18, 34, 0.78);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  font-family: var(--tn-mono);
+  font-size: 0.8rem;
+  color: #cbd5e1;
+}
+
+.tn-hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.tn-hud-alt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.tn-hud-alt svg {
+  width: 16px;
+  height: 16px;
+  color: #38bdf8;
+}
+
+.tn-hud-alt b {
+  color: #7dd3fc;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tn-hud-time {
+  white-space: nowrap;
+}
+
+.tn-hud-time b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #34d399;
+}
+
+.tn-timer-track {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(30, 41, 59, 0.9);
+  overflow: hidden;
+}
+
+.tn-timer-track u {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #38bdf8, #34d399);
+  transform-origin: left;
+  transition: transform 0.1s linear;
+}
+
+.tn-hud[data-state='mid'] .tn-hud-time b { color: #fbbf24; }
+.tn-hud[data-state='mid'] .tn-timer-track u { background: #fbbf24; }
+.tn-hud[data-state='low'] .tn-hud-time b { color: #fb7185; }
+.tn-hud[data-state='low'] .tn-timer-track u { background: #f43f5e; }
+
+.tn-flag {
+  margin-right: 0.35em;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  font-weight: 400;
+}
+
+.tn-hint-line {
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: 12px;
+  background: var(--tn-glass);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+/* Hints, under the timer (as in the sample's telemetry pills). */
+.tn-hints {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.tn-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 1px solid var(--tn-line);
+  border-radius: 12px;
+  background: var(--tn-glass);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+  font: inherit;
+  font-size: 0.74rem;
+  transition: transform 0.2s, border-color 0.2s, opacity 0.2s;
+}
+
+.tn-hint svg {
+  width: 14px;
+  height: 14px;
+  color: #38bdf8;
+}
+
+.tn-hint small {
+  font-family: var(--tn-mono);
+  font-size: 0.66rem;
+  color: #fbbf24;
+}
+
+.tn-hint:disabled {
+  opacity: 0.4;
+}
+
+@media (hover: hover) {
+  .tn-hint:hover:not(:disabled) {
+    transform: translateY(-1px);
+    border-color: rgba(56, 189, 248, 0.7);
+  }
+}
+
+.tn-loading {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  color: var(--tn-ink-2);
+}
+
+.tn-loading[hidden] {
+  display: none;
+}
+
+/* The bottom, over the globe: the log and the answer bar (or the answer card). */
+.tn-panel {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 520px;
+  margin: auto auto 0;
+  padding: 0 12px max(12px, env(safe-area-inset-bottom));
+}
+
+.tn-play {
+  /* minmax(0, …): a column never wider than the screen, whatever is in it. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+/* The sample's glass panels. */
+.tn-log,
+.tn-answer,
+.tn-suggest,
+.tn-choice-wrap {
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  background: rgba(10, 18, 34, 0.78);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+/* Spoken only (aria-live): what happened, for a screen reader. */
+.tn-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tn-log {
+  display: flex;
+  flex-direction: column;
+  max-height: 168px;
+  padding: 10px 12px;
+  border-radius: 18px;
+}
+
+.tn-log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--tn-mono);
+  font-size: 0.68rem;
+  color: #94a3b8;
+}
+
+.tn-log-head {
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+}
+
+.tn-log-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tn-log-title i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22d3ee;
+}
+
+.tn-log-empty {
+  margin: 0;
+  padding: 6px 0;
+  text-align: center;
+  font-size: 0.74rem;
+  font-style: italic;
+  color: #94a3b8;
+}
+
+.tn-log-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 2px 0 0;
+  overflow-y: auto;
+  display: grid;
+  gap: 6px;
+  min-height: 0;
+}
+
+.tn-log-list:empty {
+  display: none;
+}
+
+.tn-log-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid rgba(30, 41, 59, 0.8);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.7);
+  font-size: 0.8rem;
+  animation: rise 0.25s both ease-out;
+}
+
+.tn-log-name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-weight: 500;
+  color: #e2e8f0;
+}
+
+.tn-log-name > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tn-log-badge {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(244, 63, 94, 0.3);
+  background: rgba(244, 63, 94, 0.15);
+  color: #fb7185;
+  font-family: var(--tn-mono);
+  font-size: 0.64rem;
+  white-space: nowrap;
+}
+
+.tn-log-list li.near .tn-log-badge {
+  border-color: rgba(245, 158, 11, 0.3);
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+}
+
+
+/* The answer bar: globe icon, the name, Teka, Pas. */
+.tn-input-wrap {
+  position: relative;
+}
+
+.tn-answer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-color: rgba(14, 165, 233, 0.35);
+  border-radius: 18px;
+}
+
+.tn-answer-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  color: #38bdf8;
+}
+
+.tn-answer input {
+  flex: 1;
+  width: 0; /* not its built-in width: it takes what Teka and Pas leave */
+  min-width: 0;
+  height: 40px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 16px; /* no zoom on iOS */
+}
+
+.tn-answer input::placeholder {
+  color: #94a3b8;
+}
+
+.tn-answer input:focus {
+  outline: none;
+}
+
+.tn-go {
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #0ea5e9;
+  color: #020617;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  box-shadow: 0 10px 15px -3px rgba(14, 165, 233, 0.25);
+}
+
+.tn-pas {
+  flex: none;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid rgba(51, 65, 85, 0.8);
+  border-radius: 12px;
+  background: rgba(30, 41, 59, 0.9);
+  color: #cbd5e1;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .tn-go:hover { background: #38bdf8; }
+  .tn-pas:hover { border-color: rgba(244, 63, 94, 0.4); color: #fda4af; }
+}
+
+.tn-pas-wide {
+  width: 100%;
+}
+
+/* Pas counts down until it may be used. */
+.tn-pas:disabled {
+  opacity: 0.45;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Suggestions, above the bar. */
+.tn-suggest {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 3;
+  max-height: 220px;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-color: rgba(56, 189, 248, 0.4);
+  border-radius: 18px;
+}
+
+.tn-suggest li + li {
+  border-top: 1px solid rgba(30, 41, 59, 0.7);
+}
+
+.tn-suggest button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+}
+
+.tn-suggest li:first-child button,
+.tn-suggest button:hover {
+  background: rgba(14, 165, 233, 0.16);
+}
+
+.tn-sg-name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.tn-suggest small {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--tn-mono);
+  font-size: 0.68rem;
+  color: #94a3b8;
+}
+
+/* Mudah: four choices and Pas. */
+.tn-choice-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px;
+  border-radius: 18px;
+}
+
+.tn-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tn-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 6px 10px;
+  border: 1px solid var(--tn-line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--tn-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.tn-key {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--tn-ink-2);
+  font-size: 0.72rem;
+}
+
+.tn-choice .tn-flag {
+  margin-right: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.tn-choice-name {
+  min-width: 0;
+}
+
+.tn-choice.right {
+  background: #1d7a52;
+  border-color: #2bc48a;
+}
+
+.tn-choice.wrong {
+  background: #7a2530;
+  border-color: #ef5350;
+}
+
+@media (pointer: coarse) {
+  .tn-key { display: none; }
+}
+
+/* The answer card, in the middle over the dimmed, blurred game. */
+.tn-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: rgba(2, 6, 23, 0.72);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  overflow-y: auto;
+  animation: tn-fade 0.25s both;
+}
+
+@keyframes tn-fade {
+  from { opacity: 0; }
+}
+
+.tn-reveal {
+  position: relative;
+  width: min(100%, 420px);
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 2px;
+  padding: 22px 18px 18px;
+  border: 1px solid rgba(239, 83, 80, 0.3);
+  border-radius: 24px;
+  background: rgba(10, 22, 42, 0.92);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.8);
+  text-align: center;
+  animation: tn-card 0.3s both ease-out;
+}
+
+.tn-reveal.ok {
+  border-color: rgba(79, 195, 247, 0.35);
+}
+
+@keyframes tn-card {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+}
+
+.tn-reveal-tag {
+  padding: 3px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(239, 83, 80, 0.35);
+  background: rgba(239, 83, 80, 0.16);
+  color: #ff8a80;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tn-reveal.ok .tn-reveal-tag {
+  border-color: rgba(43, 196, 138, 0.35);
+  background: rgba(43, 196, 138, 0.18);
+  color: #7ee0a8;
+}
+
+.tn-reveal-flag {
+  margin-top: 6px;
+  font-size: 2.8rem;
+  line-height: 1.1;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+}
+
+.tn-reveal h2 {
+  margin: 0;
+  font-size: 1.45rem;
+  line-height: 1.15;
+  color: #fff;
+}
+
+.tn-reveal-en {
+  margin: 0 0 8px;
+  font-size: 0.76rem;
+  color: var(--tn-ink-2);
+}
+
+.tn-reveal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(150, 190, 255, 0.12);
+  border-radius: 16px;
+  background: rgba(5, 11, 22, 0.6);
+  text-align: left;
+}
+
+.tn-reveal-grid dt {
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tn-ink-2);
+}
+
+.tn-reveal-grid dd {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.tn-rv-points {
+  color: #4fc3f7;
+  font-variant-numeric: tabular-nums;
+}
+
+.tn-rv-points.neg {
+  color: #ff8a80;
+}
+
+.tn-rv-time {
+  color: #7ee0a8;
+  font-variant-numeric: tabular-nums;
+}
+
+.tn-reveal-final {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid rgba(79, 195, 247, 0.3);
+  border-radius: 16px;
+  background: rgba(20, 60, 100, 0.35);
+}
+
+.tn-reveal-final small {
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9fd0ff;
+}
+
+.tn-reveal-final b {
+  font-size: 1.7rem;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+.tn-reveal-final span {
+  font-size: 0.78rem;
+  color: var(--tn-ink-2);
+}
+
+.tn-reveal-next {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(90deg, #29b6f6, #26c6da);
+  color: #04121f;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  box-shadow: 0 10px 24px -10px rgba(41, 182, 246, 0.6);
+}
+
+/* ---------- result ---------- */
+.tn-result {
+  display: grid;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.tn-result-icon {
+  justify-self: center;
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+.tn-result-points {
+  text-align: center;
+  line-height: 1;
+}
+
+.tn-result-points b {
+  display: block;
+  font-size: 3rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.tn-result-points small {
+  color: var(--ink-2);
+}
+
+.tn-result-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.tn-result-stats div {
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 10px 6px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+
+.tn-result-stats dt {
+  font-size: 0.72rem;
+  color: var(--ink-2);
+}
+
+.tn-result-stats dd {
+  margin: 2px 0 0;
+  font-weight: 800;
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tn-result-reason {
+  margin: 0;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+}
+
+.res-submit {
+  min-height: 24px;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+
+.res-submit.ok {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.res-submit.err {
+  color: var(--bad);
+}
+
+.tn-result-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.tn-result-list:empty {
+  display: none;
+}
+
+.tn-result-list li {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  padding: 8px 14px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
+}
+
+.tn-result-list li:first-child {
+  border-top: 0;
+}
+
+.tn-mark {
+  grid-row: span 2;
+  font-weight: 800;
+  color: var(--ok);
+}
+
+.tn-result-list li.miss .tn-mark {
+  color: var(--bad);
+}
+
+.tn-result-list small {
+  grid-column: 2;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+
+.tn-result-list small:empty {
+  display: none;
+}
+
+.tn-result-list em {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tn-result-list li.miss em {
+  color: var(--muted);
+}
+
+.tn-result-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.tn-result-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tn-log-list li,
+  .tn-modal,
+  .tn-reveal {
+    animation: none;
+  }
+}
+
+/* A short screen (most often a phone with its keyboard up): the log shrinks to its latest
+   guesses, without its heading, and goes until there is a guess, so the globe keeps its room. */
+@media (max-height: 560px) {
+  .tn-log {
+    max-height: 84px;
+    padding: 6px 8px;
+  }
+
+  .tn-log-head,
+  .tn-log-empty {
+    display: none;
+  }
+
+  .tn-log.empty {
+    display: none;
+  }
+}

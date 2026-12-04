@@ -24,6 +24,7 @@ AppsWarga app (hub repo: `nullifye/arcade`). Static site on GitHub Pages, no bui
 | Bina Kata (trace Malay words on a 4×4 board) | [`bina-kata/`](bina-kata/) | https://nullifye.github.io/warga-games/bina-kata/ |
 | Sudoku (daily and four levels, puzzles made in code) | [`sudoku/`](sudoku/) | https://nullifye.github.io/warga-games/sudoku/ |
 | Karom (carrom in 3D, against the AI or a friend) | [`karom/`](karom/) | https://nullifye.github.io/warga-games/karom/ |
+| Teka Negara (name the country lit up on a 3D globe) | [`teka-negara/`](teka-negara/) | https://nullifye.github.io/warga-games/teka-negara/ |
 
 The site root redirects to the hub. Each game shows its version at the bottom of its home
 screen (tap it for a fresh reload); bump it when the game changes.
@@ -123,10 +124,11 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Jalan Pulang | 60,000 | 200 |
 | Lif Fakulti | 50,000 | 100 |
 | Uji Minda | 220 | 30 |
-| Raja Ping Pong | 1,500 | 50 |
+| Raja Ping Pong | 2,000 | 50 |
 | Bina Kata | 6,000 | 150 |
 | Sudoku | 4,125 | 160 |
 | Karom | 2,000 | 200 |
+| Teka Negara | 300,000 | 2,500 |
 
 ## Teka Kata
 
@@ -979,3 +981,70 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   frames a second, not 60), and not at all while the page is hidden. On a weaker phone (4 GB of
   memory or 4 cores or fewer, where the browser says) the shadow map is 1024 instead of 2048 and
   the picture at most 1.5× the screen's pixels. Synthesised sounds (`karom/js/sound.js`).
+
+## Teka Negara
+
+- One country lights up yellow on a 3D globe; name it within **25 seconds**. The camera flies
+  to it and starts close (sized to the country, so even Singapore fills the view), then widens
+  its view as the clock runs, so a quick answer is a harder one. The player can't turn or zoom
+  the globe (only the Zoom Keluar hint pulls it back). The clock runs from the moment the
+  country shows, the flight included, and an answer counts only after 1 s.
+- The game takes the whole window: the globe fills it, with the bar and the answer panel over it
+  and the view centred on the part between them. A HUD under the bar shows the camera's height
+  (`Altitud: 6,828 km`), the clock (`Masa: 11.7s`) and its bar, green, then amber under 55%,
+  red under 25%. The level and the run (`Biasa · 🔥 3 ×1.3`) show under the title.
+- **Biasa** and **Sukar**: type the name, in Malay or English or another common name (Burma,
+  UAE, Turkiye…) in full, or pick it from the suggestions (flag, Malay name, English name); a
+  slip ('Filipine') or an unfinished name ('Jep') isn't taken. 3 tries. A wrong guess lights
+  that country orange (within 1,500 km) or red, draws an arc from it and adds it to the **Log
+  Telemetri Tekaan** above the answer bar, with how far and which way
+  (`4,376 km · ↗ Timur Laut`). **Mudah**: one of four, from the same continent, one try.
+  **Survival**: typed, until a country is missed; the well-known countries (as Biasa) until 15
+  are named, then all. The log, the answer bar, the suggestions, the HUD and the hint pills
+  follow the GeoTeka sample's look; on a short screen (the phone's keyboard up) the log shrinks
+  to its latest guesses.
+- Each answer shows as a card in the middle of the screen, over the dimmed game: Jawapan tepat
+  / Masa tamat / Cubaan habis / Dilangkau, the flag, the Malay and English names, the capital,
+  continent, the country's points and the time taken; after the last country, the game's total.
+- **Cabaran Harian**: 10 countries for everyone that day (seeded by the date), at Biasa, one try
+  a day (`p_daily`), saved after every country so closing the app mid-game still counts it.
+  Main Bebas leaves out today's daily countries (so it can't be used to learn the answers) and
+  the last 30 countries it asked (`teka-negara.recent`), so games don't repeat.
+- Points for a country named: 400, plus up to 600 for the time left; × 1 / 0.6 / 0.3 for the
+  first, second or third try; × 0.5 with the **Ibu Negara** hint (the continent and the capital;
+  a capital with the country's name in it, such as Singapura or Bandar Kuwait, is not shown);
+  × the level (Mudah 0.35, Biasa 1, Sukar 1.5); × 0.9 with **Sempadan negara** on (home screen,
+  off at first: borders shown all game, else only with the answer); × 1.1 for each country
+  named in a row before it, up to × 1.5. **Pas**, a miss or the clock running out scores
+  nothing and ends the run. **Zoom Keluar** (the camera pulls back 0.55 globe radii for the
+  rest of the country) costs 10 off the score at once, named or not; the score may dip below 0
+  during a game, and a game counts at least 0. At most 2,250 a country, a 10-country game
+  20,250 (Sukar), 13,500 (Biasa, the daily) or 4,725 (Mudah); Survival over all 168 countries
+  asked 250,500.
+- Fair across levels (the boards add up every game, so it's points a minute that count;
+  simulated for casual, good and expert players): **Pas** only after **12 s**, since skipping
+  every country not known at once paid up to twice what trying did (Sukar, casual: 6,295 a
+  minute against 3,067; with the wait, 3,100); Mudah × 0.35, not 0.5, since at 0.5 it paid a
+  casual player more than Biasa (4,318 against 3,192; now 3,022); Survival starts with Biasa's
+  countries, not only the best known, since restarting it was a casual player's best farm (4,634;
+  now 3,301). For a strong player Sukar pays most, as it should.
+- Score limits: 300,000 (above Survival's ceiling); a country takes at least 1 s plus the tap to
+  go on, so under ~2,200 a second even for an instant answer every time; 2,500.
+- **Imej Bumi sebenar** (home screen, off at first): the land drawn over NASA's Blue Marble photo
+  instead of flat colours, the country asked tinted over it. The photo (1.5 MB) loads from
+  jsDelivr only when picked; if it can't, the flat map stays. The photo and the map are kept in
+  Cache Storage (`teka-negara-1`) after the first load; the Versi button's reload clears it.
+- Flags (emoji, from each country's ISO code) beside the names in Mudah's choices, the
+  suggestions, wrong guesses, the answer and the result list. Phones and Macs show the flag;
+  Windows shows the two letters. Kosovo has none.
+- Countries (`teka-negara/js/countries.js`): every sovereign country on the map, with its Malay
+  name, capital, continent and a tier: 1 well known, 2 fairly well known (Mudah, Biasa, the
+  daily), 3 harder (Sukar, later Survival), 0 too small to see on the globe (never asked, but may
+  be typed as a guess). Somaliland and Northern Cyprus light up as part of Somalia and Cyprus.
+- Map: Natural Earth 1:50m through world-atlas 2.0.2 (`teka-negara/data/`, see its NOTICE),
+  decoded in `js/geo.js` (rings made continuous across 180°, Antarctica closed over the pole),
+  drawn onto the globe's texture with a sharper patch round the country asked
+  (`js/globe.js`, Three.js from `shared/vendor/`). The map (740 KB) and Three.js load in the
+  background just after the home screen shows, not with it.
+- Rules in `teka-negara/js/rules.js`, unit-tested with the countries, the map decoding and the
+  globe's mapping (`teka-negara/tests/`). Synthesised sounds (`js/sound.js`).

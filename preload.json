@@ -487,6 +487,32 @@
       "shared/board.js",
       "shared/reload.js",
       "shared/icons.js"
+    ],
+    "teka-negara": [
+      "teka-negara/",
+      "shared/base.css",
+      "shared/puzzle-page.css",
+      "teka-negara/css/teka-negara.css",
+      "shared/theme-boot.js",
+      "teka-negara/js/main.js",
+      "teka-negara/js/rules.js",
+      "teka-negara/js/countries.js",
+      "shared/rng.js",
+      "teka-negara/js/geo.js",
+      "teka-negara/js/sound.js",
+      "shared/appswarga.js",
+      "shared/touch-buttons.js",
+      "shared/arked-link.js",
+      "shared/profile.js",
+      "shared/shared-store.js",
+      "shared/profile-options.js",
+      "shared/select.js",
+      "shared/uuid.js",
+      "shared/account.js",
+      "shared/config.js",
+      "shared/leaderboard.js",
+      "shared/board.js",
+      "shared/reload.js"
     ]
   }
 }
