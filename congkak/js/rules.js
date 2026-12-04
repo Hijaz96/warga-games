@@ -26,7 +26,7 @@ export const LEVELS = {
   mudah: { name: 'Mudah', depth: 0, width: 1, max: 100 },
   sederhana: { name: 'Sederhana', depth: 1, width: 3, max: 500 },
   susah: { name: 'Susah', depth: 2, width: 5, max: 800 },
-  pakar: { name: 'Pakar', depth: 4, width: 1, max: 1000 },
+  pakar: { name: 'Pakar', depth: 4, width: 1, max: 1500, near: 6 },
 };
 
 export function newGame(turn = PLAYER) {
@@ -144,19 +144,25 @@ function search(s, depth, me, alpha = -1e9, beta = 1e9) {
 
 /**
  * The AI's hole for `level`: Mudah plays at random; the others look `depth` moves ahead and pick
- * among the best `width` (Susah takes the best one most of the time, Pakar always).
+ * among the best `width` (Susah takes the best one most of the time). Pakar takes any move within
+ * `near` of its best (under half a marble in the store), so the same moves by the player don't
+ * always replay the same game: a won line can't just be repeated for its points.
  * `random` is injectable for tests.
  */
 export function chooseMove(s, level = 'mudah', random = Math.random) {
   const options = legalMoves(s, AI);
   if (!options.length) return -1;
-  const { depth, width } = LEVELS[level] ?? LEVELS.mudah;
+  const { depth, width, near } = LEVELS[level] ?? LEVELS.mudah;
   if (depth === 0) return options[Math.floor(random() * options.length)];
   const ranked = options.map((i) => {
     const next = clone(s);
     play(next, i);
     return { i, value: search(next, depth - 1, AI) + (next.turn === AI ? 2 : 0) };
   }).sort((a, b) => b.value - a.value);
+  if (near) {
+    const close = ranked.filter((m) => m.value >= ranked[0].value - near);
+    return close[Math.floor(random() * close.length)].i;
+  }
   const top = Math.min(ranked.length, width);
   const pick = level === 'susah' && random() < 0.87 ? 0 : Math.floor(random() * top);
   return ranked[pick].i;

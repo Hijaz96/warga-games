@@ -115,7 +115,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | 2048 | 100,000 | 500 |
 | Susun Blok | 100,000 | 200 |
 | Memori | 55,000 | 600 |
-| Congkak | 1,000 | 60 |
+| Congkak | 1,500 | 60 |
 | 9-Ball | 2,000 | 400 |
 | Pemadam | 1,000 | 100 |
 | Congak Matematik | 12,000 | 220 |
@@ -311,14 +311,19 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 ## Congkak
 
 - The traditional board against the AI: 7 holes a side with 7 marbles each, a store (rumah) at
-  each end. Osom (batu, gunting, kain) decides who starts. Sowing goes round the board,
+  each end. Osom (batu, gunting, kain) decides who starts; its result stands until the round is
+  played out (`congkak.osom`), so leaving and starting again keeps who starts rather than
+  playing the osom again. Sowing goes round the board,
   skipping the opponent's store; the last marble in your own store gives another turn, in a
   filled hole you pick them all up and carry on, in your own empty hole you capture it and the
   hole opposite (tembak). The round ends when a row is empty. Rules and the AI are in
   `congkak/js/rules.js` (unit-tested).
 - AI levels: Mudah plays at random; Sederhana, Susah and Pakar look 1, 2 and 4 moves ahead.
-  Only a win scores: 55–100% of the level's maximum (100, 500, 800, 1,000), more for a fuller
-  store.
+  Pakar picks at random among the moves within 6 of its best (under half a marble), so the same
+  player moves don't always replay the same game. Only a win scores: 55–100% of the level's
+  maximum (100, 500, 800, 1,500), more for a fuller store. Going first matters most at Pakar (a
+  strong simulated player always wins going first and never going second), so its maximum is
+  set for a strong player to earn more a minute there than at Susah.
 - 3D with Three.js (`shared/vendor/`, fetched while the home screen shows): a maroon
   lacquered board with carved stars and ferns, glass marbles, and a hand that scoops and sows
   them one by one while the camera follows it. Each hole's and store's count sits beside it,

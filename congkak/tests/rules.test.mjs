@@ -127,13 +127,29 @@ test('Pakar always takes a capture worth more than any other move', () => {
   assert.equal(chooseMove(s, 'pakar', seeded()), 12);
 });
 
+test('Pakar varies its play: the same player moves don\'t always replay the same game', () => {
+  const games = new Set();
+  for (let g = 0; g < 12; g++) {
+    const random = seeded(100 + g);
+    const s = newGame(AI);
+    const moves = [];
+    while (!s.over) {
+      const i = s.turn === AI ? chooseMove(s, 'pakar', random) : legalMoves(s)[0];
+      moves.push(i);
+      play(s, i);
+    }
+    games.add(moves.join(','));
+  }
+  assert.ok(games.size > 1, `${games.size} distinct games`);
+});
+
 test('points: nothing for a loss or draw, 55–100% of the level maximum for a win', () => {
   const win = { holes: Array(14).fill(0), stores: [60, 38], turn: 0, over: true };
   for (const [level, { max }] of Object.entries(LEVELS)) {
     const pts = roundPoints(win, level);
     assert.ok(pts >= max * 0.55 && pts <= max, `${level}: ${pts}`);
   }
-  assert.equal(roundPoints({ ...win, stores: [98, 0] }, 'pakar'), 1000);
+  assert.equal(roundPoints({ ...win, stores: [98, 0] }, 'pakar'), 1500);
   assert.equal(roundPoints({ ...win, stores: [49, 49] }, 'pakar'), 0);
   assert.equal(roundPoints({ ...win, stores: [40, 58] }, 'pakar'), 0);
   assert.equal(roundPoints({ ...win, over: false }, 'pakar'), 0);
