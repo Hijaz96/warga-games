@@ -6,9 +6,11 @@
 // Every level lasts LEVEL_TIME seconds and brings a set number of customers; serve as many as you
 // can. Serve at least the level's target to go on to the next. Levels add to the
 // menu and ask for bigger orders, and some bring trouble:
+//  * orang baran can't wait: a few seconds, then they storm off, which costs one of five lives;
 //  * scammers (in dark glasses) take whatever tray they're handed and run without paying; left
-//    alone, they soon wander off, at no cost;
-//  * orang baran can't wait: a few seconds, then they storm off, which costs one of five lives.
+//    alone, they soon wander off, at no cost. No level brings them now; the rule stays.
+// Anyone else waits a while, then just walks off, at no cost. Handing over the wrong order costs
+// a life. Every level starts with all five lives again.
 //
 // Ayam goreng and teh tarik run out: when a station is empty, tapping it makes a fresh batch,
 // which takes a few seconds. The rest are always there.
@@ -16,6 +18,11 @@
 // The customers and their orders come from their own seeded generator for each level, never from
 // what the player does, so a Cabaran Harian brings the same people with the same orders for
 // everyone that day.
+//
+// Cabaran Harian is one level, picked from the day's seed, with a single life: customers keep
+// coming for the whole LEVEL_TIME (one every DAILY_GAP seconds or so), and there's no target:
+// the more served, the higher the score. It ends when the time is up ('done') or the life is
+// lost ('lives').
 import { mulberry32, hashString } from '../../shared/rng.js';
 
 export const DT = 1 / 60;
@@ -23,6 +30,10 @@ export const DT = 1 / 60;
 /** Places at the counter; anyone else waits in the queue behind. */
 export const SLOTS = 4;
 export const LIVES = 5;
+/** Cabaran Harian has a single life. */
+export const DAILY_LIVES = 1;
+/** In Cabaran Harian, a customer comes about this many seconds after the last, all level long. */
+export const DAILY_GAP = 1;
 
 /** What the stall sells. Every item served is worth ITEM_POINTS (doubled when served at once). */
 export const ITEMS = {
@@ -41,26 +52,25 @@ export const AIR = ['teh', 'sirap'];
 export const STATIONS = ['nasi', ...LAUK, ...AIR];
 
 /** Every level lasts this many seconds. */
-export const LEVEL_TIME = 15;
+export const LEVEL_TIME = 30;
 
 /**
  * The ten levels: customers who come, how many must be served to pass, what the level adds to the
  * menu, how many items its orders have, and how many of the customers are scammers and orang
- * baran. Nobody can serve them all in 15 seconds; the targets follow what a quick player manages
- * (simulated at a tap every 0.6 s, reading each order perfectly: about 10 served at level 1, 5 by
- * level 10), so the last levels take real speed.
+ * baran. Nobody can serve them all in 30 seconds: the targets fall as the orders grow, so the
+ * last levels take real speed.
  */
 export const LEVELS = [
-  { count: 10, target: 6, adds: ['nasi', 'sirap'], sizes: [1] },
-  { count: 12, target: 7, adds: ['telur'], sizes: [1, 2] },
-  { count: 14, target: 7, adds: [], sizes: [1, 2], scam: 3 },
-  { count: 16, target: 7, adds: ['teh'], sizes: [1, 2] },
-  { count: 18, target: 6, adds: [], sizes: [2, 3], scam: 3 },
-  { count: 20, target: 6, adds: ['rendang'], sizes: [2, 3], baran: 2 },
-  { count: 22, target: 6, adds: [], sizes: [2, 3, 4], scam: 3 },
-  { count: 24, target: 5, adds: ['ayam'], sizes: [2, 3, 4] },
-  { count: 26, target: 5, adds: [], sizes: [3, 4, 5], baran: 2 },
-  { count: 30, target: 5, adds: [], sizes: [3, 4, 5], scam: 3 },
+  { count: 20, target: 15, adds: ['nasi', 'sirap'], sizes: [1] },
+  { count: 22, target: 14, adds: ['telur'], sizes: [1, 2] },
+  { count: 24, target: 13, adds: [], sizes: [1, 2], baran: 2 },
+  { count: 26, target: 12, adds: ['teh'], sizes: [1, 2] },
+  { count: 28, target: 11, adds: [], sizes: [2, 3] },
+  { count: 30, target: 10, adds: ['rendang'], sizes: [2, 3], baran: 2 },
+  { count: 32, target: 9, adds: [], sizes: [2, 3, 4] },
+  { count: 34, target: 8, adds: ['ayam'], sizes: [2, 3, 4] },
+  { count: 35, target: 7, adds: [], sizes: [3, 4, 5], baran: 2 },
+  { count: 35, target: 7, adds: [], sizes: [3, 4, 5], baran: 3 },
 ].map((l) => ({ scam: 0, baran: 0, ...l }));
 
 /** Customers arrive over the first ARRIVE_SPAN seconds of a level, so the last can still be served. */
@@ -78,10 +88,10 @@ export const BATCH = {
 };
 
 /**
- * Seconds a customer waits at the counter (the countdown over their head): the whole level for
- * most, a few for orang baran; a scammer wanders off after a while.
+ * Seconds a customer waits at the counter (the countdown over their head): a while for most,
+ * a few for orang baran; a scammer wanders off after a while.
  */
-export const PATIENCE = { normal: LEVEL_TIME, baran: 6, scam: 8 };
+export const PATIENCE = { normal: 15, baran: 6, scam: 8 };
 /** Who comes (only their look differs), and how often. */
 export const KINDS = {
   pelajar: { name: 'Pelajar', chance: 0.6 },
@@ -93,7 +103,7 @@ export const LOOKS = 4;
 
 /** In the queue, patience runs at half speed: they can see they're being served in turn. */
 export const QUEUE_PACE = 0.5;
-/** Handing over the wrong order: the customer loses this many seconds of patience. */
+/** Handing over the wrong order: the customer loses this many seconds of patience, and the player a life. */
 export const WRONG_PENALTY = 2;
 
 // ---------- orders ----------
@@ -139,24 +149,41 @@ export const maxOrderPoints = (level) => Math.max(...LEVELS[level].sizes) * ITEM
  */
 export const MAX_POINTS = LEVELS.reduce((n, l, i) => n + (l.count - l.scam) * maxOrderPoints(i) + LEVEL_TIME * TIME_BONUS, 0);
 /** Checked by the tests against a bot that serves everyone the moment they arrive. */
-export const MAX_POINTS_PER_SECOND = 100;
+export const MAX_POINTS_PER_SECOND = 200;
+
+/** Cabaran Harian's level (0-based) for the day's seed: the same for everyone that day. */
+export const dailyLevel = (seed) => Math.floor(mulberry32(hashString(`${seed}:daily`))() * LEVELS.length);
 
 /**
  * The customers of one level for one seed: call next() for each in turn, until peek() is
  * Infinity. They arrive spread over ARRIVE_SPAN seconds; the scammers and orang baran are
  * among them at random, never the first two.
+ *
+ * Endless (Cabaran Harian): they keep coming, one every DAILY_GAP seconds or so, until the
+ * level's time is up; each one from the third on is trouble at the level's own rate.
  */
-export function createSpawner(seed, level) {
-  const rng = mulberry32(hashString(`${seed}:${level}`));
+export function createSpawner(seed, level, { endless = false } = {}) {
+  const rng = mulberry32(hashString(`${seed}:${level}${endless ? ':daily' : ''}`));
   const kinds = Object.keys(KINDS);
   const pool = orderPool(level);
-  const { count, scam, baran } = LEVELS[level];
-  const gap = ARRIVE_SPAN / count;
+  const { scam, baran } = LEVELS[level];
+  const count = endless ? Infinity : LEVELS[level].count;
+  const gap = endless ? DAILY_GAP : ARRIVE_SPAN / count;
   // Who is trouble: pick their places in the line (from the third on).
-  const traits = Array(count).fill(null);
-  const free = Array.from({ length: count - 2 }, (_, i) => i + 2);
-  for (const [trait, n] of [['scam', scam], ['baran', baran]]) {
-    for (let i = 0; i < n; i++) traits[free.splice(Math.floor(rng() * free.length), 1)[0]] = trait;
+  const traits = [];
+  if (endless) {
+    const rate = { scam: scam / LEVELS[level].count, baran: baran / LEVELS[level].count };
+    traits.pick = (i) => {
+      if (i < 2) return null;
+      const u = rng();
+      return u < rate.scam ? 'scam' : u < rate.scam + rate.baran ? 'baran' : null;
+    };
+  } else {
+    traits.push(...Array(count).fill(null));
+    const free = Array.from({ length: count - 2 }, (_, i) => i + 2);
+    for (const [trait, n] of [['scam', scam], ['baran', baran]]) {
+      for (let i = 0; i < n; i++) traits[free.splice(Math.floor(rng() * free.length), 1)[0]] = trait;
+    }
   }
   let t = 0.3;
   let id = 0;
@@ -169,10 +196,10 @@ export function createSpawner(seed, level) {
     return kinds[0];
   };
   return {
-    peek: () => (id < count ? t : Infinity),
-    left: () => count - id,
+    peek: () => (id < count && t < LEVEL_TIME ? t : Infinity),
+    left: () => (endless ? Infinity : count - id),
     next() {
-      const trait = traits[id];
+      const trait = endless ? traits.pick(id) : traits[id];
       id += 1;
       const kind = pickKind();
       const sizes = pool[Math.floor(rng() * pool.length)];
@@ -192,14 +219,18 @@ function startLevel(g, level) {
   g.level = level;
   g.levelT = 0;
   g.levelServed = 0;
+  g.lives = maxLives(g); // every level starts with a full set
   g.stage = 'play';
   g.counter = Array(SLOTS).fill(null);
   g.queue = [];
   g.tray = emptyTray();
   g.stock = Object.fromEntries(Object.entries(BATCH).map(([k, b]) => [k, b.start]));
   g.batch = Object.fromEntries(Object.keys(BATCH).map((k) => [k, 0])); // seconds left on a batch, 0 for none
-  g.spawner = createSpawner(g.seed, level);
+  g.spawner = createSpawner(g.seed, level, { endless: g.daily });
 }
+
+/** Lives at the start of each level: five, or one in Cabaran Harian. */
+export const maxLives = (g) => (g.daily ? DAILY_LIVES : LIVES);
 
 export function createGame({ seed, daily = false }) {
   const g = {
@@ -207,7 +238,7 @@ export function createGame({ seed, daily = false }) {
     t: 0, // seconds played, over all levels
     daily,
     over: false,
-    reason: null, // 'win' | 'time' (target missed) | 'lives' | 'quit'
+    reason: null, // 'win' | 'time' (target missed) | 'done' (Cabaran Harian's time up) | 'lives' | 'quit'
     lives: LIVES,
     score: 0,
     served: 0,
@@ -217,7 +248,7 @@ export function createGame({ seed, daily = false }) {
     cleared: 0, // levels cleared
     bonus: 0, // the time bonus of the last level cleared
   };
-  startLevel(g, 0);
+  startLevel(g, daily ? dailyLevel(seed) : 0);
   return g;
 }
 
@@ -315,7 +346,8 @@ export function bin(g) {
  * Hands the tray to the customer at a place at the counter:
  *  * the right order: they pay and go ({ result: 'serve', points, customer, slot });
  *  * a scammer: grabs whatever tray it is and runs without paying ({ result: 'scam', … });
- *  * the wrong order: they wait on, a little less patient, and the tray stays ({ result: 'wrong', … });
+ *  * the wrong order: they wait on, a little less patient, the tray stays and a life is lost
+ *    ({ result: 'wrong', … }; with the last life, the game is over);
  *  * nobody there, or an empty tray: { result: 'none' }.
  */
 export function serve(g, slot) {
@@ -330,6 +362,8 @@ export function serve(g, slot) {
   if (!matches(c.order, g.tray)) {
     c.wait = Math.min(patienceOf(c) - DT, c.wait + WRONG_PENALTY);
     g.wrong += 1;
+    g.lives -= 1;
+    if (g.lives <= 0) end(g, 'lives');
     return { result: 'wrong', customer: c, slot };
   }
   const points = pointsFor(c);
@@ -341,8 +375,15 @@ export function serve(g, slot) {
   return { result: 'serve', points, customer: c, slot };
 }
 
-/** The level is over: through to the next with the target met (the last level wins), else out. */
+/**
+ * The level is over: through to the next with the target met (the last level wins), else out.
+ * Cabaran Harian has no target: its one level just ends.
+ */
 function finishLevel(g, events) {
+  if (g.daily) {
+    end(g, 'done');
+    return;
+  }
   if (g.levelServed < levelOf(g).target) {
     end(g, 'time');
     return;
@@ -372,11 +413,11 @@ function seat(g, events) {
   }
 }
 
-/** Patience gone: a scammer just wanders off; anyone else storms off, costing a life. */
+/** Patience gone: an orang baran storms off, costing a life; anyone else just walks off. */
 function walkOff(g, c, slot, events) {
   if (slot >= 0) g.counter[slot] = null;
   else g.queue = g.queue.filter((q) => q !== c);
-  if (c.trait === 'scam') {
+  if (c.trait !== 'baran') {
     events.push({ type: 'wander', customer: c, slot });
     return;
   }

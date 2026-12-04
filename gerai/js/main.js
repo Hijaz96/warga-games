@@ -2,8 +2,8 @@
 // The rules are in rules.js (pure, unit-tested) and the stall on the page in stall.js; this file
 // drives them.
 import {
-  createGame, step, add, bin, serve, nextLevel, end, levelOf, timeLeft, countdownText,
-  DT, LIVES, LEVELS, LEVEL_TIME, BATCH, STATIONS, SLOTS, ITEMS, PATIENCE,
+  createGame, step, add, bin, serve, nextLevel, end, levelOf, timeLeft, countdownText, maxLives, menuAt,
+  DT, LEVELS, LEVEL_TIME, BATCH, STATIONS, SLOTS, ITEMS, PATIENCE,
 } from './rules.js';
 import { buildStall, resetStall, renderStall, floatAt, bump, KEYS } from './stall.js';
 import { itemSvg, customerSvg } from './art.js';
@@ -120,11 +120,10 @@ function renderHome() {
   $('#daily-date').textContent = new Intl.DateTimeFormat('ms-MY', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kuala_Lumpur' }).format(new Date());
   const d = todaysDaily();
   if (d?.status === 'done') {
-    const reached = d.result.reason === 'win' ? 'semua 10 level selesai' : `sampai Level ${d.result.level}`;
-    $('#daily-status').textContent = `Selesai: ${fmt(d.result.points)} mata, ${reached}. Cabaran baharu esok!`;
+    $('#daily-status').textContent = `Selesai: ${fmt(d.result.points)} mata, ${fmt(d.result.served)} pelanggan dilayan di Level ${d.result.level}. Cabaran baharu esok!`;
     $('#btn-daily').textContent = 'Keputusan';
   } else {
-    $('#daily-status').textContent = 'Sama untuk semua pemain. Satu cubaan sehari.';
+    $('#daily-status').textContent = `Satu level rawak, ${LEVEL_TIME} saat, satu nyawa. Sama untuk semua pemain, satu cubaan sehari.`;
     $('#btn-daily').textContent = 'Main';
   }
 }
@@ -170,12 +169,12 @@ function startRound({ daily, date, seed }) {
   render();
   const card = h('div');
   card.append(
-    h('p', 'gr-level', `${daily ? 'Cabaran Harian' : 'Main Bebas'} · ${LEVELS.length} level`),
+    h('p', 'gr-level', daily ? `Cabaran Harian · Level ${session.g.level + 1}` : `Main Bebas · ${LEVELS.length} level`),
     h('h2', null, 'Waktu rehat!'),
     h('p', null, daily
-      ? 'Semua orang nak makan sebelum kelas sambung. Satu cubaan sahaja, dan ia bermula bila gerai dibuka.'
+      ? `Pelanggan tak putus-putus selama ${LEVEL_TIME} saat, dan anda ada satu nyawa sahaja. Satu cubaan, dan ia bermula bila gerai dibuka.`
       : `${LEVELS.length} level, ${LEVEL_TIME} saat setiap satu. Layan seramai boleh!`),
-    levelBrief(0),
+    daily ? dailyBrief(session.g.level) : levelBrief(0),
   );
   const btn = h('button', 'btn btn-gold', 'Buka gerai');
   btn.type = 'button';
@@ -186,8 +185,8 @@ function startRound({ daily, date, seed }) {
 }
 
 /**
- * A level's card: its goal ("Layan sekurang-kurangnya 7 daripada 12 pelanggan dalam 15 saat"),
- * then what's new: the menu, bigger orders, scammers, orang baran.
+ * A level's card: its goal ("Layan sekurang-kurangnya 7 daripada 12 pelanggan dalam 30 saat"),
+ * then what's new: the menu, bigger orders, orang baran (or scammers).
  */
 function levelBrief(level) {
   const L = LEVELS[level];
@@ -223,6 +222,38 @@ function levelBrief(level) {
   };
   if (L.scam) warn('scam', `Awas! ${L.scam} scammer`, 'Bercermin mata hitam. Kalau dilayan, dia lari tanpa bayar. Biarkan saja!', 'pelajar', 2);
   if (L.baran) warn('baran', `${L.baran} orang baran`, `Hanya sabar ${PATIENCE.baran} saat. Layan dia dulu!`, 'pakguard', 0);
+  return box;
+}
+
+/**
+ * Cabaran Harian's card: no target, just serve as many as possible; the whole menu of the day's
+ * level, how big the orders are, and whether orang baran come.
+ */
+function dailyBrief(level) {
+  const L = LEVELS[level];
+  const box = h('div', 'gr-brief');
+  const goal = h('p', 'gr-goal');
+  goal.append(h('b', null, `Level ${level + 1}`), ` · ${LEVEL_TIME} saat. Lagi ramai dilayan, `, h('b', null, 'lagi tinggi markah'), '!');
+  box.append(goal);
+  const menu = h('div', 'gr-menu');
+  for (const k of menuAt(level)) {
+    const item = h('span', 'gr-menu-item');
+    item.innerHTML = itemSvg(k);
+    item.append(h('span', null, ITEMS[k].name));
+    menu.append(item);
+  }
+  const most = Math.max(...L.sizes);
+  const least = Math.min(...L.sizes);
+  box.append(h('p', 'gr-menu-label', 'Menu'), menu, h('p', 'gr-menu-note', `Pesanan ${least === most ? most : `${least}–${most}`} item. Salah bagi pesanan, gerai tutup!`));
+  if (L.baran) {
+    const row = h('div', 'gr-warn gr-warn-baran');
+    const pic = h('span', 'gr-warn-pic');
+    pic.innerHTML = customerSvg('pakguard', 0, 'ok', 'baran');
+    const words = h('span');
+    words.append(h('b', null, 'Awas orang baran'), h('span', null, `Hanya sabar ${PATIENCE.baran} saat. Layan dia dulu!`));
+    row.append(pic, words);
+    box.append(row);
+  }
   return box;
 }
 
@@ -404,14 +435,14 @@ function onEvent(e) {
       break;
     }
     case 'angry':
-      floatAt(e.slot, e.customer.trait === 'baran' ? 'Lambat!!' : pick(HUFF), 'bad');
+      floatAt(e.slot, 'Lambat!!', 'bad');
       playSound('angry');
       appsWargaHaptic('notification', 'error');
       bump($('#lives'), 'shake');
       break;
     case 'wander':
-      // A scammer left alone gives up: no harm done.
-      floatAt(e.slot, 'Tak jadi…', 'say');
+      // Tired of waiting (or a scammer left alone): they walk off, no harm done.
+      floatAt(e.slot, e.customer.trait === 'scam' ? 'Tak jadi…' : pick(HUFF), 'say');
       break;
     case 'clear':
       // The level's time is up with its target met (or everyone is done): on to the next. After
@@ -427,14 +458,14 @@ function onEvent(e) {
 /** The game has ended (time, lives, or level 5 won): let the last moment show, then the result. */
 function gameOver(s, reason) {
   s.phase = 'over';
-  if (reason === 'win') {
+  if (reason === 'win' || reason === 'done') {
     playSound('bell');
-    toast('Semua 10 level selesai!');
+    toast(reason === 'win' ? 'Semua 10 level selesai!' : `Masa tamat! ${fmt(s.g.served)} pelanggan dilayan.`);
   } else {
     playSound('over');
-    toast(reason === 'time' ? 'Masa habis!' : 'Pelanggan semua dah lari…');
+    toast(reason === 'time' ? 'Masa habis!' : 'Nyawa dah habis…');
   }
-  appsWargaHaptic('notification', reason === 'win' ? 'success' : 'warning');
+  appsWargaHaptic('notification', reason === 'win' || reason === 'done' ? 'success' : 'warning');
   overlay(null);
   setTimeout(() => session === s && finish(reason), 1400);
 }
@@ -464,7 +495,8 @@ function record(result) {
   storeSet(K.stats, t);
   if (result.daily) {
     storeSet(K.daily, { date: result.date, status: 'done', result });
-    recordProgress({ date: result.date, status: 'done', won: result.reason === 'win', score: result.points });
+    // Cabaran Harian is won by lasting the whole time with the one life.
+    recordProgress({ date: result.date, status: 'done', won: result.reason === 'done', score: result.points });
   }
   const send = result.daily || result.points > 0;
   lastResult = { ...result, best: best && result.points > 0, submit: { status: send ? 'pending' : 'skipped' } };
@@ -495,16 +527,18 @@ function render() {
   renderStall(g, hint);
   $('#game-sub').textContent = `${fmt(g.score)} mata`;
   $('#level').textContent = `Level ${g.level + 1}`;
-  $('#served').textContent = `${Math.min(g.levelServed, levelOf(g).target)}/${levelOf(g).target}`;
+  // Cabaran Harian has no target: just how many so far.
+  $('#served').textContent = g.daily ? String(g.levelServed) : `${Math.min(g.levelServed, levelOf(g).target)}/${levelOf(g).target}`;
   const left = timeLeft(g);
   $('#clock').textContent = countdownText(left);
   $('#clock-wrap').classList.toggle('soon', left <= 5 && g.stage === 'play' && !g.over);
   const lives = $('#lives');
-  if (lives.dataset.n !== String(g.lives)) {
-    lives.dataset.n = String(g.lives);
-    if (lives.children.length !== LIVES) lives.replaceChildren(...Array.from({ length: LIVES }, () => icon('heart')));
+  const most = maxLives(g);
+  if (lives.dataset.n !== `${g.lives}/${most}`) {
+    lives.dataset.n = `${g.lives}/${most}`;
+    if (lives.children.length !== most) lives.replaceChildren(...Array.from({ length: most }, () => icon('heart')));
     [...lives.children].forEach((el, i) => el.classList.toggle('lost', i >= g.lives));
-    lives.setAttribute('aria-label', `Kesabaran: ${g.lives} daripada ${LIVES}`);
+    lives.setAttribute('aria-label', `Nyawa: ${g.lives} daripada ${most}`);
   }
 }
 
@@ -574,8 +608,10 @@ function tapSlot(slot) {
   } else if (r.result === 'wrong') {
     floatAt(slot, 'Bukan ini!', 'bad');
     bump(el, 'shake');
+    bump($('#lives'), 'shake');
     playSound('wrong');
     appsWargaHaptic('notification', 'error');
+    if (s.g.over) gameOver(s, s.g.reason);
   } else if (s.g.counter[slot]) {
     toast('Dulang kosong. Ketik bahan dulu.');
   }
@@ -619,7 +655,8 @@ function onKey(e) {
 const REASON = {
   win: 'Semua 10 level selesai!',
   time: 'Masa habis sebelum sasaran level.',
-  lives: 'Lima pelanggan dah beredar. Gerai tutup!',
+  done: 'Masa tamat. Lagi ramai dilayan, lagi tinggi markah!',
+  lives: 'Nyawa dah habis. Gerai tutup!',
   quit: 'Anda berhenti sebelum tamat.',
   closed: 'Permainan ditutup sebelum tamat. Cubaan hari ini dikira dengan markah setakat itu.',
 };
@@ -634,9 +671,10 @@ function renderResult() {
   const badge = good ? icon('trophy') : r.reason === 'lives' ? icon('angry') : h('img', 'res-stall');
   if (badge.tagName === 'IMG') Object.assign(badge, { src: 'icon.svg', alt: '', width: 64, height: 64 });
   $('#res-badge').replaceChildren(badge);
-  $('#res-title').textContent = good ? 'Juara Gerai!' : r.reason === 'lives' ? 'Gerai Tutup!' : `Tamat di Level ${r.level}`;
+  $('#res-title').textContent = good ? 'Juara Gerai!' : r.reason === 'lives' ? 'Gerai Tutup!' : r.reason === 'done' ? 'Masa Tamat!' : `Tamat di Level ${r.level}`;
   $('#res-mode').textContent = `${r.daily ? 'Cabaran Harian' : 'Main Bebas'} · ${REASON[r.reason] ?? ''}`;
-  $('#res-level').textContent = `${r.cleared}/${LEVELS.length}`;
+  // Cabaran Harian plays one level: which one it was.
+  $('#res-level').textContent = r.daily ? String(r.level) : `${r.cleared}/${LEVELS.length}`;
   $('#res-served').textContent = fmt(r.served);
   $('#res-score').textContent = fmt(r.points);
   const extra = [];
@@ -708,7 +746,7 @@ async function submitResult(r) {
 async function shareResult() {
   const r = lastResult;
   const head = r.daily ? `${TITLE} · Cabaran Harian ${r.date ?? ''}`.trim() : `${TITLE} · Main Bebas`;
-  const levels = r.reason === 'win' ? 'Semua 10 level selesai!' : `Sampai Level ${r.level}`;
+  const levels = r.daily ? `Level ${r.level}` : r.reason === 'win' ? 'Semua 10 level selesai!' : `Sampai Level ${r.level}`;
   const text = `${head}\n🍛 ${levels} · ${fmt(r.served)} pelanggan dilayan\n${fmt(r.points)} mata`;
   const url = shareUrl();
   const viaApp = await appsWargaShare({ text, url, title: TITLE });

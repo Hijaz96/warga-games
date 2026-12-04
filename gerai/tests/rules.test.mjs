@@ -4,7 +4,7 @@ import {
   createGame, createSpawner, step, add, bin, serve, nextLevel, end, matches, pointsFor, menuAt, ordersFrom, orderSize,
   timeLeft, countdownText, secondsLeft, maxOrderPoints, emptyTray,
   DT, SLOTS, LIVES, LEVELS, LEVEL_TIME, BATCH, PATIENCE, WRONG_PENALTY, QUEUE_PACE, ITEM_POINTS, TIME_BONUS, STATIONS,
-  MAX_POINTS, MAX_POINTS_PER_SECOND,
+  MAX_POINTS, MAX_POINTS_PER_SECOND, DAILY_LIVES, DAILY_GAP, dailyLevel,
 } from '../js/rules.js';
 
 /** A game with no customers of its own, at a level: the test seats whoever it wants. */
@@ -34,27 +34,28 @@ function serveMany(g, n) {
   }
 }
 
-test('ten levels of 15 seconds, with the customers, menu, order sizes and trouble asked for', () => {
+test('ten levels of 30 seconds, with the customers, menu, order sizes and trouble asked for', () => {
   assert.equal(LEVELS.length, 10);
-  assert.equal(LEVEL_TIME, 15);
-  assert.deepEqual(LEVELS.map((l) => l.count), [10, 12, 14, 16, 18, 20, 22, 24, 26, 30]);
+  assert.equal(LEVEL_TIME, 30);
+  assert.deepEqual(LEVELS.map((l) => l.count), [20, 22, 24, 26, 28, 30, 32, 34, 35, 35]);
+  assert.deepEqual(LEVELS.map((l) => l.target), [15, 14, 13, 12, 11, 10, 9, 8, 7, 7]);
   assert.deepEqual(menuAt(0), ['nasi', 'sirap']);
   assert.deepEqual(LEVELS.map((l) => l.adds.join()), ['nasi,sirap', 'telur', '', 'teh', '', 'rendang', '', 'ayam', '', '']);
   assert.deepEqual([...menuAt(9)].sort(), [...STATIONS].sort(), 'the whole menu by the end');
   assert.deepEqual(LEVELS.map((l) => `${Math.min(...l.sizes)}-${Math.max(...l.sizes)}`),
     ['1-1', '1-2', '1-2', '1-2', '2-3', '2-3', '2-4', '2-4', '3-5', '3-5']);
-  assert.deepEqual(LEVELS.map((l) => l.scam), [0, 0, 3, 0, 3, 0, 3, 0, 0, 3]);
-  assert.deepEqual(LEVELS.map((l) => l.baran), [0, 0, 0, 0, 0, 2, 0, 0, 2, 0]);
+  assert.deepEqual(LEVELS.map((l) => l.scam), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(LEVELS.map((l) => l.baran), [0, 0, 2, 0, 0, 2, 0, 0, 2, 3]);
   for (const l of LEVELS) assert.ok(l.target > 0 && l.target <= l.count - l.scam);
 });
 
 test('the countdown shows whole seconds, rounded up', () => {
-  assert.equal(countdownText(15), '0:15');
-  assert.equal(countdownText(14.5), '0:15');
+  assert.equal(countdownText(30), '0:30');
+  assert.equal(countdownText(29.5), '0:30');
   assert.equal(countdownText(0), '0:00');
   const g = quiet(0);
   run(g, 1);
-  assert.ok(Math.abs(timeLeft(g) - 14) < 1e-6);
+  assert.ok(Math.abs(timeLeft(g) - 29) < 1e-6);
 });
 
 test('orders from a menu: lauk only on a plate, every order has something', () => {
@@ -137,13 +138,15 @@ test('the bin empties the tray, and what came from the batches is gone', () => {
   assert.equal(g.stock.ayam, BATCH.ayam.start - 1);
 });
 
-test('the right order is paid for and the customer goes; the wrong one costs patience', () => {
+test('the right order is paid for and the customer goes; the wrong one costs patience and a life', () => {
   const g = quiet();
   g.counter[2] = customer({ nasi: true, lauk: ['telur'], air: 'sirap' });
   assert.equal(serve(g, 2).result, 'none', 'empty tray');
   add(g, 'telur');
   assert.equal(serve(g, 2).result, 'wrong');
   assert.equal(g.counter[2].wait, WRONG_PENALTY);
+  assert.equal(g.lives, LIVES - 1);
+  assert.deepEqual(g.tray, { nasi: true, lauk: ['telur'], air: null }, 'the tray stays');
   add(g, 'sirap');
   const ok = serve(g, 2);
   assert.equal(ok.result, 'serve');
@@ -178,15 +181,39 @@ test('an orang baran waits only 6 seconds, then storms off, costing a life', () 
   const events = run(g, PATIENCE.baran + DT);
   assert.ok(events.some((e) => e.type === 'angry' && e.slot === 0));
   assert.equal(g.lives, LIVES - 1);
-  assert.ok(g.counter[1], 'an ordinary customer waits the whole level');
-  assert.equal(secondsLeft(g.counter[1]), LEVEL_TIME - PATIENCE.baran);
+  assert.ok(g.counter[1], 'an ordinary customer waits longer');
+  assert.equal(secondsLeft(g.counter[1]), PATIENCE.normal - PATIENCE.baran);
+});
+
+test('an ordinary customer waits 15 seconds, then walks off at no cost', () => {
+  const g = quiet();
+  g.counter[0] = customer(plain);
+  assert.equal(secondsLeft(g.counter[0]), 15);
+  const events = run(g, PATIENCE.normal + DT);
+  assert.ok(events.some((e) => e.type === 'wander' && e.slot === 0));
+  assert.ok(!events.some((e) => e.type === 'angry'));
+  assert.equal(g.counter[0], null);
+  assert.equal(g.lives, LIVES, 'no life lost');
+});
+
+test('five wrong orders end the game', () => {
+  const g = quiet();
+  g.counter[0] = customer({ nasi: true, lauk: ['telur'], air: null });
+  add(g, 'sirap');
+  for (let i = 0; i < LIVES; i++) {
+    g.counter[0].wait = 0;
+    assert.equal(serve(g, 0).result, 'wrong');
+  }
+  assert.equal(g.lives, 0);
+  assert.equal(g.over, true);
+  assert.equal(g.reason, 'lives');
 });
 
 test('points: 10 an item, up to double for no waiting, so bigger orders are worth more', () => {
   const two = { nasi: true, lauk: ['rendang'], air: null };
   const five = { nasi: true, lauk: ['telur', 'rendang', 'ayam'], air: 'teh' };
   assert.equal(pointsFor(customer(two)), 2 * ITEM_POINTS * 2);
-  assert.equal(pointsFor(customer(two, { wait: LEVEL_TIME / 2 })), 30, 'half the patience left');
+  assert.equal(pointsFor(customer(two, { wait: PATIENCE.normal / 2 })), 30, 'half the patience left');
   assert.equal(pointsFor(customer(five)), 100);
   assert.equal(maxOrderPoints(9), 100);
 });
@@ -208,8 +235,9 @@ test('the queue fills the counter from the left, and waits at half pace', () => 
   assert.ok(Math.abs(g.queue[0].wait - QUEUE_PACE) < 1e-6);
 });
 
-test('at 15 seconds, the target met clears the level; the next starts fresh', () => {
+test('at the time limit, the target met clears the level; the next starts fresh, lives full again', () => {
   const g = quiet(0);
+  g.lives = 2;
   run(g, 5);
   serveMany(g, LEVELS[0].target + 2);
   assert.equal(g.stage, 'play', 'serving more than the target goes on until the time is up');
@@ -227,9 +255,10 @@ test('at 15 seconds, the target met clears the level; the next starts fresh', ()
   assert.equal(timeLeft(g), LEVEL_TIME);
   assert.deepEqual(g.queue, [], 'the last level\'s customers are gone');
   assert.equal(g.levelServed, 0);
+  assert.equal(g.lives, LIVES, 'every level starts with all its lives');
 });
 
-test('at 15 seconds, short of the target, the game ends', () => {
+test('at the time limit, short of the target, the game ends', () => {
   const g = quiet(0);
   serveMany(g, LEVELS[0].target - 1);
   const events = run(g, LEVEL_TIME);
@@ -290,8 +319,8 @@ test('even serving everyone instantly stays within the server\'s limits', () => 
   }
 });
 
-test('nobody playing: level 1 ends at 15 seconds, short of its target', () => {
-  const g = createGame({ seed: 3, daily: true });
+test('nobody playing: level 1 ends at 30 seconds, short of its target', () => {
+  const g = createGame({ seed: 3 });
   while (!g.over) step(g);
   assert.equal(g.reason, 'time');
   assert.equal(g.level, 0);
@@ -302,4 +331,85 @@ test('matches needs exactly the order, lauk in any order', () => {
   const order = { nasi: true, lauk: ['telur', 'ayam'], air: null };
   assert.ok(matches(order, { nasi: true, lauk: ['ayam', 'telur'], air: null }));
   assert.ok(!matches(order, { nasi: true, lauk: ['telur'], air: null }));
+});
+
+// ---------- Cabaran Harian ----------
+
+/** Serves every customer at the counter the moment they come, with no time to build a tray. */
+function serveAll(g) {
+  for (let i = 0; i < SLOTS && !g.over && g.stage === 'play'; i++) {
+    const c = g.counter[i];
+    if (!c || c.trait === 'scam') continue;
+    g.tray = { ...c.order, lauk: [...c.order.lauk] };
+    assert.equal(serve(g, i).result, 'serve');
+  }
+}
+
+test('Cabaran Harian: one level from the day\'s seed, the same for everyone, with one life', () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 200; seed++) {
+    const g = createGame({ seed, daily: true });
+    assert.equal(g.level, dailyLevel(seed));
+    assert.equal(createGame({ seed, daily: true }).level, g.level, 'same seed, same level');
+    assert.equal(g.lives, DAILY_LIVES);
+    assert.equal(DAILY_LIVES, 1);
+    seen.add(g.level);
+  }
+  assert.equal(seen.size, LEVELS.length, 'every level comes up some day');
+});
+
+test('Cabaran Harian: customers keep coming for the whole 30 seconds, with orang baran at the level\'s rate', () => {
+  for (let level = 0; level < LEVELS.length; level++) {
+    const sp = createSpawner(5, level, { endless: true });
+    const list = [];
+    while (sp.peek() !== Infinity) list.push(sp.next());
+    assert.ok(list.length > LEVEL_TIME / DAILY_GAP * 0.8, `level ${level + 1}: ${list.length} came`);
+    assert.ok(list.at(-1).at > LEVEL_TIME - 2 * DAILY_GAP, 'still coming near the end');
+    assert.ok(list.every((c) => c.at < LEVEL_TIME));
+    assert.ok(list.slice(0, 2).every((c) => !c.trait), 'never the first two');
+    if (!LEVELS[level].baran) assert.ok(list.every((c) => c.trait !== 'baran'));
+  }
+});
+
+test('Cabaran Harian: no target; at 30 seconds it ends, the more served the higher the score', () => {
+  const quietDay = createGame({ seed: 7, daily: true });
+  const events = [];
+  while (!quietDay.over) events.push(...step(quietDay));
+  assert.equal(quietDay.reason, 'done', 'nobody serving still lasts the time: no target to miss');
+  assert.ok(!events.some((e) => e.type === 'clear'));
+  assert.ok(Math.abs(quietDay.t - LEVEL_TIME) < 0.05);
+  assert.equal(nextLevel(quietDay), false);
+
+  const busy = createGame({ seed: 7, daily: true });
+  while (!busy.over) {
+    step(busy);
+    serveAll(busy);
+  }
+  assert.equal(busy.reason, 'done');
+  assert.ok(busy.served > LEVELS[busy.level].count, `${busy.served} served, more than the level's usual ${LEVELS[busy.level].count}`);
+  assert.ok(busy.score > 0);
+});
+
+test('Cabaran Harian: one wrong order ends it', () => {
+  const g = createGame({ seed: 7, daily: true });
+  while (!g.counter[0]) step(g);
+  const c = g.counter[0];
+  g.tray = c.order.air ? { nasi: true, lauk: [], air: null } : { nasi: false, lauk: [], air: 'sirap' };
+  if (matches(c.order, g.tray)) g.tray = { nasi: true, lauk: [], air: 'sirap' };
+  assert.equal(serve(g, 0).result, 'wrong');
+  assert.equal(g.lives, 0);
+  assert.equal(g.over, true);
+  assert.equal(g.reason, 'lives');
+});
+
+test('Cabaran Harian: even serving everyone instantly stays within the server\'s limits', () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const g = createGame({ seed, daily: true });
+    while (!g.over) {
+      step(g);
+      serveAll(g);
+      assert.ok(g.score <= MAX_POINTS_PER_SECOND * Math.max(1, Math.ceil(g.t)), `seed ${seed}: ${g.score} at ${g.t.toFixed(1)} s`);
+    }
+    assert.ok(g.score <= MAX_POINTS);
+  }
 });

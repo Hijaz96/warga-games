@@ -462,6 +462,10 @@ body[data-screen='game'] {
 
 .gr-slot.ready .gr-bubble::after { border-top-color: #e7f8e3; }
 
+/* An orang baran's order is on red, so they stand out (ready, it still gets the green ring). */
+.gr-slot[data-trait="baran"] .gr-bubble { background: #ef5350; }
+.gr-slot[data-trait="baran"] .gr-bubble::after { border-top-color: #ef5350; }
+
 .gr-slot.enter .gr-person,
 .gr-slot.enter .gr-bubble { animation: walk-in 0.35s ease-out both; }
 

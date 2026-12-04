@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Gerai Siswa</title>
-  <meta name="description" content="Waktu rehat, semua orang lapar! Siapkan nasi lemak, lauk dan air ikut pesanan dan lulus 10 level, 15 saat setiap satu.">
+  <meta name="description" content="Waktu rehat, semua orang lapar! Siapkan nasi lemak, lauk dan air ikut pesanan dan lulus 10 level, 30 saat setiap satu.">
   <meta name="theme-color" content="#2e7d32">
   <script src="../shared/theme-boot.js"></script>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -63,7 +63,7 @@
       <div class="gr-brand">
         <img src="icon.svg" alt="" width="84" height="84">
         <h1>Gerai Siswa</h1>
-        <p>Waktu rehat, dan semua orang lapar! Layan pelanggan ikut pesanan dan lulus 10 level. Awas scammer!</p>
+        <p>Waktu rehat, dan semua orang lapar! Layan pelanggan ikut pesanan dan lulus 10 level. Awas orang baran!</p>
       </div>
 
       <div class="gr-cards">
@@ -72,7 +72,7 @@
             <span class="tag tag-gold">Cabaran Harian</span>
             <span class="gr-card-date" id="daily-date"></span>
           </div>
-          <p class="gr-card-text" id="daily-status">Sama untuk semua pemain. Satu cubaan sehari.</p>
+          <p class="gr-card-text" id="daily-status">Satu level rawak, 30 saat, satu nyawa. Sama untuk semua pemain, satu cubaan sehari.</p>
           <button type="button" class="btn btn-gold" id="btn-daily">Main</button>
         </article>
         <article class="gr-card gr-card-free">
@@ -97,7 +97,7 @@
         Papan Markah
       </button>
 
-      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.0. Ketik untuk muat semula permainan.">Versi 1.0</button>
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.1. Ketik untuk muat semula permainan.">Versi 1.1</button>
     </section>
 
     <!-- Permainan -->
@@ -229,12 +229,13 @@
   <dialog id="dlg-help" class="dialog">
     <h2>Cara Bermain</h2>
     <ol class="help-list">
-      <li>Ada <b>10 level</b>, <b>15 saat</b> setiap satu. Layan seramai boleh; capai <b>sasaran</b> untuk naik level.</li>
+      <li>Ada <b>10 level</b>, <b>30 saat</b> setiap satu. Layan seramai boleh; capai <b>sasaran</b> untuk naik level.</li>
       <li>Belon atas kepala pelanggan tunjuk <b>pesanan</b> mereka. <b>Ketik bahan</b> untuk letak di dulang (lauk datang bersama nasi), kemudian <b>ketik pelanggan</b>.</li>
       <li>Level baharu bawa <b>menu baharu</b> dan pesanan lebih besar. <b>Ayam goreng</b> dan <b>teh tarik</b> boleh habis: ketik untuk goreng atau tarik lagi.</li>
-      <li><b>Scammer</b> pakai cermin mata hitam. Kalau dilayan, dia lari tanpa bayar. Biarkan saja!</li>
-      <li><b>Orang baran</b> hanya sabar 6 saat. Kalau dia beredar, anda hilang satu <i data-icon="heart"></i>. Hilang 5, tamat!</li>
+      <li>Pelanggan sabar 15 saat, kemudian beredar. <b>Orang baran</b> (belon merah) hanya sabar 6 saat. Kalau dia beredar, anda hilang satu <i data-icon="heart"></i>.</li>
+      <li>Salah bagi pesanan pun hilang satu <i data-icon="heart"></i>. Hilang 5, tamat! Setiap level baharu, <i data-icon="heart"></i> penuh semula.</li>
       <li>Setiap item dihidang = <b>10 mata</b>, sampai 2× kalau cepat.</li>
+      <li><b>Cabaran Harian</b>: satu level rawak, 30 saat, pelanggan tak putus-putus dan hanya satu <i data-icon="heart"></i>. Lagi ramai dilayan, lagi tinggi markah!</li>
     </ol>
     <div class="dialog-actions">
       <button type="button" class="btn btn-primary" id="help-close">Faham!</button>
