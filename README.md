@@ -132,12 +132,23 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 
 - A cryptogram: every letter of a phrase is a number, and the same letter always has the same
   number. Some letters start revealed; tap a blank and type a letter, and ◀ ▶ move between blanks.
-- 133 phrases in three categories (UiTM, Malaysia, Peribahasa), in `teka-kata/js/phrases.js`.
+- 220 phrases, 55 in each of four categories (UiTM, Malaysia, Peribahasa, Isu Semasa), in
+  `teka-kata/js/phrases.js`. Isu Semasa (ids 301–355) covers current, non-partisan topics:
+  policies and aid (RMK13, BUDI95, gig workers, minimum wage, SARA, STR, PADU, Akaun
+  Fleksibel), the economy (semiconductors, JS-SEZ, data centres, e-Invois, DuitNow QR),
+  transport (RTS Link, ECRL, LRT, My50), online safety and scams (997, deepfakes, data
+  protection), health (diabetes, HEAL 15555), an ageing population and the environment. Their
+  facts carry dates: review them as things change.
 - **Cabaran Harian**: the same phrase for everyone, new at midnight Malaysia time, walking a
   fixed shuffle so phrases don't repeat until the list is used up. Its clock keeps running if you
-  leave. **Main Bebas**: random phrases, avoiding ones already solved on this device.
+  leave. **Main Bebas**: random phrases, avoiding ones already seen on this device, and never
+  today's daily phrase or the next 30 days' (`SPOILER_DAYS`), so playing a lot of it doesn't
+  give away a daily answer.
 - Three mistakes end the round. Score: 50 a hidden letter plus 10 a second saved under
-  8 seconds a letter, × 100 / 70 / 40 % for 0 / 1 / 2 mistakes.
+  8 seconds a letter, × 100 / 70 / 40 % for 0 / 1 / 2 mistakes. A Main Bebas phrase already
+  solved on this device (`tk.solved`) scores 10 a letter with no time bonus: typing a phrase
+  from memory used to earn about 6,600 a minute against 700–1,800 for decoding a new one; now
+  about 500.
 - Rules in `teka-kata/js/game.js`, score in `score.js` (both unit-tested).
 
 ## Ular

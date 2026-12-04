@@ -199,6 +199,20 @@ export function applyProgress(state, filled = [], mistakes = 0) {
  * Index into the phrase list for a given day. A fixed shuffle of the list is walked
  * one step per day, so phrases don't repeat until the whole list has been used.
  */
+/**
+ * Main Bebas never shows a phrase that is Cabaran Harian today or in the next SPOILER_DAYS days,
+ * so playing it a lot doesn't give away an upcoming daily answer.
+ */
+export const SPOILER_DAYS = 30;
+
+/** The phrase indices that are Cabaran Harian on `dateKey` (YYYY-MM-DD) and the `days` after it. */
+export function upcomingDailies(dateKey, count, days = SPOILER_DAYS) {
+  const start = Date.parse(`${dateKey}T00:00:00Z`);
+  const out = new Set();
+  for (let d = 0; d <= days; d++) out.add(dailyIndex(new Date(start + d * 86400000).toISOString().slice(0, 10), count));
+  return out;
+}
+
 export function dailyIndex(dateKey, count) {
   const order = shuffle(
     Array.from({ length: count }, (_, i) => i),

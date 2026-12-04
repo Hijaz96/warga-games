@@ -6,11 +6,16 @@ export const MISTAKE_PCT = [100, 70, 40];
 export const POINTS_PER_LETTER = 50;
 export const PAR_SECONDS_PER_LETTER = 8;
 export const POINTS_PER_SECOND_SAVED = 10;
+/**
+ * A Main Bebas phrase already solved on this device: 10 a letter and no time bonus, so typing a
+ * phrase from memory (about 500 a minute) earns less than decoding a new one (700–1,800).
+ */
+export const REPEAT_POINTS_PER_LETTER = 10;
 
-export function computeScore(hidden, seconds, mistakes) {
+export function computeScore(hidden, seconds, mistakes, { repeat = false } = {}) {
   if (!(mistakes >= 0 && mistakes < MISTAKE_PCT.length)) return 0;
-  const base = hidden * POINTS_PER_LETTER;
-  const timeBonus = Math.max(0, hidden * PAR_SECONDS_PER_LETTER - seconds) * POINTS_PER_SECOND_SAVED;
+  const base = hidden * (repeat ? REPEAT_POINTS_PER_LETTER : POINTS_PER_LETTER);
+  const timeBonus = repeat ? 0 : Math.max(0, hidden * PAR_SECONDS_PER_LETTER - seconds) * POINTS_PER_SECOND_SAVED;
   return Math.floor(((base + timeBonus) * MISTAKE_PCT[mistakes] + 50) / 100);
 }
 

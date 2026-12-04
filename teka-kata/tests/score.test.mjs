@@ -27,6 +27,18 @@ test('faster and fewer mistakes always score higher', () => {
   assert.ok(computeScore(20, 60, 1) > computeScore(20, 60, 2));
 });
 
+test('a Main Bebas repeat: 10 a letter, no time bonus, the same mistake shares', () => {
+  assert.equal(computeScore(20, 5, 0, { repeat: true }), 200);
+  assert.equal(computeScore(20, 500, 0, { repeat: true }), 200);
+  assert.equal(computeScore(20, 5, 1, { repeat: true }), 140);
+  assert.equal(computeScore(20, 5, 3, { repeat: true }), 0);
+  // Typing a known phrase (0.8 s a letter, 10 s a round at least) earns less a minute than
+  // decoding a new one slowly (6 s a letter).
+  const known = computeScore(18, 14, 0, { repeat: true }) / Math.max(10, 14 + 6);
+  const fresh = computeScore(18, 108, 0) / (108 + 6);
+  assert.ok(known < fresh, `${known * 60} < ${fresh * 60} a minute`);
+});
+
 test('three mistakes scores zero', () => {
   assert.equal(computeScore(20, 60, 3), 0);
 });
