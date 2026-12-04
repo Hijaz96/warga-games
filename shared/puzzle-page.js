@@ -21,7 +21,7 @@ const games = {
     'Setiap gerakan menambah satu nombor baharu (2 atau 4) di petak kosong.',
     'Capai 2048 untuk menang, kemudian terus bermain atau tekan ‹ untuk simpan markah.',
     'Permainan tamat apabila papan penuh dan tiada gerakan lagi. Butang arah boleh disembunyikan di laman utama.',
-  ], create: seed => new Game2048(seed) },
+  ], create: seed => new Game2048(seed), restore: data => Game2048.restore(data) },
   'blok': { name: 'Susun Blok', help: [
     'Seret kepingan dari bawah ke papan 8×8. Atau pilih kepingan, kemudian ketik petak: petak itu menjadi sudut kiri atas kepingan.',
     'Bayang hijau menunjukkan tempat kepingan akan diletakkan, merah jika tidak muat. Garisan yang akan dikosongkan bergaris emas.',
@@ -30,7 +30,7 @@ const games = {
     'Kombo: kosongkan garisan pada peletakan berturut-turut untuk bonus +5 setiap kali, hingga +50.',
     'Tiga kepingan baharu diberi selepas ketiga-tiganya digunakan. Kepingan pudar tidak muat di mana-mana.',
     'Permainan tamat apabila tiada kepingan yang muat. Tekan ‹ untuk tamat awal dan simpan markah.',
-  ], create: seed => new BlockGame(seed) },
+  ], create: seed => new BlockGame(seed), restore: data => BlockGame.restore(data) },
   'memori': { name: 'Memori', help: [
     'Buka dua kad untuk mencari pasangan. Selesaikan semua pasangan untuk naik tahap.',
     'Markah: 100 setiap pasangan, −15 setiap salah, dan +5 bagi setiap saat berbaki apabila tahap selesai.',
@@ -54,9 +54,9 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 const statsKey = `${gameId}.stats`;
 const settingsKey = `${gameId}.settings`;
 const progressKey = gameKey(gameId);
-// 2048 keeps the game in play after every move, so a reload or the phone closing the page loses
-// nothing: Sambung carries on where it was (the same tiles coming next). Leaving with ‹ still ends
-// it and records the points.
+// 2048 and Susun Blok (the games with a `restore`) keep the game in play after every move or
+// placement, so a reload or the phone closing the page loses nothing: Sambung carries on where it
+// was (the same tiles or pieces coming next). Leaving with ‹ still ends it and records the points.
 const savedKey = `${gameId}.saved`;
 const screens = ['home', 'game', 'result', 'board'];
 let memoryDeck = null, memoryCards = [], holdUntil = 0;
@@ -83,20 +83,20 @@ function go(name, { replace = false } = {}) {
 }
 function stats() { return storeGet(statsKey, { played: 0, best: 0 }); }
 function savedRound() {
-  if (gameId !== '2048') return null;
+  if (!config.restore) return null;
   const data = storeGet(savedKey, null);
-  const saved = data?.v === 1 ? Game2048.restore(data.game) : null;
+  const saved = data?.v === 1 ? config.restore(data.game) : null;
   return saved && !saved.over ? { game: saved, playedMs: Math.max(0, Number(data.playedMs) || 0) } : null;
 }
 function saveRound() {
-  if (gameId !== '2048' || !game || game.over) return;
+  if (!config.restore || !game || game.over) return;
   const running = lastTick ? Math.max(0, performance.now() - lastTick) : 0;
   storeSet(savedKey, { v: 1, game: game.save(), playedMs: playedMs + running });
 }
 function clearSavedRound() { try { localStorage.removeItem(savedKey); } catch { /* unavailable */ } }
 function renderHome() {
   show('home'); renderSettings(); const s = stats(); $('#st-best').textContent = number(s.best); $('#st-played').textContent = s.played;
-  if (gameId === '2048') $('#btn-play').textContent = savedRound() ? 'Sambung' : 'Main';
+  if (config.restore) $('#btn-play').textContent = savedRound() ? 'Sambung' : 'Main';
 }
 function route() {
   const name = location.hash.replace(/^#\/?/, '');
@@ -154,7 +154,7 @@ function startGame() {
   clearTimeout(settleTimer); stopClock();
   const saved = savedRound();
   if (saved) { game = saved.game; playedMs = saved.playedMs; } else { game = config.create(crypto.getRandomValues(new Uint32Array(1))[0]); playedMs = 0; }
-  lastTick = performance.now(); selectedPiece = 0;
+  lastTick = performance.now(); selectedPiece = Math.max(0, game.tray?.findIndex(Boolean) ?? 0); // a resumed tray may be part used
   saveRound();
   const previous = readShared(progressKey);
   writeShared(progressKey, { ...previous, lastPlayedAt: Date.now() });
@@ -343,6 +343,7 @@ function placeBlock(row, column) {
   endClear(); // a quick next placement first lands the previous clear
   const before = game.board.slice();
   if (!game.place(selectedPiece, row, column)) { playPuzzle('miss'); return false; }
+  if (game.over) clearSavedRound(); else saveRound(); // an ending placement can't be taken back by a reload
   clearPreview();
   selectedPiece = Math.max(0, game.tray.findIndex(Boolean));
   const { placed, rows, columns, cleared, points, streak } = game.lastMove;

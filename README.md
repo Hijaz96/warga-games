@@ -113,7 +113,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Duga Kata | 1,400 | 1,400 |
 | Kejar Lapan | 100,000 | 300 |
 | 2048 | 300,000 | 500 |
-| Susun Blok | 100,000 | 200 |
+| Susun Blok | 250,000 | 200 |
 | Memori | 55,000 | 600 |
 | Congkak | 1,500 | 60 |
 | 9-Ball | 2,000 | 400 |
@@ -289,7 +289,12 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   the landing cells show green (fits) or red (doesn't), and lines it would clear get a gold ring.
 - Score: 1 a cell, 10 a cleared row or column, +10 for each extra line cleared at once, and a
   combo bonus of +5 per earlier clear in a streak of clearing placements (at most +50). A greedy
-  player averages about 7 points a placement (tested under 20).
+  player averages about 7 points a placement (tested under 20). The pieces are small, so a
+  careful player lasts thousands of placements (a simulated one up to 8,500); a game ends at
+  10,000, so the board's limit is 250,000. The game in play is saved after every placement
+  (`blok.saved`: the board, the tray, the streak and where its random pieces have got to), so a
+  reload or the phone closing the page loses nothing: **Sambung** carries on, the same pieces
+  coming next.
 - Full lines flash gold and sweep away while their cells stay; placed blocks pop in. Pieces with
   no room anywhere fade out. With no room left, the board shakes and dims ("Tiada ruang lagi!")
   before the result. Sounds for picking, placing, clearing (longer and higher with combos), a

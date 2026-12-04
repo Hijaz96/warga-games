@@ -97,6 +97,26 @@ export class BlockGame {
     if (!this.canContinue() || this.placements >= 10000) this.over = true;
     return true;
   }
+  /** The game as plain data, to keep between visits (the page saves it after every placement). */
+  save() {
+    return { board: [...this.board], tray: this.tray.map(shape => shape ? shape.map(cell => [...cell]) : null), score: this.score, lines: this.lines, streak: this.streak, placements: this.placements, over: this.over, rng: this.random.state() };
+  }
+  /** A game from save(): it carries on exactly, the same pieces coming next. Null if the data won't do. */
+  static restore(data) {
+    const count = (v) => Number.isInteger(v) && v >= 0;
+    if (!data || !Array.isArray(data.board) || data.board.length !== 64 || !data.board.every(v => v === 0 || v === 1)) return null;
+    if (!Array.isArray(data.tray) || data.tray.length !== 3 || !Number.isInteger(data.rng)) return null;
+    // Each piece in the tray must be one of the game's shapes (or used up).
+    const known = new Set(shapes.map(shape => JSON.stringify(shape)));
+    if (!data.tray.every(shape => shape === null || known.has(JSON.stringify(shape)))) return null;
+    if (![data.score, data.lines, data.streak, data.placements].every(count)) return null;
+    const game = new BlockGame(1);
+    Object.assign(game, {
+      board: [...data.board], tray: data.tray.map(shape => shape ? shape.map(cell => [...cell]) : undefined),
+      score: data.score, lines: data.lines, streak: data.streak, placements: data.placements, over: !!data.over, random: seededRandom(data.rng),
+    });
+    return game;
+  }
 }
 
 // Memori: 4 pairs at level 1, one more a level up to 12 (24 cards) at level 9. The time for a
