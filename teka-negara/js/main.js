@@ -216,7 +216,7 @@ function renderSettings() {
   $('#set-sound').setAttribute('aria-checked', String(s.sound));
   $('#set-sound-hint').textContent = s.sound ? 'Kesan bunyi' : 'Senyap';
   $('#set-borders').setAttribute('aria-checked', String(s.borders));
-  $('#set-borders-hint').textContent = s.borders ? 'Sentiasa dipaparkan · markah ×0.9' : 'Tersembunyi hingga jawapan';
+  $('#set-borders-hint').textContent = s.borders ? 'Sentiasa dipaparkan' : 'Tersembunyi hingga jawapan';
   $('#set-photo').setAttribute('aria-checked', String(s.photo));
   $('#set-photo-hint').textContent = s.photo ? 'Imej satelit NASA' : 'Peta lukisan';
   for (const b of document.querySelectorAll('[data-level]')) b.setAttribute('aria-pressed', String(b.dataset.level === s.level));
@@ -514,7 +514,7 @@ function endRound(named, reason) {
   const r = s.round;
   clearInterval(s.clock);
   const secondsLeft = Math.max(0, ROUND_S - elapsedOf(r));
-  const { points } = roundPoints({ level: s.level, named, secondsLeft, wrong: r.wrong, streak: s.streak, ibu: r.hints.has('ibu'), borders: s.borders });
+  const { points } = roundPoints({ level: s.level, named, secondsLeft, wrong: r.wrong, streak: s.streak, ibu: r.hints.has('ibu') });
   r.named = named;
   r.taken = ROUND_S - secondsLeft;
   s.phase = 'reveal';
@@ -809,6 +809,9 @@ function init() {
   $('#leave-go').addEventListener('click', () => finish('quit'));
   $('#answer-form').addEventListener('submit', (e) => { e.preventDefault(); submitTyped(); });
   $('#answer').addEventListener('input', renderSuggestions);
+  // The phone's keyboard shortens the screen: keep the globe's zoom, so it shows no more of it.
+  $('#answer').addEventListener('focus', () => globe?.holdScale(true));
+  $('#answer').addEventListener('blur', () => globe?.holdScale(false));
   $('#suggest').addEventListener('click', (e) => {
     const b = e.target.closest('[data-guess]');
     if (!b) return;

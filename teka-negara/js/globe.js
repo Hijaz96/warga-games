@@ -193,15 +193,24 @@ export function createGlobe(container, shapes) {
 
   // The globe fills the screen, under the bar and the panel: the camera frames the part between
   // them as it would a canvas of that size (40° high), centred there.
+  // While the phone's keyboard is up the screen is shorter; framing the smaller gap the same
+  // way would widen the view and show more of the globe than the round allows. So with
+  // `held`, the gap is framed as if the screen were still `held` px tall: the same scale,
+  // the country centred in what's left of the gap, its edges maybe cut off.
   let size = { w: 1, h: 1 };
+  let held = 0, releasing = false;
   function resize() {
-    size = { w: container.clientWidth || 1, h: container.clientHeight || 1 };
+    const w = container.clientWidth || 1, h = container.clientHeight || 1;
+    // Let go once the screen is its full height again (not while the keyboard is still going
+    // down, or the view would widen for a moment), or when it's turned round.
+    if (w !== size.w || (releasing && h >= held)) { held = 0; releasing = false; }
+    size = { w, h };
     renderer.setSize(size.w, size.h, false);
     project();
   }
   function project() {
     const { w, h } = size;
-    const open = Math.max(1, h - insets.top - insets.bottom);
+    const open = Math.max(1, Math.max(h, held) - insets.top - insets.bottom);
     camera.aspect = w / h;
     // (At most 110°: with the phone's keyboard up the gap can be small.)
     camera.fov = Math.min(110, 2 * Math.atan(Math.tan(20 * RAD) * h / open) / RAD);
@@ -309,6 +318,15 @@ export function createGlobe(container, shapes) {
       insetGoal.top = top;
       insetGoal.bottom = bottom;
       if (now) { insets.top = top; insets.bottom = bottom; project(); }
+    },
+    /**
+     * On: keep the view's scale for the screen's present height, however short it gets (the
+     * phone's keyboard opening). Off: frame the screen as it is again, once it is full height.
+     */
+    holdScale(on) {
+      if (on) { held = Math.max(held, size.h); releasing = false; }
+      else if (size.h >= held) { held = 0; releasing = false; project(); }
+      else releasing = true;
     },
     /** fn(view) after each move of the camera ({ lat, lng, alt }), or null. */
     set onView(fn) { onView = fn; },

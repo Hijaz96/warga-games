@@ -7,12 +7,12 @@
 //   × 1, 0.6 or 0.3 for naming it on the first, second or third try (Mudah: one try);
 //   × 0.5 with the Ibu Negara hint;
 //   × the level (Mudah 0.35, Biasa 1, Sukar 1.5);
-//   × 0.9 with the borders shown (Sempadan negara on: an easier view);
 //   × 1.1 for each country named in a row before it, up to × 1.5 (a miss or Pas ends the run).
 // Nothing for a country not named. So a country is worth at most 2,250 (Sukar, at once, in a run).
 // Zoom Keluar costs 10 off the game's score as soon as it is used, named or not (a game counts
 // at least 0). Pas only from PAS_AFTER_S: skipping every country not known at once would
-// otherwise earn more a minute than trying (the boards add up every game).
+// otherwise earn more a minute than trying (the boards add up every game). Sempadan negara
+// (borders shown all game) is only a look, and changes no points.
 import { COUNTRIES, countryById } from './countries.js';
 import { mulberry32, hashString, shuffle } from '../../shared/rng.js';
 
@@ -20,7 +20,6 @@ export const ROUND_S = 25; // seconds a country
 export const ROUNDS = 10; // countries a game (Mudah, Biasa, Sukar, the daily)
 export const MIN_ANSWER_S = 1; // an answer counts only this long after the country shows
 export const PAS_AFTER_S = 12; // Pas only once this much of the clock has gone
-export const BORDERS_FACTOR = 0.9; // × with Sempadan negara on
 export const TRY_FACTOR = [1, 0.6, 0.3];
 export const BASE_POINTS = 400;
 export const TIME_POINTS = 600; // all of it with the whole clock left
@@ -161,18 +160,17 @@ export const streakFactor = (streak) => 1 + STREAK_STEP * Math.min(STREAK_MAX, M
 /**
  * Points for a country (Zoom Keluar is charged apart, as it's used). named: was it named ·
  * secondsLeft · wrong: wrong tries before it · streak: countries named in a row before it ·
- * ibu: the Ibu Negara hint used · borders: Sempadan negara on. Returns { points, parts }.
+ * ibu: the Ibu Negara hint used. Returns { points, parts }.
  */
-export function roundPoints({ level, named, secondsLeft, wrong = 0, streak = 0, ibu = false, borders = false }) {
+export function roundPoints({ level, named, secondsLeft, wrong = 0, streak = 0, ibu = false }) {
   if (!named) return { points: 0, parts: null };
   const lv = LEVELS[level] ?? LEVELS.biasa;
   const time = Math.round(TIME_POINTS * Math.max(0, Math.min(1, secondsLeft / ROUND_S)));
   const tries = TRY_FACTOR[wrong] ?? 0;
   const hint = ibu ? HINTS.ibu.factor : 1;
-  const view = borders ? BORDERS_FACTOR : 1;
   const run = streakFactor(streak);
-  const points = Math.round((BASE_POINTS + time) * tries * hint * lv.weight * view * run);
-  return { points, parts: { base: BASE_POINTS, time, tries, hint, weight: lv.weight, view, run } };
+  const points = Math.round((BASE_POINTS + time) * tries * hint * lv.weight * run);
+  return { points, parts: { base: BASE_POINTS, time, tries, hint, weight: lv.weight, run } };
 }
 
 /** The most a game can earn: every country at once, no hints, the run growing from the first. */

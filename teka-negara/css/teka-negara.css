@@ -92,6 +92,14 @@ body[data-screen='game'] {
   background: #050b16;
 }
 
+/* The game covers the window, so the page under it must not scroll: in AppsWarga's web view a
+   scrollable page shows its scroll bars as thin lines down the right edge and along the bottom. */
+html:has(> body[data-screen='game']),
+body[data-screen='game'] {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 .screen-game {
   --tn-ink: #eef4ff;
   --tn-ink-2: #a9bbd6;
@@ -122,13 +130,29 @@ body[data-screen='game'] {
   padding: max(12px, env(safe-area-inset-top)) 16px 10px;
 }
 
+/* In AppsWarga full screen, shared/base.css pads every .screen below the status bar. Here the
+   screen is the globe's whole window, so the bar takes that padding instead: its shade then
+   starts at the very top, with no hard edge under the status bar. */
+html.appswarga-fullscreen .screen-game {
+  padding-top: 0;
+}
+
+html.appswarga-fullscreen .tn-bar {
+  padding-top: calc(var(--appswarga-safe-top, 0px) + 12px);
+}
+
+html.appswarga-fullscreen.aw-close-visible .tn-bar {
+  padding-top: calc(var(--appswarga-safe-top, 0px) + 56px);
+}
+
 .tn-bar::before {
-  /* A shade behind the bar, so it reads over a bright globe. */
+  /* A shade behind the bar, so it reads over a bright globe: solid up to the top of the
+     window (and beyond it, in case anything pushes the bar down), fading out below the bar. */
   content: '';
   position: absolute;
-  inset: 0 -100vw;
+  inset: -100px -100vw 0;
   z-index: -1;
-  background: linear-gradient(rgba(5, 11, 22, 0.75), rgba(5, 11, 22, 0));
+  background: linear-gradient(rgba(5, 11, 22, 0.75) 100px, rgba(5, 11, 22, 0));
   pointer-events: none;
 }
 

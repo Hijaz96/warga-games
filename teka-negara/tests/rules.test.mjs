@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   ROUNDS, ROUND_S, LEVELS, poolFor, dailyCountries, gameCountries, nextSurvival, choicesFor, normalise, findCountry,
   suggestions, capitalHint, hintCost, HINTS, roundPoints, streakFactor, maxGamePoints,
-  PAS_AFTER_S, BORDERS_FACTOR,
+  PAS_AFTER_S,
 } from '../js/rules.js';
 import { COUNTRIES, countryById } from '../js/countries.js';
 import { mulberry32 } from '../../shared/rng.js';
@@ -104,12 +104,10 @@ test('hints: Zoom Keluar 10 off the score; Ibu Negara halves the country', () =>
   assert.equal(p({ ibu: true, wrong: 1, streak: 5 }), 450);
 });
 
-test('Sempadan negara on: × 0.9', () => {
-  assert.equal(BORDERS_FACTOR, 0.9);
+test('Sempadan negara is only a look: the same points with the borders shown', () => {
   const p = (o) => roundPoints({ level: 'biasa', named: true, secondsLeft: ROUND_S, ...o }).points;
-  assert.equal(p({ borders: true }), 900);
-  assert.equal(p({ borders: true, ibu: true }), 450);
-  assert.equal(roundPoints({ level: 'biasa', named: false, secondsLeft: 9, borders: true }).points, 0);
+  assert.equal(p({ borders: true }), p({}));
+  assert.equal(p({ borders: true, ibu: true }), 500);
 });
 
 test('Pas waits for part of the clock', () => {

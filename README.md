@@ -1013,8 +1013,7 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - Points for a country named: 400, plus up to 600 for the time left; × 1 / 0.6 / 0.3 for the
   first, second or third try; × 0.5 with the **Ibu Negara** hint (the continent and the capital;
   a capital with the country's name in it, such as Singapura or Bandar Kuwait, is not shown);
-  × the level (Mudah 0.35, Biasa 1, Sukar 1.5); × 0.9 with **Sempadan negara** on (home screen,
-  off at first: borders shown all game, else only with the answer); × 1.1 for each country
+  × the level (Mudah 0.35, Biasa 1, Sukar 1.5); × 1.1 for each country
   named in a row before it, up to × 1.5. **Pas**, a miss or the clock running out scores
   nothing and ends the run. **Zoom Keluar** (the camera pulls back 0.55 globe radii for the
   rest of the country) costs 10 off the score at once, named or not; the score may dip below 0
@@ -1034,6 +1033,8 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   instead of flat colours, the country asked tinted over it. The photo (1.5 MB) loads from
   jsDelivr only when picked; if it can't, the flat map stays. The photo and the map are kept in
   Cache Storage (`teka-negara-1`) after the first load; the Versi button's reload clears it.
+- **Sempadan negara** (home screen, below Imej Bumi sebenar, off at first): borders shown all
+  game, else only with the answer. Only a look: it changes no points.
 - Flags (emoji, from each country's ISO code) beside the names in Mudah's choices, the
   suggestions, wrong guesses, the answer and the result list. Phones and Macs show the flag;
   Windows shows the two letters. Kosovo has none.

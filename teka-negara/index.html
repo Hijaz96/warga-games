@@ -98,12 +98,12 @@
             <button type="button" data-level="survival">Survival</button>
           </div>
         </div>
-        <button type="button" class="switch-row" id="set-borders" role="switch" aria-checked="false">
-          <span class="switch-text"><strong>Sempadan negara</strong><small id="set-borders-hint">Tersembunyi hingga jawapan</small></span>
-          <span class="switch" aria-hidden="true"></span>
-        </button>
         <button type="button" class="switch-row" id="set-photo" role="switch" aria-checked="false">
           <span class="switch-text"><strong>Imej Bumi sebenar</strong><small id="set-photo-hint">Peta lukisan</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="switch-row" id="set-borders" role="switch" aria-checked="false">
+          <span class="switch-text"><strong>Sempadan negara</strong><small id="set-borders-hint">Tersembunyi hingga jawapan</small></span>
           <span class="switch" aria-hidden="true"></span>
         </button>
         <button type="button" class="switch-row" id="set-sound" role="switch" aria-checked="true">
@@ -117,7 +117,7 @@
         Papan Markah
       </button>
 
-      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.0. Ketik untuk muat semula permainan.">Versi 1.0</button>
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.1. Ketik untuk muat semula permainan.">Versi 1.1</button>
     </section>
 
     <!-- Permainan -->
@@ -177,7 +177,7 @@
             <ul class="tn-suggest" id="suggest" hidden></ul>
             <form class="tn-answer" id="answer-form" autocomplete="off">
               <svg class="tn-answer-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.06 11H5a2 2 0 0 1 2 2v1a2 2 0 0 0 2 2 2 2 0 0 1 2 2v2.94M8 3.94V5.5A2.5 2.5 0 0 0 10.5 8h.5a2 2 0 0 1 2 2 2 2 0 1 0 4 0 2 2 0 0 1 2-2h1.06M15 20.49V18a2 2 0 0 1 2-2h3.06M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <input id="answer" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="Taip nama negara (cth: Malaysia, Jepun, Mesir)…" aria-label="Nama negara">
+              <input id="answer" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="Taip nama negara…" aria-label="Nama negara">
               <button type="submit" class="tn-go">Teka</button>
               <button type="button" class="tn-pas" id="btn-pass" title="Menyerah dan lihat jawapan">Pas</button>
             </form>
@@ -304,7 +304,7 @@
       <li>Satu negara <b>bercahaya kuning</b> pada glob. Namakannya! Pandangan makin luas sepanjang <b>25 saat</b>.</li>
       <li><b>Biasa</b> dan <b>Sukar</b>: taip nama (Melayu atau Inggeris) dan pilih daripada senarai. Ada <b>3 cubaan</b>; tekaan salah menunjukkan jarak dan arah ke negara itu. <b>Mudah</b>: pilih satu daripada empat.</li>
       <li>Betul: <b>400</b> + hingga <b>600</b> untuk masa berbaki. Cubaan kedua ×0.6, ketiga ×0.3. Mudah ×0.35, Sukar ×1.5.</li>
-      <li>Petunjuk: <b>Zoom Keluar</b> −10 serta-merta (pandangan lebih luas); <b>Ibu Negara</b> (benua dan ibu negara): mata negara itu separuh. <b>Sempadan negara</b> boleh dipaparkan dalam tetapan, dengan markah ×0.9.</li>
+      <li>Petunjuk: <b>Zoom Keluar</b> −10 serta-merta (pandangan lebih luas); <b>Ibu Negara</b> (benua dan ibu negara): mata negara itu separuh. <b>Sempadan negara</b> boleh dipaparkan dalam tetapan.</li>
       <li><b>Pas</b> hanya selepas <b>12 saat</b>.</li>
       <li><b>Rentetan</b>: setiap negara betul berturut-turut menambah ×0.1, hingga ×1.5. Salah atau <b>Pas</b> memutuskannya.</li>
       <li><b>Survival</b>: main hingga anda tersilap; makin lama makin sukar. <b>Cabaran Harian</b>: 10 negara sama untuk semua, satu cubaan sehari.</li>
