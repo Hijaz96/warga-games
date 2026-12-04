@@ -579,7 +579,12 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - Drawn icons, not emoji (`shared/icons.js`): the hearts, the home screen's dice, the key's
   arrow, the flag, and the result's badge (a trophy home in 10 deaths or fewer, a house, a
   dizzy face out of lives, a flag for stopping).
-- Points per level: 25 × the level's length in tiles − 60 a death − 6 a second, at least 100.
+- Points per level: its worth (25 × its length in tiles) − 8% of the worth a death − 6 a second,
+  at least a quarter of the worth (`levelPoints` in `jalan/js/road.js`). A death costs about 95
+  on level 1 and 690 on level 10, so a full run is about 47,400 with no deaths, 43,200 with 10
+  and 34,900 with 30 (simulated): deaths now outweigh the luck of the road's length (a perfect
+  run 45,600–50,100).
+  It used to be a flat 60 a death, under 1% of a late level.
   The whole run is one round for `arked_record`, sent when it ends: all levels done, out of
   lives, or **Tamatkan & rekod markah**. With points at stake, ‹ or the phone's Back pauses
   first; pressed again while paused, it ends the run and records it.

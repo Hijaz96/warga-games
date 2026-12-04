@@ -489,6 +489,20 @@ export function step(s, input = {}) {
   return ev;
 }
 
-/** Points for a level finished in `seconds` with `deaths` deaths: longer levels are worth more. */
-export const levelPoints = (seconds, deaths, length = 40) =>
-  Math.max(100, Math.round(length * 25 - deaths * 60 - seconds * 6));
+/** A level's worth before deaths and time: 25 a tile, so longer levels are worth more. */
+export const TILE_POINTS = 25;
+/** Each death costs this share of the level's worth (level 1 about 95, level 10 about 690). */
+export const DEATH_SHARE = 0.08;
+/** However many deaths, a cleared level keeps at least this share of its worth. */
+export const KEEP_SHARE = 0.25;
+
+/**
+ * Points for a level finished in `seconds` with `deaths` deaths: its worth (25 a tile), less 8%
+ * of it a death and 6 a second, never under a quarter of it. A death costing a share of the level
+ * (not a flat 60, under 1% of a late level) makes a clean run count for more than the luck of a
+ * long road.
+ */
+export const levelPoints = (seconds, deaths, length = 40) => {
+  const worth = length * TILE_POINTS;
+  return Math.max(Math.round(worth * KEEP_SHARE), Math.round(worth * (1 - deaths * DEATH_SHARE) - seconds * 6));
+};
