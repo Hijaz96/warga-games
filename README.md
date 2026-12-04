@@ -800,10 +800,13 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - The rally engine (`js/engine.js`) serves, flies the ball, tells the umpire each bounce, plays
   the bots and your swipes; tests play bot against bot through it (the champion always beats the
   beginner, the chopper's returns carry heavy backspin and a flat hitter nets against it).
-- Score: only a win scores: the bot's maximum (100, 200, 300, 400, 550, 750, 1,000; × 1.5 for a
-  best of three) less up to half for the points it took, so at most 1,500. Every point takes at
-  least about 2 s (the 1.3 s after a point, the 0.42 s toss, the flight) and a win needs 11
-  points (22 in a best of three), so under 45 a second; the board allows 50. Leaving a match
+- Score: only a win scores: the bot's maximum (100, 200, 220, 350, 400, 750, 1,000; × 2 for a
+  best of three, which takes about twice as long) less up to half for the points it took, so at
+  most 2,000. The maximums follow how hard each bot really plays (simulated matches): Danial is
+  easier than Cikgu Rosnah and Mei Ling than Pak Cik Kassim, so a typical player earns about the
+  same a minute from any bot they can beat, and a strong player more for each step up. Every
+  point takes at least about 2 s (the 1.3 s after a point, the 0.42 s toss, the flight) and a
+  win needs 11 points (22 in a best of three), so under 46 a second; the board allows 50. Leaving a match
   under way asks first and counts as a loss. Every match goes to `arked_record`.
 - 3D with Three.js (`shared/vendor/`, fetched while the home screen shows): a hall with a
   red-brown court, surrounds, a crowd in the stands, the blue table, its net, and the bot as a

@@ -224,7 +224,7 @@ test('only a win scores: the bot\'s maximum, less up to half for the points it t
   assert.equal(matchPoints(lost, 1000), 0);
   const three = newMatch({ bestOf: 3 });
   for (let i = 0; i < 22; i++) awardPoint(three, PLAYER);
-  assert.equal(matchPoints(three, 1000), 1500, 'the most a match can earn');
+  assert.equal(matchPoints(three, 1000), 2000, 'the most a match can earn');
 });
 
 test('a stroke from the player always aims at the bot\'s half', () => {
