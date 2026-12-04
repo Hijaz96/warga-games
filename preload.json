@@ -325,6 +325,31 @@
       "shared/config.js",
       "shared/board.js",
       "shared/reload.js"
+    ],
+    "gerai": [
+      "gerai/",
+      "shared/base.css",
+      "gerai/css/gerai.css",
+      "shared/theme-boot.js",
+      "gerai/js/main.js",
+      "gerai/js/rules.js",
+      "shared/rng.js",
+      "gerai/js/stall.js",
+      "gerai/js/art.js",
+      "shared/icons.js",
+      "gerai/js/round.js",
+      "gerai/js/sound.js",
+      "shared/appswarga.js",
+      "shared/arked-link.js",
+      "shared/profile.js",
+      "shared/shared-store.js",
+      "shared/profile-options.js",
+      "shared/select.js",
+      "shared/uuid.js",
+      "shared/leaderboard.js",
+      "shared/config.js",
+      "shared/board.js",
+      "shared/reload.js"
     ]
   }
 }
