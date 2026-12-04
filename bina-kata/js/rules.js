@@ -118,8 +118,18 @@ export function solve(board, trie) {
 }
 
 /**
+ * How many words a new board holds: boards are kept within this band so every round has about the
+ * same to find. Unbounded, they ran from about 55 to 160 words (10th to 90th percentile), and
+ * starting new rounds until a rich board came up paid off; in the band, starting over gains little.
+ */
+export const BOARD_WORDS = [80, 130];
+
+/** How far `n` words are from BOARD_WORDS (0 inside it). */
+const offBand = (n) => (n < BOARD_WORDS[0] ? BOARD_WORDS[0] - n : n > BOARD_WORDS[1] ? n - BOARD_WORDS[1] : 0);
+
+/**
  * A new board: up to three seed words planted, the rest filled to at least 6 vowels in 16 (the
- * seeds themselves may leave 5); of 15 tries, the one with the most words (stopping early at 32).
+ * seeds themselves may leave 5); of 15 tries, the first with BOARD_WORDS words (or the closest).
  */
 export function makeBoard(rng, dict) {
   const seeds = SEED_WORDS.filter((w) => dict.words.has(w));
@@ -135,8 +145,8 @@ export function makeBoard(rng, dict) {
       if (vowel) vowels++;
     }
     const solutions = solve(grid, dict.trie);
-    if (!best || solutions.size > best.solutions.size) best = { board: grid, solutions };
-    if (solutions.size >= 32) break;
+    if (!best || offBand(solutions.size) < offBand(best.solutions.size)) best = { board: grid, solutions };
+    if (!offBand(solutions.size)) break;
   }
   return best;
 }

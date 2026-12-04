@@ -821,7 +821,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   and hints only listed words. Nothing over 12 letters; no clitic forms (-ku, -mu, -nya, -lah,
   -kah, -tah). **The lists are a draft: have them reviewed before launch.**
 - New boards plant up to three everyday words (5–7 letters) and fill the rest to a Malay letter
-  mix; of 15 tries the richest board is kept (at least 30 words on every tested seed). The result
+  mix; of 15 tries the first with 80–130 words is kept (`BOARD_WORDS`, or the closest), so every
+  round has about the same to find and starting new rounds until a rich board comes up gains
+  little (unbounded, boards ran from about 55 to 160 words, 10th to 90th percentile). The result
   shows the words found and the 12 longest ones missed. Synthesised sounds with a **Bunyi** switch.
 - Rules, board generation, the solver and the score are in `bina-kata/js/rules.js`, the
   dictionary in `dictionary.js` (both unit-tested). Based on `bina_kata_improved.html`.

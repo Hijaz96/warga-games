@@ -4,7 +4,7 @@ import { WORDS } from '../js/words.js';
 import { AFFIXED } from '../js/affixed.js';
 import { createDictionary } from '../js/dictionary.js';
 import {
-  CELLS, NEIGHBORS, HINTS, MAX_POINTS, MAX_POINTS_PER_SEC, adjacent, validPath, wordScore, stars, plantWord, solve, makeBoard, newRound, submit, hint, shuffleRound, summary, dailySeed, expireStreak, remaining, wordOf, STREAK_MS,
+  CELLS, NEIGHBORS, HINTS, MAX_POINTS, MAX_POINTS_PER_SEC, adjacent, validPath, wordScore, stars, plantWord, solve, makeBoard, BOARD_WORDS, newRound, submit, hint, shuffleRound, summary, dailySeed, expireStreak, remaining, wordOf, STREAK_MS,
 } from '../js/rules.js';
 import { mulberry32 } from '../../shared/rng.js';
 
@@ -143,13 +143,18 @@ test('the solver finds every word with a real path that spells it', () => {
   }
 });
 
-test('boards are rich: at least 30 words on each of 60 seeds, 5 or more vowels', () => {
-  // Planted seed words can leave as few as 5 vowels; the words stay plentiful (42 at least over 300 seeds).
-  for (let seed = 1; seed <= 60; seed++) {
+test('boards are even: about BOARD_WORDS words on each of 200 seeds, 5 or more vowels', () => {
+  // Planted seed words can leave as few as 5 vowels. A board falls outside the band only when
+  // none of its 15 tries landed in it, and then it is the closest.
+  const [lo, hi] = BOARD_WORDS;
+  let inBand = 0;
+  for (let seed = 1; seed <= 200; seed++) {
     const { board, solutions } = makeBoard(mulberry32(seed), dict);
-    assert.ok(solutions.size >= 30, `seed ${seed}: ${solutions.size}`);
+    assert.ok(solutions.size >= lo - 10 && solutions.size <= hi + 15, `seed ${seed}: ${solutions.size}`);
+    if (solutions.size >= lo && solutions.size <= hi) inBand++;
     assert.ok(board.filter((c) => 'AEIOU'.includes(c)).length >= 5, `seed ${seed}`);
   }
+  assert.ok(inBand >= 195, `${inBand} of 200 in the band`);
 });
 
 test('Cabaran Harian: the same board for everyone on a day, a different one the next', () => {
