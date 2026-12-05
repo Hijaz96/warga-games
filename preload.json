@@ -502,6 +502,7 @@
       "teka-negara/js/sound.js",
       "shared/appswarga.js",
       "shared/touch-buttons.js",
+      "shared/keyboard.js",
       "shared/arked-link.js",
       "shared/profile.js",
       "shared/shared-store.js",

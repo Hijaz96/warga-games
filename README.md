@@ -1001,8 +1001,14 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   (`4,376 km · ↗ Timur Laut`). **Mudah**: one of four, from the same continent, one try.
   **Survival**: typed, until a country is missed; the well-known countries (as Biasa) until 15
   are named, then all. The log, the answer bar, the suggestions, the HUD and the Petunjuk
-  button follow the GeoTeka sample's look; on a short screen (the phone's keyboard up) the log shrinks
-  to its latest guesses.
+  button follow the GeoTeka sample's look; on a short screen the log shrinks to its latest
+  guesses.
+- On a touch screen the game has its own keyboard (`shared/keyboard.js`, dark keys in a glass
+  box under the answer bar), always there while typing, since the phone's own is slow to come
+  up and shifts the screen when it does. Three rows: the letters, with Jarak and Padam at the
+  ends of the last (a hyphen in a name types as a space). The answer box then opens nothing;
+  a hardware keyboard still types. Letters start each word in capitals; the log keeps to its
+  latest guesses so the globe keeps its room.
 - Each answer shows in a glass box at the bottom, in place of the answer bar, so the globe above
   still shows the country (centred in the space left, borders drawn): Jawapan tepat / Masa
   tamat / Tekaan salah / Dilangkau, the flag, the Malay and English names, the continent, the

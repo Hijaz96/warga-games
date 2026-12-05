@@ -12,6 +12,7 @@ import { decodeTopology, shapeInfo, withBoxes, distanceKm, bearing, compass, DIR
 import { setMuted, unlockSound, play as playSound } from './sound.js';
 import { initAppsWarga, appsWargaHaptic, appsWargaShare, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
 import { initTouchButtons } from '../../shared/touch-buttons.js';
+import { initKeyboard } from '../../shared/keyboard.js';
 import { initFromArked, backToArked, shareUrl } from '../../shared/arked-link.js';
 import { initProfile, loadProfile, withProfile } from '../../shared/profile.js';
 import { gameKey, readShared, writeShared } from '../../shared/shared-store.js';
@@ -474,6 +475,64 @@ function renderSuggestions() {
   $('#suggest').hidden = !list.length;
 }
 
+// ---------- the game's keyboard (a phone: the phone's own is slow to come up) ----------
+
+// Space (a hyphen types as one too: names are read without them) and Padam at the ends of
+// the last row, so the keyboard takes three rows.
+const KB_ROWS = ['QWERTYUIOP', 'ASDFGHJKL', '_ZXCVBNM<'];
+const KB_SPACE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h16v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const KB_BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7 6-7ZM12 9l6 6M18 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const MAX_TYPED = 40;
+
+/** On a touch screen: the game's keyboard under the answer bar, and the box no longer opens the phone's. */
+function setUpKeyboard() {
+  if (!matchMedia('(pointer: coarse)').matches) return;
+  const kb = $('#keyboard');
+  for (const row of KB_ROWS) {
+    const r = document.createElement('div');
+    r.className = 'kb-row';
+    for (const k of row) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'key';
+      if (k === '_') {
+        Object.assign(b.dataset, { key: ' ' });
+        b.classList.add('key-wide');
+        b.setAttribute('aria-label', 'Jarak');
+        b.innerHTML = KB_SPACE;
+      } else if (k === '<') {
+        Object.assign(b.dataset, { key: 'back', repeat: '' });
+        b.classList.add('key-wide');
+        b.setAttribute('aria-label', 'Padam');
+        b.innerHTML = KB_BACK;
+      } else {
+        b.dataset.key = k;
+        b.textContent = k;
+      }
+      r.append(b);
+    }
+    kb.append(r);
+  }
+  initKeyboard(kb, (b) => typeKey(b.dataset.key));
+  kb.hidden = false;
+  $('#screen-game').classList.add('tn-has-kb');
+  // The box shows what's typed; tapping it opens nothing.
+  $('#answer').readOnly = true;
+  $('#answer').inputMode = 'none';
+}
+
+/** A key of the game's keyboard: a letter (capital at the start of a word), a space, or Padam. */
+function typeKey(k) {
+  if (session?.phase !== 'play') return;
+  const input = $('#answer');
+  let v = input.value;
+  if (k === 'back') v = v.slice(0, -1);
+  else if (k === ' ') { if (v && !v.endsWith(' ')) v += ' '; }
+  else v += !v || v.endsWith(' ') ? k : k.toLowerCase();
+  input.value = v.slice(0, MAX_TYPED);
+  renderSuggestions();
+}
+
 function submitTyped() {
   const text = $('#answer').value;
   if (!text.trim()) return;
@@ -833,6 +892,7 @@ function openBoard() { show('board'); board.open(); }
 function init() {
   initFromArked();
   initTouchButtons();
+  setUpKeyboard();
   initAppsWarga();
   initProfile();
   const help = () => $('#dlg-help').showModal();
@@ -924,6 +984,17 @@ function init() {
     if (session.phase === 'play' && session.round.choices && /^[1-4]$/.test(e.key)) {
       const b = document.querySelectorAll('.tn-choice')[Number(e.key) - 1];
       if (b) { e.preventDefault(); b.click(); }
+    }
+    // A hardware keyboard on a touch screen (the answer box takes no typing there).
+    if (session.phase === 'play' && $('#answer').readOnly && !$('#answer-type').hidden && !e.target.closest?.('.tn-hint-menu')) {
+      // (Space and Enter on a focused button press it; Enter in the box already sends the form.)
+      const onControl = e.target.closest?.('button, form');
+      if (/^[a-z]$/i.test(e.key)) typeKey(e.key.toUpperCase());
+      else if ((e.key === ' ' && !onControl) || e.key === '-') typeKey(' ');
+      else if (e.key === 'Backspace') typeKey('back');
+      else if (e.key === 'Enter' && !onControl) submitTyped();
+      else return;
+      e.preventDefault();
     }
   });
   window.addEventListener('pagehide', saveDaily);

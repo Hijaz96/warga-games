@@ -515,7 +515,8 @@ html.appswarga-fullscreen.aw-close-visible .tn-bar {
 .tn-log,
 .tn-answer,
 .tn-suggest,
-.tn-choice-wrap {
+.tn-choice-wrap,
+.tn-kb {
   border: 1px solid rgba(56, 189, 248, 0.22);
   background: rgba(10, 18, 34, 0.78);
   -webkit-backdrop-filter: blur(12px);
@@ -644,6 +645,48 @@ html.appswarga-fullscreen.aw-close-visible .tn-bar {
 /* The answer bar: globe icon, the name, Teka, Pas. */
 .tn-input-wrap {
   position: relative;
+}
+
+/* The game's keyboard on a phone (shared/keyboard.js, looked like the phone's own in base.css):
+   dark keys to suit the night globe, in a glass box under the answer bar. On the body, so the
+   bubble over a pressed key (appended to the body) takes them too. */
+body[data-screen='game'] {
+  --kb-key: #2c3648;
+  --kb-key-ink: #eef4ff;
+  --kb-key-down: #4a5873;
+  --kb-key-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+}
+
+.tn-kb {
+  --kb-key-h: 42px;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 4px;
+  border-radius: 18px;
+}
+
+.tn-kb .key {
+  font-size: 1.25rem;
+}
+
+.tn-kb .key-wide {
+  flex-grow: 1.5;
+}
+
+.tn-kb .key svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* With the keyboard there, the log keeps to the latest guesses, and stays away until the first. */
+.tn-has-kb .tn-log {
+  max-height: 104px;
+  padding: 6px 10px;
+}
+
+.tn-has-kb .tn-log-empty,
+.tn-has-kb .tn-log.empty {
+  display: none;
 }
 
 .tn-answer {

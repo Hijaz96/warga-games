@@ -22,6 +22,7 @@
   <link rel="modulepreload" href="js/sound.js">
   <link rel="modulepreload" href="../shared/appswarga.js">
   <link rel="modulepreload" href="../shared/touch-buttons.js">
+  <link rel="modulepreload" href="../shared/keyboard.js">
   <link rel="modulepreload" href="../shared/arked-link.js">
   <link rel="modulepreload" href="../shared/profile.js">
   <link rel="modulepreload" href="../shared/shared-store.js">
@@ -117,7 +118,7 @@
         Papan Markah
       </button>
 
-      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.3. Ketik untuk muat semula permainan.">Versi 1.3</button>
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.4. Ketik untuk muat semula permainan.">Versi 1.4</button>
     </section>
 
     <!-- Permainan -->
@@ -197,6 +198,8 @@
               <button type="submit" class="tn-go">Teka</button>
               <button type="button" class="tn-pas" id="btn-pass" title="Menyerah dan lihat jawapan">Pas</button>
             </form>
+            <!-- On a phone: the game's own keyboard, always there (the phone's is slow to come up). -->
+            <div class="tn-kb" id="keyboard" aria-label="Papan kekunci" hidden></div>
           </div>
           <div class="tn-choice-wrap" id="choice-wrap" hidden>
             <div class="tn-choices" id="answer-choice" role="group" aria-label="Pilihan negara"></div>
