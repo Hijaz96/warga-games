@@ -5,7 +5,7 @@
 // screen shows, with the map).
 import {
   ROUND_S, ROUNDS, MIN_ANSWER_S, PAS_AFTER_S, LEVELS, DAILY_LEVEL, HINTS, dailyCountries, gameCountries, nextSurvival,
-  choicesFor, findCountry, suggestions, capitalHint, roundPoints, streakFactor,
+  choicesFor, findCountry, suggestions, capitalHint, hintLabel, hintsFor, firstLetter, roundPoints, streakFactor,
 } from './rules.js';
 import { countryById, flag } from './countries.js';
 import { decodeTopology, shapeInfo, withBoxes, distanceKm, bearing, compass, DIRECTIONS, ARROWS } from './geo.js';
@@ -103,6 +103,8 @@ function loadWorld() {
 // The Earth photo (NASA Blue Marble, public domain) for Imej Bumi sebenar: 1.5 MB, from
 // jsDelivr's copy in three-globe, fetched only when picked (with CORS), then cached.
 const EARTH_IMAGE = 'https://cdn.jsdelivr.net/npm/three-globe@2.45.7/example/img/earth-blue-marble.jpg';
+// The Bendera hint's flag, as a picture (emoji flags show as two letters on Windows).
+const flagImage = (iso) => `https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/flags/4x3/${iso.toLowerCase()}.svg`;
 let earthPromise = null;
 
 /** An image from a blob: an ImageBitmap where the browser has them, else an <img>. */
@@ -364,12 +366,11 @@ function renderRoundUI() {
   // Under the title: the level (or the daily), and the run (Rentetan) of countries named, once there is one.
   const sub = s.daily ? 'Cabaran Harian' : lv.name;
   $('#game-sub').textContent = s.streak ? `${sub} · 🔥 ${s.streak} ×${streakFactor(s.streak).toFixed(1)}` : sub;
-  $('#hint-line').hidden = true;
-  $('#hint-line').textContent = '';
+  closeHintMenu();
+  renderHints();
   renderGuesses();
   $('#reveal-modal').hidden = true;
   $('#play-controls').hidden = false;
-  for (const key of Object.keys(HINTS)) $(`#hint-${key}`).disabled = false;
   r.pasWait = -1;
   // Mudah: four choices and a Pas; else the log of wrong guesses and the typed answer.
   $('#log').hidden = lv.choice;
@@ -483,29 +484,93 @@ function submitTyped() {
   guess(id);
 }
 
-/** A hint: Zoom Keluar's points off the score at once (named or not); Ibu Negara halves the country. */
+// ---------- hints: one Petunjuk button, its menu of four ----------
+
+function openHintMenu() {
+  if (session?.phase !== 'play') return;
+  $('#hint-menu').hidden = false;
+  $('#btn-hints').setAttribute('aria-expanded', 'true');
+  $('#hint-menu .tn-hint-opt:not(:disabled)')?.focus({ preventScroll: true });
+}
+
+function closeHintMenu() {
+  $('#hint-menu').hidden = true;
+  $('#btn-hints').setAttribute('aria-expanded', 'false');
+}
+
+/** The menu's options (used ones ticked off), the button's count, and the line of what they gave. */
+function renderHints() {
+  const r = session.round;
+  const keys = hintsFor(session.level);
+  for (const b of document.querySelectorAll('.tn-hint-opt')) {
+    b.hidden = !keys.includes(b.dataset.hint);
+    const used = r.hints.has(b.dataset.hint);
+    b.disabled = used;
+    b.querySelector('em').textContent = used ? '✓' : hintLabel(b.dataset.hint);
+  }
+  const left = keys.filter((k) => !r.hints.has(k)).length;
+  $('#hints-left').textContent = left ? `${left}` : '';
+  $('#btn-hints').disabled = !left;
+  $('#btn-hints').setAttribute('aria-label', `Petunjuk, ${left} lagi`);
+
+  const line = $('#hint-line');
+  line.replaceChildren();
+  const item = (label, value) => {
+    const span = document.createElement('span');
+    span.append(`${label}: `);
+    const b = document.createElement('b');
+    b.textContent = value;
+    span.append(b);
+    line.append(span);
+  };
+  if (r.hints.has('huruf')) item('Huruf pertama', firstLetter(r.id));
+  if (r.hints.has('bendera')) {
+    const span = document.createElement('span');
+    span.className = 'tn-hint-flag';
+    const img = new Image();
+    img.alt = 'Bendera negara ini';
+    img.width = 40;
+    img.height = 30;
+    // If the picture can't load (offline), the emoji flag instead.
+    img.onerror = () => { span.textContent = flag(r.id) || '🏳️'; };
+    img.src = flagImage(countryById.get(r.id).iso);
+    span.append(img);
+    line.append(span);
+  }
+  if (r.hints.has('ibu')) {
+    const { continent, capital } = capitalHint(r.id);
+    item('Benua', continent);
+    if (capital) item('Ibu negara', capital);
+    else line.append(Object.assign(document.createElement('span'), { textContent: 'Ibu negaranya senama dengan negara itu' }));
+  }
+  line.hidden = !line.childElementCount;
+}
+
+/**
+ * A hint, once a country: Zoom Keluar's points off the score at once (named or not); the
+ * others × the country's points (rules.js).
+ */
 function useHint(key) {
   const s = session;
-  if (!s || s.phase !== 'play' || s.round.hints.has(key)) return;
+  closeHintMenu();
+  if (!s || s.phase !== 'play' || s.round.hints.has(key) || !hintsFor(s.level).includes(key)) return;
   const r = s.round;
   const { cost = 0, name } = HINTS[key];
   r.hints.add(key);
   r.hintCost += cost;
   s.score -= cost;
-  $(`#hint-${key}`).disabled = true;
   $('#game-score').textContent = signed(s.score).replace(/^\+/, '');
   playSound('tap');
   appsWargaHaptic('selection');
-  if (key === 'zoom') {
-    r.boost = ZOOM_OUT;
-    announce(`${name}: pandangan lebih luas. −${cost} mata.`);
-  } else if (key === 'ibu') {
-    const { continent, capital } = capitalHint(r.id);
-    const text = `Benua: ${continent} · ${capital ? `Ibu negara: ${capital}` : 'Ibu negaranya senama dengan negara itu'}`;
-    $('#hint-line').textContent = text;
-    $('#hint-line').hidden = false;
-    announce(`${text}. Mata negara ini separuh.`);
-  }
+  if (key === 'zoom') r.boost = ZOOM_OUT;
+  renderHints();
+  const said = {
+    zoom: 'pandangan lebih luas',
+    huruf: `huruf pertama ${firstLetter(r.id)}`,
+    bendera: 'bendera dipaparkan',
+    ibu: (({ continent, capital }) => `benua ${continent}${capital ? `, ibu negara ${capital}` : ''}`)(capitalHint(r.id)),
+  }[key];
+  announce(`${name}: ${said}. ${hintLabel(key)}.`);
 }
 
 function endRound(named, reason) {
@@ -513,8 +578,9 @@ function endRound(named, reason) {
   if (!s || s.phase !== 'play') return;
   const r = s.round;
   clearInterval(s.clock);
+  closeHintMenu();
   const secondsLeft = Math.max(0, ROUND_S - elapsedOf(r));
-  const { points } = roundPoints({ level: s.level, named, secondsLeft, wrong: r.wrong, streak: s.streak, ibu: r.hints.has('ibu') });
+  const { points } = roundPoints({ level: s.level, named, secondsLeft, wrong: r.wrong, streak: s.streak, hints: r.hints });
   r.named = named;
   r.taken = ROUND_S - secondsLeft;
   s.phase = 'reveal';
@@ -826,7 +892,18 @@ function init() {
     b.classList.add(b.dataset.choice === session.round.id ? 'right' : 'wrong');
     guess(b.dataset.choice);
   });
-  for (const key of Object.keys(HINTS)) $(`#hint-${key}`).addEventListener('click', () => useHint(key));
+  $('#btn-hints').addEventListener('click', () => ($('#hint-menu').hidden ? openHintMenu() : closeHintMenu()));
+  $('#hint-menu').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-hint]');
+    if (b) useHint(b.dataset.hint);
+  });
+  // A tap anywhere else, or Esc, closes the menu.
+  document.addEventListener('pointerdown', (e) => {
+    if (!$('#hint-menu').hidden && !e.target.closest('.tn-hints')) closeHintMenu();
+  });
+  $('.tn-hints').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('#hint-menu').hidden) { e.stopPropagation(); closeHintMenu(); $('#btn-hints').focus(); }
+  });
   const pas = () => { if (session?.phase === 'play' && elapsedOf(session.round) >= PAS_AFTER_S) endRound(false, 'pas'); };
   $('#btn-pass').addEventListener('click', pas);
   $('#btn-pass-choice').addEventListener('click', pas);

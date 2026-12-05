@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ROUNDS, ROUND_S, LEVELS, poolFor, dailyCountries, gameCountries, nextSurvival, choicesFor, normalise, findCountry,
-  suggestions, capitalHint, hintCost, HINTS, roundPoints, streakFactor, maxGamePoints,
+  suggestions, capitalHint, hintCost, hintFactor, hintLabel, hintsFor, firstLetter, HINTS, roundPoints, streakFactor, maxGamePoints,
   PAS_AFTER_S,
 } from '../js/rules.js';
 import { COUNTRIES, countryById } from '../js/countries.js';
@@ -94,20 +94,38 @@ test('Ibu Negara: the continent and the capital, unless the capital gives the na
   assert.equal(capitalHint('Dem. Rep. Congo').capital, 'Kinshasa');
 });
 
-test('hints: Zoom Keluar 10 off the score; Ibu Negara halves the country', () => {
-  assert.equal(HINTS.zoom.cost, 10);
-  assert.equal(HINTS.ibu.factor, 0.5);
+test('hints: Zoom Keluar 10 off the score; Huruf Pertama × 0.6, Bendera and Ibu Negara × 0.5, multiplied', () => {
+  assert.deepEqual(Object.keys(HINTS), ['zoom', 'huruf', 'bendera', 'ibu']);
   assert.equal(hintCost([]), 0);
-  assert.equal(hintCost(new Set(['zoom', 'ibu'])), 10);
-  const p = (o) => roundPoints({ level: 'biasa', named: true, secondsLeft: ROUND_S, ...o }).points;
-  assert.equal(p({ ibu: true }), 500);
-  assert.equal(p({ ibu: true, wrong: 1, streak: 5 }), 450);
+  assert.equal(hintCost(new Set(['zoom', 'ibu', 'bendera', 'huruf'])), 10);
+  assert.equal(hintFactor([]), 1);
+  assert.equal(hintFactor(['zoom']), 1);
+  assert.equal(hintFactor(['huruf', 'bendera', 'ibu']), 0.15);
+  assert.deepEqual(Object.keys(HINTS).map(hintLabel), ['−10 mata', '−40%', '−50%', '−50%']);
+  const p = (hints) => roundPoints({ level: 'biasa', named: true, secondsLeft: ROUND_S, hints }).points;
+  assert.equal(p(new Set(['ibu'])), 500);
+  assert.equal(p(['bendera']), 500);
+  assert.equal(p(['huruf']), 600);
+  assert.equal(p(['huruf', 'bendera', 'ibu']), 150);
+  assert.equal(roundPoints({ level: 'biasa', named: true, secondsLeft: ROUND_S, wrong: 1, streak: 5, hints: ['ibu'] }).points, 450);
+  assert.equal(roundPoints({ level: 'biasa', named: false, secondsLeft: 9, hints: ['ibu'] }).points, 0);
+});
+
+test('every hint in Biasa, Sukar and Survival; no Bendera in Mudah (its choices show their flags)', () => {
+  for (const level of ['biasa', 'sukar', 'survival']) assert.deepEqual(hintsFor(level), ['zoom', 'huruf', 'bendera', 'ibu'], level);
+  assert.deepEqual(hintsFor('mudah'), ['zoom', 'huruf', 'ibu']);
+});
+
+test('Huruf Pertama: the first letter of the Malay name', () => {
+  assert.equal(firstLetter('Malaysia'), 'M');
+  assert.equal(firstLetter('Germany'), 'J'); // Jerman
+  for (const c of COUNTRIES) assert.match(firstLetter(c.id), /^[A-Z]$/, c.id);
 });
 
 test('Sempadan negara is only a look: the same points with the borders shown', () => {
   const p = (o) => roundPoints({ level: 'biasa', named: true, secondsLeft: ROUND_S, ...o }).points;
   assert.equal(p({ borders: true }), p({}));
-  assert.equal(p({ borders: true, ibu: true }), 500);
+  assert.equal(p({ borders: true, hints: ['ibu'] }), 500);
 });
 
 test('Pas waits for part of the clock', () => {

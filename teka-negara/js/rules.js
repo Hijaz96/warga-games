@@ -5,7 +5,7 @@
 // Points for a country named: 400, plus up to 600 for the time left (the clock runs from the
 // moment it shows, the camera's flight included), then
 //   × 1, 0.6 or 0.3 for naming it on the first, second or third try (Mudah: one try);
-//   × 0.5 with the Ibu Negara hint;
+//   × the hints used on it: Huruf Pertama 0.6, Bendera 0.5, Ibu Negara 0.5 (they multiply);
 //   × the level (Mudah 0.35, Biasa 1, Sukar 1.5);
 //   × 1.1 for each country named in a row before it, up to × 1.5 (a miss or Pas ends the run).
 // Nothing for a country not named. So a country is worth at most 2,250 (Sukar, at once, in a run).
@@ -24,15 +24,30 @@ export const TRY_FACTOR = [1, 0.6, 0.3];
 export const BASE_POINTS = 400;
 export const TIME_POINTS = 600; // all of it with the whole clock left
 /**
- * Once each a country: zoom: the camera pulls back, for `cost` off the score · ibu: the
- * continent and the capital, for `factor` × that country's points.
+ * Once each a country, cheapest first. zoom: the camera pulls back, for `cost` off the score
+ * at once. The rest, for `factor` × that country's points (they multiply): huruf: the first
+ * letter of its Malay name (narrows it down); bendera: its flag, and ibu: its continent and
+ * capital (each names it outright for someone who knows them).
  */
 export const HINTS = {
   zoom: { name: 'Zoom Keluar', cost: 10 },
+  huruf: { name: 'Huruf Pertama', factor: 0.6 },
+  bendera: { name: 'Bendera', factor: 0.5 },
   ibu: { name: 'Ibu Negara', factor: 0.5 },
 };
 /** The points the hints `keys` cost off the score (the flat ones). */
 export const hintCost = (keys) => [...keys].reduce((sum, k) => sum + (HINTS[k]?.cost ?? 0), 0);
+/** × a country's points for the hints `keys` used on it. */
+export const hintFactor = (keys) => [...keys].reduce((f, k) => f * (HINTS[k]?.factor ?? 1), 1);
+/** What a hint costs, as shown: "−10 mata" or "−50%" (of the country's points). */
+export const hintLabel = (key) => {
+  const { cost, factor } = HINTS[key];
+  return cost ? `−${cost} mata` : `−${Math.round((1 - factor) * 100)}%`;
+};
+/** The hints a level offers: not Bendera in Mudah, whose four choices show their flags (it would give the answer). */
+export const hintsFor = (level) => Object.keys(HINTS).filter((k) => !(k === 'bendera' && LEVELS[level]?.choice));
+/** Huruf Pertama: the first letter of the country's Malay name. */
+export const firstLetter = (id) => countryById.get(id).name[0].toUpperCase();
 export const STREAK_STEP = 0.1;
 export const STREAK_MAX = 5;
 
@@ -160,14 +175,14 @@ export const streakFactor = (streak) => 1 + STREAK_STEP * Math.min(STREAK_MAX, M
 /**
  * Points for a country (Zoom Keluar is charged apart, as it's used). named: was it named ·
  * secondsLeft · wrong: wrong tries before it · streak: countries named in a row before it ·
- * ibu: the Ibu Negara hint used. Returns { points, parts }.
+ * hints: the hints used on it (keys of HINTS). Returns { points, parts }.
  */
-export function roundPoints({ level, named, secondsLeft, wrong = 0, streak = 0, ibu = false }) {
+export function roundPoints({ level, named, secondsLeft, wrong = 0, streak = 0, hints = [] }) {
   if (!named) return { points: 0, parts: null };
   const lv = LEVELS[level] ?? LEVELS.biasa;
   const time = Math.round(TIME_POINTS * Math.max(0, Math.min(1, secondsLeft / ROUND_S)));
   const tries = TRY_FACTOR[wrong] ?? 0;
-  const hint = ibu ? HINTS.ibu.factor : 1;
+  const hint = hintFactor(hints);
   const run = streakFactor(streak);
   const points = Math.round((BASE_POINTS + time) * tries * hint * lv.weight * run);
   return { points, parts: { base: BASE_POINTS, time, tries, hint, weight: lv.weight, run } };

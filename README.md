@@ -1000,8 +1000,8 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   Telemetri Tekaan** above the answer bar, with how far and which way
   (`4,376 km · ↗ Timur Laut`). **Mudah**: one of four, from the same continent, one try.
   **Survival**: typed, until a country is missed; the well-known countries (as Biasa) until 15
-  are named, then all. The log, the answer bar, the suggestions, the HUD and the hint pills
-  follow the GeoTeka sample's look; on a short screen (the phone's keyboard up) the log shrinks
+  are named, then all. The log, the answer bar, the suggestions, the HUD and the Petunjuk
+  button follow the GeoTeka sample's look; on a short screen (the phone's keyboard up) the log shrinks
   to its latest guesses.
 - Each answer shows as a card in the middle of the screen, over the dimmed game: Jawapan tepat
   / Masa tamat / Cubaan habis / Dilangkau, the flag, the Malay and English names, the capital,
@@ -1011,13 +1011,24 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   Main Bebas leaves out today's daily countries (so it can't be used to learn the answers) and
   the last 30 countries it asked (`teka-negara.recent`), so games don't repeat.
 - Points for a country named: 400, plus up to 600 for the time left; × 1 / 0.6 / 0.3 for the
-  first, second or third try; × 0.5 with the **Ibu Negara** hint (the continent and the capital;
-  a capital with the country's name in it, such as Singapura or Bandar Kuwait, is not shown);
-  × the level (Mudah 0.35, Biasa 1, Sukar 1.5); × 1.1 for each country
-  named in a row before it, up to × 1.5. **Pas**, a miss or the clock running out scores
-  nothing and ends the run. **Zoom Keluar** (the camera pulls back 0.55 globe radii for the
-  rest of the country) costs 10 off the score at once, named or not; the score may dip below 0
-  during a game, and a game counts at least 0. At most 2,250 a country, a 10-country game
+  first, second or third try; × the hints used on it; × the level (Mudah 0.35, Biasa 1,
+  Sukar 1.5); × 1.1 for each country named in a row before it, up to × 1.5. **Pas**, a miss
+  or the clock running out scores nothing and ends the run.
+- **Petunjuk**: one button under the timer; its menu lists four hints, each once a country,
+  with what it costs:
+  - **Zoom Keluar**, −10 off the score at once, named or not: the camera pulls back 0.55 globe
+    radii for the rest of the country.
+  - **Huruf Pertama**, × 0.6: the first letter of the Malay name. It only narrows it down.
+  - **Bendera**, × 0.5: the flag, as a picture from flag-icons on jsDelivr (emoji flags show as
+    two letters on Windows), the emoji if it can't load. Not in Mudah, whose four choices show
+    their flags, so it would give the answer.
+  - **Ibu Negara**, × 0.5: the continent and the capital (a capital with the country's name in
+    it, such as Singapura or Bandar Kuwait, is not shown).
+
+  Bendera and Ibu Negara cost the most since each names the country outright for someone who
+  knows them. The three multiply (all of them: × 0.15), so they only ever lower a country's
+  points and leave the score limits as they were. With Zoom Keluar the score may dip below 0
+  during a game; a game counts at least 0. At most 2,250 a country, a 10-country game
   20,250 (Sukar), 13,500 (Biasa, the daily) or 4,725 (Mudah); Survival over all 168 countries
   asked 250,500.
 - Fair across levels (the boards add up every game, so it's points a minute that count;

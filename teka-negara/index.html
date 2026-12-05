@@ -117,7 +117,7 @@
         Papan Markah
       </button>
 
-      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.1. Ketik untuk muat semula permainan.">Versi 1.1</button>
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.2. Ketik untuk muat semula permainan.">Versi 1.2</button>
     </section>
 
     <!-- Permainan -->
@@ -147,17 +147,33 @@
             </div>
             <i class="tn-timer-track"><u id="timer-fill"></u></i>
           </div>
-          <div class="tn-hints" role="group" aria-label="Petunjuk">
-            <button type="button" class="tn-hint" id="hint-zoom">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4M8 11h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-              Zoom Keluar <small>−10</small>
+          <!-- One Petunjuk button; its menu lists the four hints and what each costs. -->
+          <div class="tn-hints">
+            <button type="button" class="tn-hint" id="btn-hints" aria-haspopup="true" aria-expanded="false" aria-controls="hint-menu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Petunjuk <small id="hints-left"></small>
             </button>
-            <button type="button" class="tn-hint" id="hint-ibu">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Zm0-9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-              Ibu Negara <small>½ mata</small>
-            </button>
+            <div class="tn-hint-menu" id="hint-menu" hidden>
+              <button type="button" class="tn-hint-opt" data-hint="zoom">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4M8 11h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <span><strong>Zoom Keluar</strong><small>Pandangan lebih luas</small></span><em></em>
+              </button>
+              <button type="button" class="tn-hint-opt" data-hint="huruf">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20 11 4h2l6 16M7.5 14h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span><strong>Huruf Pertama</strong><small>Huruf pertama nama negara</small></span><em></em>
+              </button>
+              <button type="button" class="tn-hint-opt" data-hint="bendera">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span><strong>Bendera</strong><small>Bendera negara itu</small></span><em></em>
+              </button>
+              <button type="button" class="tn-hint-opt" data-hint="ibu">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Zm0-9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+                <span><strong>Ibu Negara</strong><small>Benua dan ibu negaranya</small></span><em></em>
+              </button>
+              <p class="tn-hint-note">% daripada mata negara ini. Petunjuk bergabung.</p>
+            </div>
           </div>
-          <p class="tn-hint-line" id="hint-line" hidden></p>
+          <div class="tn-hint-line" id="hint-line" hidden></div>
         </div>
         <p class="tn-loading" id="globe-loading">Memuatkan glob…</p>
       </div>
@@ -304,7 +320,7 @@
       <li>Satu negara <b>bercahaya kuning</b> pada glob. Namakannya! Pandangan makin luas sepanjang <b>25 saat</b>.</li>
       <li><b>Biasa</b> dan <b>Sukar</b>: taip nama (Melayu atau Inggeris) dan pilih daripada senarai. Ada <b>3 cubaan</b>; tekaan salah menunjukkan jarak dan arah ke negara itu. <b>Mudah</b>: pilih satu daripada empat.</li>
       <li>Betul: <b>400</b> + hingga <b>600</b> untuk masa berbaki. Cubaan kedua ×0.6, ketiga ×0.3. Mudah ×0.35, Sukar ×1.5.</li>
-      <li>Petunjuk: <b>Zoom Keluar</b> −10 serta-merta (pandangan lebih luas); <b>Ibu Negara</b> (benua dan ibu negara): mata negara itu separuh. <b>Sempadan negara</b> boleh dipaparkan dalam tetapan.</li>
+      <li><b>Petunjuk</b>: <b>Zoom Keluar</b> −10 serta-merta (pandangan lebih luas); <b>Huruf Pertama</b> −40%, <b>Bendera</b> −50% dan <b>Ibu Negara</b> (benua dan ibu negara) −50% daripada mata negara itu, dan bergabung (ketiga-tiganya: 15% sahaja). Tiada Bendera dalam Mudah. <b>Sempadan negara</b> boleh dipaparkan dalam tetapan.</li>
       <li><b>Pas</b> hanya selepas <b>12 saat</b>.</li>
       <li><b>Rentetan</b>: setiap negara betul berturut-turut menambah ×0.1, hingga ×1.5. Salah atau <b>Pas</b> memutuskannya.</li>
       <li><b>Survival</b>: main hingga anda tersilap; makin lama makin sukar. <b>Cabaran Harian</b>: 10 negara sama untuk semua, satu cubaan sehari.</li>

@@ -312,7 +312,13 @@ html.appswarga-fullscreen.aw-close-visible .tn-bar {
   font-weight: 400;
 }
 
+/* What the hints gave: the letter, the flag, the continent and capital, side by side. */
 .tn-hint-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
   margin: 0;
   padding: 5px 12px;
   border-radius: 12px;
@@ -321,13 +327,117 @@ html.appswarga-fullscreen.aw-close-visible .tn-bar {
   text-align: center;
 }
 
-/* Hints, under the timer (as in the sample's telemetry pills). */
+.tn-hint-line b {
+  color: var(--tn-target);
+}
+
+.tn-hint-flag {
+  display: inline-flex;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.tn-hint-flag img {
+  display: block;
+  width: 40px;
+  height: 30px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+  object-fit: cover;
+}
+
+/* The Petunjuk button, under the timer (as in the sample's telemetry pills), and its menu. */
 .tn-hints {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
   pointer-events: auto;
+}
+
+.tn-hint-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  z-index: 3;
+  width: min(300px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 16px;
+  background: rgba(10, 22, 42, 0.94);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+}
+
+.tn-hint-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: #e2e8f0;
+  font: inherit;
+  text-align: left;
+}
+
+.tn-hint-opt svg {
+  width: 20px;
+  height: 20px;
+  color: #38bdf8;
+}
+
+.tn-hint-opt span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.tn-hint-opt strong {
+  font-size: 0.86rem;
+}
+
+.tn-hint-opt small {
+  color: var(--tn-ink-2);
+  font-size: 0.72rem;
+}
+
+.tn-hint-opt em {
+  font-family: var(--tn-mono);
+  font-size: 0.8rem;
+  font-style: normal;
+  color: #fbbf24;
+}
+
+.tn-hint-opt:disabled {
+  opacity: 0.4;
+}
+
+.tn-hint-opt:disabled em {
+  color: #2bc48a;
+}
+
+.tn-hint-opt:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .tn-hint-opt:hover:not(:disabled) {
+    background: rgba(56, 189, 248, 0.12);
+  }
+}
+
+.tn-hint-note {
+  margin: 2px 4px 2px;
+  color: var(--tn-ink-2);
+  font-size: 0.68rem;
+  text-align: center;
 }
 
 .tn-hint {
