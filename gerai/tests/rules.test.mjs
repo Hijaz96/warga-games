@@ -4,7 +4,7 @@ import {
   createGame, createSpawner, step, add, bin, serve, nextLevel, end, matches, pointsFor, menuAt, ordersFrom, orderSize,
   timeLeft, countdownText, secondsLeft, maxOrderPoints, emptyTray,
   DT, SLOTS, LIVES, LEVELS, LEVEL_TIME, BATCH, PATIENCE, WRONG_PENALTY, QUEUE_PACE, ITEM_POINTS, TIME_BONUS, STATIONS,
-  MAX_POINTS, MAX_POINTS_PER_SECOND, DAILY_LIVES, DAILY_GAP, dailyLevel,
+  MAX_POINTS, MAX_POINTS_PER_SECOND, DAILY_LIVES, DAILY_LEVELS, DAILY_GAP, dailyLevel,
 } from '../js/rules.js';
 
 /** A game with no customers of its own, at a level: the test seats whoever it wants. */
@@ -44,8 +44,8 @@ test('ten levels of 30 seconds, with the customers, menu, order sizes and troubl
   assert.deepEqual([...menuAt(9)].sort(), [...STATIONS].sort(), 'the whole menu by the end');
   assert.deepEqual(LEVELS.map((l) => `${Math.min(...l.sizes)}-${Math.max(...l.sizes)}`),
     ['1-1', '1-2', '1-2', '1-2', '2-3', '2-3', '2-4', '2-4', '3-5', '3-5']);
-  assert.deepEqual(LEVELS.map((l) => l.scam), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-  assert.deepEqual(LEVELS.map((l) => l.baran), [0, 0, 2, 0, 0, 2, 0, 0, 2, 3]);
+  assert.deepEqual(LEVELS.map((l) => l.scam), [0, 0, 0, 1, 1, 1, 2, 2, 2, 3]);
+  assert.deepEqual(LEVELS.map((l) => l.baran), [0, 0, 1, 1, 2, 2, 2, 3, 3, 3]);
   for (const l of LEVELS) assert.ok(l.target > 0 && l.target <= l.count - l.scam);
 });
 
@@ -345,17 +345,18 @@ function serveAll(g) {
   }
 }
 
-test('Cabaran Harian: one level from the day\'s seed, the same for everyone, with one life', () => {
+test('Cabaran Harian: one of levels 4 to 8 from the day\'s seed, the same for everyone, with three lives', () => {
   const seen = new Set();
   for (let seed = 1; seed <= 200; seed++) {
     const g = createGame({ seed, daily: true });
     assert.equal(g.level, dailyLevel(seed));
     assert.equal(createGame({ seed, daily: true }).level, g.level, 'same seed, same level');
     assert.equal(g.lives, DAILY_LIVES);
-    assert.equal(DAILY_LIVES, 1);
+    assert.equal(DAILY_LIVES, 3);
     seen.add(g.level);
   }
-  assert.equal(seen.size, LEVELS.length, 'every level comes up some day');
+  assert.deepEqual([...seen].sort((a, b) => a - b), DAILY_LEVELS, 'each of them comes up some day');
+  assert.deepEqual(DAILY_LEVELS, [3, 4, 5, 6, 7]);
 });
 
 test('Cabaran Harian: customers keep coming for the whole 30 seconds, with orang baran at the level\'s rate', () => {
@@ -390,12 +391,17 @@ test('Cabaran Harian: no target; at 30 seconds it ends, the more served the high
   assert.ok(busy.score > 0);
 });
 
-test('Cabaran Harian: one wrong order ends it', () => {
+test('Cabaran Harian: a wrong order is forgiven twice; the third ends it', () => {
   const g = createGame({ seed: 7, daily: true });
   while (!g.counter[0]) step(g);
   const c = g.counter[0];
   g.tray = c.order.air ? { nasi: true, lauk: [], air: null } : { nasi: false, lauk: [], air: 'sirap' };
   if (matches(c.order, g.tray)) g.tray = { nasi: true, lauk: [], air: 'sirap' };
+  for (let left = DAILY_LIVES - 1; left > 0; left--) {
+    assert.equal(serve(g, 0).result, 'wrong');
+    assert.equal(g.lives, left);
+    assert.equal(g.over, false);
+  }
   assert.equal(serve(g, 0).result, 'wrong');
   assert.equal(g.lives, 0);
   assert.equal(g.over, true);

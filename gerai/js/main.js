@@ -3,7 +3,7 @@
 // drives them.
 import {
   createGame, step, add, bin, serve, nextLevel, end, levelOf, timeLeft, countdownText, maxLives, menuAt,
-  DT, LEVELS, LEVEL_TIME, BATCH, STATIONS, SLOTS, ITEMS, PATIENCE,
+  DT, LEVELS, LEVEL_TIME, BATCH, STATIONS, SLOTS, ITEMS, PATIENCE, DAILY_LIVES,
 } from './rules.js';
 import { buildStall, resetStall, renderStall, floatAt, bump, KEYS } from './stall.js';
 import { itemSvg, customerSvg } from './art.js';
@@ -123,7 +123,7 @@ function renderHome() {
     $('#daily-status').textContent = `Selesai: ${fmt(d.result.points)} mata, ${fmt(d.result.served)} pelanggan dilayan di Level ${d.result.level}. Cabaran baharu esok!`;
     $('#btn-daily').textContent = 'Keputusan';
   } else {
-    $('#daily-status').textContent = `Satu level rawak, ${LEVEL_TIME} saat, satu nyawa. Sama untuk semua pemain, satu cubaan sehari.`;
+    $('#daily-status').textContent = `Satu level rawak, ${LEVEL_TIME} saat, ${DAILY_LIVES} nyawa. Sama untuk semua pemain, satu cubaan sehari.`;
     $('#btn-daily').textContent = 'Main';
   }
 }
@@ -172,7 +172,7 @@ function startRound({ daily, date, seed }) {
     h('p', 'gr-level', daily ? `Cabaran Harian · Level ${session.g.level + 1}` : `Main Bebas · ${LEVELS.length} level`),
     h('h2', null, 'Waktu rehat!'),
     h('p', null, daily
-      ? `Pelanggan tak putus-putus selama ${LEVEL_TIME} saat, dan anda ada satu nyawa sahaja. Satu cubaan, dan ia bermula bila gerai dibuka.`
+      ? `Pelanggan tak putus-putus selama ${LEVEL_TIME} saat, dan anda ada ${DAILY_LIVES} nyawa sahaja. Satu cubaan, dan ia bermula bila gerai dibuka.`
       : `${LEVELS.length} level, ${LEVEL_TIME} saat setiap satu. Layan seramai boleh!`),
     daily ? dailyBrief(session.g.level) : levelBrief(0),
   );
@@ -244,16 +244,18 @@ function dailyBrief(level) {
   }
   const most = Math.max(...L.sizes);
   const least = Math.min(...L.sizes);
-  box.append(h('p', 'gr-menu-label', 'Menu'), menu, h('p', 'gr-menu-note', `Pesanan ${least === most ? most : `${least}–${most}`} item. Salah bagi pesanan, gerai tutup!`));
-  if (L.baran) {
-    const row = h('div', 'gr-warn gr-warn-baran');
+  box.append(h('p', 'gr-menu-label', 'Menu'), menu, h('p', 'gr-menu-note', `Pesanan ${least === most ? most : `${least}–${most}`} item. Salah bagi pesanan, hilang satu nyawa!`));
+  const warn = (trait, title, text, kind, look) => {
+    const row = h('div', `gr-warn gr-warn-${trait}`);
     const pic = h('span', 'gr-warn-pic');
-    pic.innerHTML = customerSvg('pakguard', 0, 'ok', 'baran');
+    pic.innerHTML = customerSvg(kind, look, 'ok', trait);
     const words = h('span');
-    words.append(h('b', null, 'Awas orang baran'), h('span', null, `Hanya sabar ${PATIENCE.baran} saat. Layan dia dulu!`));
+    words.append(h('b', null, title), h('span', null, text));
     row.append(pic, words);
     box.append(row);
-  }
+  };
+  if (L.baran) warn('baran', 'Awas orang baran', `Hanya sabar ${PATIENCE.baran} saat. Layan dia dulu!`, 'pakguard', 0);
+  if (L.scam) warn('scam', 'Awas scammer', 'Bercermin mata hitam. Kalau dilayan, dia lari tanpa bayar. Biarkan saja!', 'pelajar', 2);
   return box;
 }
 
@@ -495,7 +497,7 @@ function record(result) {
   storeSet(K.stats, t);
   if (result.daily) {
     storeSet(K.daily, { date: result.date, status: 'done', result });
-    // Cabaran Harian is won by lasting the whole time with the one life.
+    // Cabaran Harian is won by lasting the whole time with a life left.
     recordProgress({ date: result.date, status: 'done', won: result.reason === 'done', score: result.points });
   }
   const send = result.daily || result.points > 0;

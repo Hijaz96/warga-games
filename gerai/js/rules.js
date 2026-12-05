@@ -7,8 +7,8 @@
 // can. Serve at least the level's target to go on to the next. Levels add to the
 // menu and ask for bigger orders, and some bring trouble:
 //  * orang baran can't wait: a few seconds, then they storm off, which costs one of five lives;
-//  * scammers (in dark glasses) take whatever tray they're handed and run without paying; left
-//    alone, they soon wander off, at no cost. No level brings them now; the rule stays.
+//  * scammers (in dark glasses, from level 4) take whatever tray they're handed and run without
+//    paying; left alone, they soon wander off, at no cost.
 // Anyone else waits a while, then just walks off, at no cost. Handing over the wrong order costs
 // a life. Every level starts with all five lives again.
 //
@@ -19,10 +19,10 @@
 // what the player does, so a Cabaran Harian brings the same people with the same orders for
 // everyone that day.
 //
-// Cabaran Harian is one level, picked from the day's seed, with a single life: customers keep
-// coming for the whole LEVEL_TIME (one every DAILY_GAP seconds or so), and there's no target:
-// the more served, the higher the score. It ends when the time is up ('done') or the life is
-// lost ('lives').
+// Cabaran Harian is one of the middle levels (DAILY_LEVELS), picked from the day's seed, with
+// DAILY_LIVES lives: customers keep coming for the whole LEVEL_TIME (one every DAILY_GAP seconds
+// or so), and there's no target: the more served, the higher the score. It ends when the time
+// is up ('done') or the lives are lost ('lives').
 import { mulberry32, hashString } from '../../shared/rng.js';
 
 export const DT = 1 / 60;
@@ -30,8 +30,13 @@ export const DT = 1 / 60;
 /** Places at the counter; anyone else waits in the queue behind. */
 export const SLOTS = 4;
 export const LIVES = 5;
-/** Cabaran Harian has a single life. */
-export const DAILY_LIVES = 1;
+/** Cabaran Harian's lives: a slip is forgiven, a careless run is not. */
+export const DAILY_LIVES = 3;
+/**
+ * The levels (0-based) Cabaran Harian picks from: past the first two-item menu, short of the
+ * five-item orders, so every day asks for some skill and none is out of reach.
+ */
+export const DAILY_LEVELS = [3, 4, 5, 6, 7];
 /** In Cabaran Harian, a customer comes about this many seconds after the last, all level long. */
 export const DAILY_GAP = 1;
 
@@ -61,16 +66,18 @@ export const LEVEL_TIME = 30;
  * last levels take real speed.
  */
 export const LEVELS = [
+  // Trouble comes in one kind at a time (orang baran at 3, scammers at 4), then grows by one
+  // every level or two, never both at once.
   { count: 20, target: 15, adds: ['nasi', 'sirap'], sizes: [1] },
   { count: 22, target: 14, adds: ['telur'], sizes: [1, 2] },
-  { count: 24, target: 13, adds: [], sizes: [1, 2], baran: 2 },
-  { count: 26, target: 12, adds: ['teh'], sizes: [1, 2] },
-  { count: 28, target: 11, adds: [], sizes: [2, 3] },
-  { count: 30, target: 10, adds: ['rendang'], sizes: [2, 3], baran: 2 },
-  { count: 32, target: 9, adds: [], sizes: [2, 3, 4] },
-  { count: 34, target: 8, adds: ['ayam'], sizes: [2, 3, 4] },
-  { count: 35, target: 7, adds: [], sizes: [3, 4, 5], baran: 2 },
-  { count: 35, target: 7, adds: [], sizes: [3, 4, 5], baran: 3 },
+  { count: 24, target: 13, adds: [], sizes: [1, 2], baran: 1 },
+  { count: 26, target: 12, adds: ['teh'], sizes: [1, 2], baran: 1, scam: 1 },
+  { count: 28, target: 11, adds: [], sizes: [2, 3], baran: 2, scam: 1 },
+  { count: 30, target: 10, adds: ['rendang'], sizes: [2, 3], baran: 2, scam: 1 },
+  { count: 32, target: 9, adds: [], sizes: [2, 3, 4], baran: 2, scam: 2 },
+  { count: 34, target: 8, adds: ['ayam'], sizes: [2, 3, 4], baran: 3, scam: 2 },
+  { count: 35, target: 7, adds: [], sizes: [3, 4, 5], baran: 3, scam: 2 },
+  { count: 35, target: 7, adds: [], sizes: [3, 4, 5], baran: 3, scam: 3 },
 ].map((l) => ({ scam: 0, baran: 0, ...l }));
 
 /** Customers arrive over the first ARRIVE_SPAN seconds of a level, so the last can still be served. */
@@ -98,7 +105,7 @@ export const KINDS = {
   pensyarah: { name: 'Pensyarah', chance: 0.22 },
   pakguard: { name: 'Pak Guard', chance: 0.18 },
 };
-/** How many looks each kind has (art.js draws them). cubaanb */
+/** How many looks each kind has (art.js draws them). */
 export const LOOKS = 4;
 
 /** In the queue, patience runs at half speed: they can see they're being served in turn. */
@@ -152,7 +159,7 @@ export const MAX_POINTS = LEVELS.reduce((n, l, i) => n + (l.count - l.scam) * ma
 export const MAX_POINTS_PER_SECOND = 200;
 
 /** Cabaran Harian's level (0-based) for the day's seed: the same for everyone that day. */
-export const dailyLevel = (seed) => Math.floor(mulberry32(hashString(`${seed}:daily`))() * LEVELS.length);
+export const dailyLevel = (seed) => DAILY_LEVELS[Math.floor(mulberry32(hashString(`${seed}:daily`))() * DAILY_LEVELS.length)];
 
 /**
  * The customers of one level for one seed: call next() for each in turn, until peek() is
@@ -229,7 +236,7 @@ function startLevel(g, level) {
   g.spawner = createSpawner(g.seed, level, { endless: g.daily });
 }
 
-/** Lives at the start of each level: five, or one in Cabaran Harian. */
+/** Lives at the start of each level: five, or DAILY_LIVES in Cabaran Harian. */
 export const maxLives = (g) => (g.daily ? DAILY_LIVES : LIVES);
 
 export function createGame({ seed, daily = false }) {
