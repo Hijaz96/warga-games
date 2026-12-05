@@ -189,6 +189,7 @@ body[data-screen='game'] {
    is the room either side of it). */
 .screen-game {
   --gr-pad: max(12px, calc((100vw - 540px) / 2));
+  --gr-bubble-h: clamp(54px, 9dvh, 70px); /* an order bubble's least height */
   position: fixed;
   inset: 0;
   z-index: 5;
@@ -313,10 +314,14 @@ body[data-screen='game'] {
     radial-gradient(circle at 33px 0, #fff6ea 10px, transparent 10.5px) 0 0 / 44px 10px repeat-x;
 }
 
-/* The stall's signboard on the wall, in whatever room the counter leaves (none on short screens). */
+/* The stall's signboard on the wall, in whatever room the counter leaves (none on short screens).
+   Its room runs on down behind the row of order bubbles (the customers are drawn over it), so the
+   board's foot can hang behind the bubbles rather than be cut off at their tops; it stops 8px
+   above the shortest bubble's foot, so it never shows over a customer's head. */
 .gr-sign {
   flex: 1 1 auto;
   min-height: 0;
+  margin-bottom: calc(8px - var(--gr-bubble-h));
   overflow: hidden;
   display: grid;
   justify-items: center;
@@ -394,7 +399,7 @@ body[data-screen='game'] {
   gap: 1px;
   width: 100%;
   max-width: 92px;
-  min-height: clamp(54px, 9dvh, 70px);
+  min-height: var(--gr-bubble-h);
   padding: 5px 4px;
   border-radius: 12px;
   background: #fff;
@@ -560,9 +565,11 @@ body[data-screen='game'] {
   animation: float-up 1.1s ease-out both;
 }
 
-.gr-float-good { color: #ffd54a; font-size: 1.2rem; }
+/* The points: still gold, but as a pill with dark figures, so they read over the white bubble. */
+.gr-float-good { color: #5a3a1c; font-size: 1.2rem; background: #ffd54a; padding: 0 10px; border-radius: 999px; text-shadow: none; box-shadow: 0 2px 0 rgba(90, 58, 28, 0.25); }
 .gr-float-streak { color: #fff; top: 52%; font-size: 0.8rem; background: var(--gr-leaf); padding: 1px 8px; border-radius: 999px; text-shadow: none; }
-.gr-float-say { color: #fff; top: 10%; font-size: 0.85rem; }
+/* A customer's word: on a dark pill, as white alone is lost on the white bubble and the cream wall. */
+.gr-float-say { color: #fff; top: 10%; font-size: 0.85rem; background: #5a3a1c; padding: 1px 8px; border-radius: 999px; text-shadow: none; }
 .gr-float-bad { color: #fff; font-size: 0.85rem; background: #e53935; padding: 1px 8px; border-radius: 999px; text-shadow: none; }
 .gr-queue .gr-float { top: 100%; }
 
