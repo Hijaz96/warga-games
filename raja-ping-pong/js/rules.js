@@ -367,12 +367,13 @@ export function pointFor(m, who) {
 }
 
 /**
- * The points a match earns (only a win scores): the bot's maximum (× 1.5 for a best of three),
- * less up to half for the points the bot took along the way.
+ * The points a match earns (only a win scores): the bot's maximum (× 2 for a best of three,
+ * which takes about twice as long), less up to half for the points the bot took along the way.
  */
+export const BEST_OF_THREE = 2;
 export function matchPoints(m, botMax) {
   if (m.winner !== PLAYER) return 0;
   const [me, them] = m.totals;
   const margin = clamp(1 - (0.5 * them) / Math.max(1, me), 0.5, 1);
-  return Math.round(botMax * (m.bestOf === 3 ? 1.5 : 1) * margin);
+  return Math.round(botMax * (m.bestOf === 3 ? BEST_OF_THREE : 1) * margin);
 }

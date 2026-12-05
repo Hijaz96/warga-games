@@ -25,6 +25,7 @@ AppsWarga app (hub repo: `nullifye/arcade`). Static site on GitHub Pages, no bui
 | Bina Kata (trace Malay words on a 4×4 board) | [`bina-kata/`](bina-kata/) | https://nullifye.github.io/warga-games/bina-kata/ |
 | Sudoku (daily and four levels, puzzles made in code) | [`sudoku/`](sudoku/) | https://nullifye.github.io/warga-games/sudoku/ |
 | Karom (carrom in 3D, against the AI or a friend) | [`karom/`](karom/) | https://nullifye.github.io/warga-games/karom/ |
+| Teka Negara (name the country lit up on a 3D globe) | [`teka-negara/`](teka-negara/) | https://nullifye.github.io/warga-games/teka-negara/ |
 
 The site root redirects to the hub. Each game shows its version at the bottom of its home
 screen (tap it for a fresh reload); bump it when the game changes.
@@ -113,22 +114,23 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Ular | 6,000 | 75 |
 | Duga Kata | 1,400 | 1,400 |
 | Kejar Lapan | 100,000 | 300 |
-| 2048 | 100,000 | 500 |
-| Susun Blok | 100,000 | 200 |
+| 2048 | 300,000 | 500 |
+| Susun Blok | 250,000 | 200 |
 | Memori | 55,000 | 600 |
-| Congkak | 1,000 | 60 |
+| Congkak | 1,500 | 60 |
 | 9-Ball | 2,000 | 400 |
-| Pemadam | 1,000 | 100 |
+| Pemadam | 1,500 | 150 |
 | Congak Matematik | 12,000 | 220 |
 | Letup-Letup | 50,000 | 300 |
 | Jalan Pulang | 60,000 | 200 |
 | Lif Fakulti | 50,000 | 100 |
 | Gerai Siswa | 21,000 | 200 |
 | Uji Minda | 220 | 30 |
-| Raja Ping Pong | 1,500 | 50 |
+| Raja Ping Pong | 2,000 | 50 |
 | Bina Kata | 6,000 | 150 |
 | Sudoku | 4,125 | 160 |
 | Karom | 2,000 | 200 |
+| Teka Negara | 300,000 | 2,500 |
 
 ## Teka Kata
 
@@ -275,7 +277,11 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - Slide all tiles with a swipe, the arrow keys or the on-screen D-pad (**Butang arah**, placed
   like Ular's). Equal tiles merge, adding the new tile's value to the score; each move adds a 2
   (90 %) or a 4. Reach 2048, then keep going or press ‹ to save. The round ends when no move is
-  left.
+  left (or at 10,000 moves). The game in play is saved after every move (`2048.saved`, with where
+  its random tiles have got to), so a reload or the phone closing the page loses nothing: the home
+  screen's **Sambung** carries on, the same tiles coming next. A simulated strong player reaches
+  2048 at about 20,000 points and 4096 at about 44,000 (8192 about 97,000), so the board's limit
+  is 300,000.
 - The header shows the score and the time played; the move count sits above the board.
 - Tiles slide, merges pop, and new tiles zoom in from their own cell. Sounds: a swoosh on slides,
   merge blips that rise in pitch with the tile, a fanfare at 2048, a game-over tune.
@@ -287,7 +293,12 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   the landing cells show green (fits) or red (doesn't), and lines it would clear get a gold ring.
 - Score: 1 a cell, 10 a cleared row or column, +10 for each extra line cleared at once, and a
   combo bonus of +5 per earlier clear in a streak of clearing placements (at most +50). A greedy
-  player averages about 7 points a placement (tested under 20).
+  player averages about 7 points a placement (tested under 20). The pieces are small, so a
+  careful player lasts thousands of placements (a simulated one up to 8,500); a game ends at
+  10,000, so the board's limit is 250,000. The game in play is saved after every placement
+  (`blok.saved`: the board, the tray, the streak and where its random pieces have got to), so a
+  reload or the phone closing the page loses nothing: **Sambung** carries on, the same pieces
+  coming next.
 - Full lines flash gold and sweep away while their cells stay; placed blocks pop in. Pieces with
   no room anywhere fade out. With no room left, the board shakes and dims ("Tiada ruang lagi!")
   before the result. Sounds for picking, placing, clearing (longer and higher with combos), a
@@ -313,14 +324,19 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 ## Congkak
 
 - The traditional board against the AI: 7 holes a side with 7 marbles each, a store (rumah) at
-  each end. Osom (batu, gunting, kain) decides who starts. Sowing goes round the board,
+  each end. Osom (batu, gunting, kain) decides who starts; its result stands until the round is
+  played out (`congkak.osom`), so leaving and starting again keeps who starts rather than
+  playing the osom again. Sowing goes round the board,
   skipping the opponent's store; the last marble in your own store gives another turn, in a
   filled hole you pick them all up and carry on, in your own empty hole you capture it and the
   hole opposite (tembak). The round ends when a row is empty. Rules and the AI are in
   `congkak/js/rules.js` (unit-tested).
 - AI levels: Mudah plays at random; Sederhana, Susah and Pakar look 1, 2 and 4 moves ahead.
-  Only a win scores: 55–100% of the level's maximum (100, 500, 800, 1,000), more for a fuller
-  store.
+  Pakar picks at random among the moves within 6 of its best (under half a marble), so the same
+  player moves don't always replay the same game. Only a win scores: 55–100% of the level's
+  maximum (100, 500, 800, 1,500), more for a fuller store. Going first matters most at Pakar (a
+  strong simulated player always wins going first and never going second), so its maximum is
+  set for a strong player to earn more a minute there than at Susah.
 - 3D with Three.js (`shared/vendor/`, fetched while the home screen shows): a maroon
   lacquered board with carved stars and ferns, glass marbles, and a hand that scoops and sows
   them one by one while the camera follows it. Each hole's and store's count sits beside it,
@@ -338,6 +354,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   the break may be a **push-out** (Tolak keluar): the cue ball may go anywhere, only a scratch is
   a foul, nothing potted counts (a 9 is re-spotted), and the opponent then plays from there or
   hands it back. **Three fouls in a row** by one player lose the rack (with a warning after two).
+  Each rack nudges every object ball by up to 0.3 px in a random direction (`RACK_NUDGE`): on a
+  perfect rack the same break (aim, power and spin set by key presses) replayed exactly, and one
+  sank the 9 every time; nudged, the best fixed break does it on about 4% of racks.
 - Against the AI (Mudah, Sederhana, Susah: more accurate aim, and Susah plays its best few shots
   out in the physics first, with a centre, follow or draw strike, keeping the one that leaves the
   cue ball best placed for the next ball; Sederhana sometimes adds a little follow or draw; the
@@ -415,8 +434,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   power; the others try 10, 24 or 80 flicks out in a copy of the physics, judged by the same
   rules, and keep the best (a point, or failing that a good spot away from the edges), then
   miss by a little less at each level (`planFlick` in `pemadam/js/physics.js`). The AI shows its
-  arrow and gauge as it aims. Only a win scores: the level's maximum (100, 400, 700, 1,000) less
-  a tenth for each point the AI got.
+  arrow and gauge as it aims. Only a win scores: the level's maximum (100, 400, 700, 1,500) less
+  a tenth for each point the AI got. A strong simulated player wins Susah 95% of the time and
+  Pakar 50%, so Pakar's maximum is set for it to still pay the most a minute.
 - 3D with Three.js (`shared/vendor/`): a light wooden school desk with grain, knots
   and old scratches on a steel frame, soft shadows, and flag erasers: yours the Jalur Gemilang,
   the AI's one of 11 others, a different one each match (Japan, Indonesia, Thailand, Singapore,
@@ -477,7 +497,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   Sepanjang Hayat; caged birds rise from none to 18%; the sixth bird (white) joins from Ijazah. Every level
   up shows a "Tahniah!" popup over the board (the new level, the row speed, caged birds, a new
   bird when one joins; confetti; a graduation version with tossed mortarboards and a longer
-  fanfare for a new programme). It closes after about 2 s or on a tap, and the row timer waits. The row timer only runs while nothing is moving, and pauses
+  fanfare for a new programme). It closes after about 2 s or on a tap, and the row timer waits. The row timer waits while birds pop and fall and while a row drops,
+  but keeps running through a swap or slide that pops nothing (a row due then drops as soon as
+  the move is done), so swapping two birds back and forth can't hold the rows off. It pauses
   (Jeda) when the page is hidden, AppsWarga goes to the background, or a dialog is open. A greedy
   test player (scoring swaps only, one every 1.2 s) lasts about 2 minutes, to around Diploma
   Semester 2. **Tap the waiting row** (or J) to drop it at once, for 3 points a second saved if you have
@@ -782,10 +804,13 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - The rally engine (`js/engine.js`) serves, flies the ball, tells the umpire each bounce, plays
   the bots and your swipes; tests play bot against bot through it (the champion always beats the
   beginner, the chopper's returns carry heavy backspin and a flat hitter nets against it).
-- Score: only a win scores: the bot's maximum (100, 200, 300, 400, 550, 750, 1,000; × 1.5 for a
-  best of three) less up to half for the points it took, so at most 1,500. Every point takes at
-  least about 2 s (the 1.3 s after a point, the 0.42 s toss, the flight) and a win needs 11
-  points (22 in a best of three), so under 45 a second; the board allows 50. Leaving a match
+- Score: only a win scores: the bot's maximum (100, 200, 220, 350, 400, 750, 1,000; × 2 for a
+  best of three, which takes about twice as long) less up to half for the points it took, so at
+  most 2,000. The maximums follow how hard each bot really plays (simulated matches): Danial is
+  easier than Cikgu Rosnah and Mei Ling than Pak Cik Kassim, so a typical player earns about the
+  same a minute from any bot they can beat, and a strong player more for each step up. Every
+  point takes at least about 2 s (the 1.3 s after a point, the 0.42 s toss, the flight) and a
+  win needs 11 points (22 in a best of three), so under 46 a second; the board allows 50. Leaving a match
   under way asks first and counts as a loss. Every match goes to `arked_record`.
 - 3D with Three.js (`shared/vendor/`, fetched while the home screen shows): a hall with a
   red-brown court, surrounds, a crowd in the stands, the blue table, its net, and the bot as a
@@ -930,7 +955,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   all 9 wins.
 - Physics: flat discs on a powdered board, at a fixed 240 steps a second (sliding friction and a
   little drag, bounces off each other and the frame), so a shot plays out the same on any screen
-  and the AI's tries match the real shot.
+  and the AI's tries match the real shot. Each new rack nudges every piece by up to 0.009 (about
+  0.3 mm, `RACK_NUDGE`) at random, so no two boards play out alike: without it every board
+  started the same, and a shot set with the keyboard's fixed steps could be repeated exactly.
 - AI (Mudah, Sederhana, Susah): it lists every pot it can see (from 25 places on its baseline,
   each of its men, and the Queen when open, into each pocket, by the ghost-ball rule, with the
   power worked out from the friction), then Mudah takes one of its 3 best-looking; Sederhana and
@@ -945,8 +972,100 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   records the round as a loss. In a match to 25 each board is recorded as its own round, the
   same way, so the limits stay as they are.
 - 3D with Three.js (`shared/vendor/`): pale plywood with the baselines, foul arrows and centre
-  design drawn on, a one-piece teak frame with rounded corners; a piece that goes in drops into its pocket.
+  design drawn on, a one-piece teak frame with rounded corners. A piece goes in only once it can't
+  rest on the rim (`dropRadius`: its centre past the line between the two points where its edge
+  crosses the rim, 0.66 from a pocket's middle for a man, 0.55 for the striker), so one can stop
+  hanging over the edge; going in, it carries on the way it was moving, leans down on the hole's
+  side and drops to the bottom, rather than being pulled to the pocket's middle. White men are
+  near-white with a darker band round the rim and dark grooves, so they stand out on the pale
+  plywood from straight above too, where the lamp is overhead and no shadow outlines them.
   The picture is only redrawn when something changes (the ring round your striker pulses at 30
   frames a second, not 60), and not at all while the page is hidden. On a weaker phone (4 GB of
   memory or 4 cores or fewer, where the browser says) the shadow map is 1024 instead of 2048 and
   the picture at most 1.5× the screen's pixels. Synthesised sounds (`karom/js/sound.js`).
+
+## Teka Negara
+
+- One country lights up yellow on a 3D globe; name it within **25 seconds**. The camera flies
+  to it and starts close (sized to the country, so even Singapore fills the view), then widens
+  its view as the clock runs, so a quick answer is a harder one. The player can't turn or zoom
+  the globe (only the Zoom Keluar hint pulls it back). The clock runs from the moment the
+  country shows, the flight included, and an answer counts only after 1 s.
+- The game takes the whole window: the globe fills it, with the bar and the answer panel over it
+  and the view centred on the part between them. A HUD under the bar shows the camera's height
+  (`Altitud: 6,828 km`), the clock (`Masa: 11.7s`) and its bar, green, then amber under 55%,
+  red under 25%. The level and the run (`Biasa · 🔥 3 ×1.3`) show under the title.
+- **Biasa** and **Sukar**: type the name, in Malay or English or another common name (Burma,
+  UAE, Turkiye…) in full, or pick it from the suggestions (flag, Malay name, English name); a
+  slip ('Filipine') or an unfinished name ('Jep') isn't taken. 3 tries. A wrong guess lights
+  that country orange (within 1,500 km) or red, draws an arc from it and adds it to the **Log
+  Telemetri Tekaan** above the answer bar, with how far and which way
+  (`4,376 km · ↗ Timur Laut`). **Mudah**: one of four, from the same continent, one try.
+  **Survival**: typed, until a country is missed; the well-known countries (as Biasa) until 15
+  are named, then all. The log, the answer bar, the suggestions, the HUD and the Petunjuk
+  button follow the GeoTeka sample's look; on a short screen the log shrinks to its latest
+  guesses.
+- On a touch screen the game has its own keyboard (`shared/keyboard.js`, dark keys in a glass
+  box under the answer bar), always there while typing, since the phone's own is slow to come
+  up and shifts the screen when it does. Three rows: the letters, with Jarak and Padam at the
+  ends of the last (a hyphen in a name types as a space). The answer box then opens nothing;
+  a hardware keyboard still types. Letters start each word in capitals; the log keeps to its
+  latest guesses so the globe keeps its room.
+- Each answer shows in a glass box at the bottom, in place of the answer bar, so the globe above
+  still shows the country (centred in the space left, borders drawn): Jawapan tepat / Masa
+  tamat / Tekaan salah / Dilangkau, the flag, the Malay and English names, the continent, the
+  capital, the country's points and the time taken; after the last country, the game's total.
+- **Cabaran Harian**: 10 countries for everyone that day (seeded by the date), at Biasa, one try
+  a day (`p_daily`), saved after every country so closing the app mid-game still counts it.
+  Main Bebas leaves out today's daily countries (so it can't be used to learn the answers) and
+  the last 30 countries it asked (`teka-negara.recent`), so games don't repeat.
+- Points for a country named: 400, plus up to 600 for the time left; × 1 / 0.6 / 0.3 for the
+  first, second or third try; × the hints used on it; × the level (Mudah 0.35, Biasa 1,
+  Sukar 1.5); × 1.1 for each country named in a row before it, up to × 1.5. **Pas**, a miss
+  or the clock running out scores nothing and ends the run.
+- **Petunjuk**: one button under the timer; its menu lists four hints, each once a country,
+  with what it costs:
+  - **Zoom Keluar**, −10 off the score at once, named or not: the camera pulls back 0.55 globe
+    radii for the rest of the country.
+  - **Huruf Pertama**, × 0.6: the first letter of the Malay name. It only narrows it down.
+  - **Bendera**, × 0.5: the flag, as a picture from flag-icons on jsDelivr (emoji flags show as
+    two letters on Windows), the emoji if it can't load. Not in Mudah, whose four choices show
+    their flags, so it would give the answer.
+  - **Ibu Negara**, × 0.5: the continent and the capital (a capital with the country's name in
+    it, such as Singapura or Bandar Kuwait, is not shown).
+
+  Bendera and Ibu Negara cost the most since each names the country outright for someone who
+  knows them. The three multiply (all of them: × 0.15), so they only ever lower a country's
+  points and leave the score limits as they were. With Zoom Keluar the score may dip below 0
+  during a game; a game counts at least 0. At most 2,250 a country, a 10-country game
+  20,250 (Sukar), 13,500 (Biasa, the daily) or 4,725 (Mudah); Survival over all 168 countries
+  asked 250,500.
+- Fair across levels (the boards add up every game, so it's points a minute that count;
+  simulated for casual, good and expert players): **Pas** only after **12 s**, since skipping
+  every country not known at once paid up to twice what trying did (Sukar, casual: 6,295 a
+  minute against 3,067; with the wait, 3,100); Mudah × 0.35, not 0.5, since at 0.5 it paid a
+  casual player more than Biasa (4,318 against 3,192; now 3,022); Survival starts with Biasa's
+  countries, not only the best known, since restarting it was a casual player's best farm (4,634;
+  now 3,301). For a strong player Sukar pays most, as it should.
+- Score limits: 300,000 (above Survival's ceiling); a country takes at least 1 s plus the tap to
+  go on, so under ~2,200 a second even for an instant answer every time; 2,500.
+- **Imej Bumi sebenar** (home screen, off at first): the land drawn over NASA's Blue Marble photo
+  instead of flat colours, the country asked tinted over it. The photo (1.5 MB) loads from
+  jsDelivr only when picked; if it can't, the flat map stays. The photo and the map are kept in
+  Cache Storage (`teka-negara-1`) after the first load; the Versi button's reload clears it.
+- **Sempadan negara** (home screen, below Imej Bumi sebenar, off at first): borders shown all
+  game, else only with the answer. Only a look: it changes no points.
+- Flags (emoji, from each country's ISO code) beside the names in Mudah's choices, the
+  suggestions, wrong guesses, the answer and the result list. Phones and Macs show the flag;
+  Windows shows the two letters. Kosovo has none.
+- Countries (`teka-negara/js/countries.js`): every sovereign country on the map, with its Malay
+  name, capital, continent and a tier: 1 well known, 2 fairly well known (Mudah, Biasa, the
+  daily), 3 harder (Sukar, later Survival), 0 too small to see on the globe (never asked, but may
+  be typed as a guess). Somaliland and Northern Cyprus light up as part of Somalia and Cyprus.
+- Map: Natural Earth 1:50m through world-atlas 2.0.2 (`teka-negara/data/`, see its NOTICE),
+  decoded in `js/geo.js` (rings made continuous across 180°, Antarctica closed over the pole),
+  drawn onto the globe's texture with a sharper patch round the country asked
+  (`js/globe.js`, Three.js from `shared/vendor/`). The map (740 KB) and Three.js load in the
+  background just after the home screen shows, not with it.
+- Rules in `teka-negara/js/rules.js`, unit-tested with the countries, the map decoding and the
+  globe's mapping (`teka-negara/tests/`). Synthesised sounds (`js/sound.js`).

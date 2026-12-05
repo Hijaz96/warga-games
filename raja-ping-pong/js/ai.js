@@ -12,7 +12,11 @@ import { isHigh } from './rules.js';
  * before it moves · power: the range it hits within (0–1) · spin: × spin · width: how wide it
  * aims (0 the middle, 1 the sidelines) · smart: chance of aiming away from you, varying depth ·
  * vary: chance of a disguised ball (a chop with little spin, a softer loop) · mix: stroke weights
- * per kind of ball · serves: serve weights · max: points for beating it (only a win scores).
+ * per kind of ball · serves: serve weights · max: points for beating it (only a win scores),
+ * set by how hard each really plays rather than its place on the ladder: simulated matches put
+ * Danial below Cikgu Rosnah and Mei Ling below Pak Cik Kassim, so a typical player earns about
+ * the same a minute from every bot they can beat (35–47), and a strong player more for each
+ * step up, Sang Raja the most. Still rising along the ladder.
  */
 export const BOTS = [
   {
@@ -40,7 +44,7 @@ export const BOTS = [
     look: { shirt: '#1e88e5', shorts: '#1a237e', skin: '#d9a173', hair: '#2b1a12', longHair: true, band: null, build: [0.95, 1.06], stance: { lean: 0.12, spread: 0.07, near: 0.18 }, face: { glasses: true } },
   },
   {
-    id: 'danial', name: 'Danial', style: 'Pemukul', max: 300, venue: 'taman', place: 'Gelanggang Taman',
+    id: 'danial', name: 'Danial', style: 'Pemukul', max: 220, venue: 'taman', place: 'Gelanggang Taman',
     blurb: 'Pukulan rata yang laju. Bola tinggi pasti direjam.',
     tip: 'Beri bola rendah berputar bawah (Tolak, Potong). Bola tinggi akan dismash!',
     err: 0.85, reach: 2.4, react: 0.13, power: [0.65, 1], spin: 0.45, width: 0.6, smart: 0.2, vary: 0,
@@ -52,7 +56,7 @@ export const BOTS = [
     look: { shirt: '#e53935', shorts: '#212121', skin: '#b97a4a', hair: '#2b1d14', band: '#ffffff', build: [1.08, 1.02], stance: { lean: 0.3, spread: 0.12, near: 0.08 } },
   },
   {
-    id: 'kassim', name: 'Pak Cik Kassim', style: 'Pemotong', max: 400, venue: 'balai', place: 'Balai Raya Kampung',
+    id: 'kassim', name: 'Pak Cik Kassim', style: 'Pemotong', max: 350, venue: 'balai', place: 'Balai Raya Kampung',
     blurb: 'Berdiri jauh dan memotong dengan putaran bawah yang berat.',
     tip: 'Pukulan rata akan tersangkut di jaring. Loop bola potong dia, dan sabar. Awas potongan tanpa putaran!',
     err: 1.15, reach: 2.7, react: 0.12, power: [0.4, 0.8], spin: 1.15, width: 0.6, smart: 0.3, vary: 0.22,
@@ -64,7 +68,7 @@ export const BOTS = [
     look: { shirt: '#fbc02d', shorts: '#3e2723', skin: '#c48a5c', hair: '#e0e0e0', band: null, songkok: true, build: [0.9, 1.18], stance: { lean: 0.4, spread: 0.2, near: -0.35 }, face: { moustache: true } },
   },
   {
-    id: 'meiling', name: 'Mei Ling', style: 'Peloop', max: 550, venue: 'kelab', place: 'Kelab Ping Pong',
+    id: 'meiling', name: 'Mei Ling', style: 'Peloop', max: 400, venue: 'kelab', place: 'Kelab Ping Pong',
     blurb: 'Loop berputar atas yang berat dan menjunam.',
     tip: 'Blok atau potong loop dia. Tolak pendek supaya dia tidak dapat loop.',
     err: 0.95, reach: 2.8, react: 0.11, power: [0.55, 0.95], spin: 1.1, width: 0.62, smart: 0.4, vary: 0.1,

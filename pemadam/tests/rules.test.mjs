@@ -144,7 +144,7 @@ test('points: a win earns the level maximum less a tenth per AI point; a loss ea
   assert.equal(roundPoints({ ...newMatch(), over: true, winner: AI, score: [2, TARGET] }, 'pakar'), 0);
   assert.equal(roundPoints(newMatch(), 'pakar'), 0, 'unfinished');
   // The most a round can earn, for arked.sql's limit.
-  assert.equal(Math.max(...Object.values(LEVELS).map((l) => l.max)), 1000);
+  assert.equal(Math.max(...Object.values(LEVELS).map((l) => l.max)), 1500);
 });
 
 test('flicks: along the direction, harder with power; a soft one stays lower', () => {
