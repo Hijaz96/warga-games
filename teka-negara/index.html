@@ -117,7 +117,7 @@
         Papan Markah
       </button>
 
-      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.2. Ketik untuk muat semula permainan.">Versi 1.2</button>
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.3. Ketik untuk muat semula permainan.">Versi 1.3</button>
     </section>
 
     <!-- Permainan -->
@@ -203,17 +203,19 @@
             <button type="button" class="tn-pas tn-pas-wide" id="btn-pass-choice">Pas</button>
           </div>
         </div>
-      </div>
-      <!-- A country's answer: a card in the middle, over the dimmed game. -->
-      <div class="tn-modal" id="reveal-modal" hidden>
-        <div class="tn-reveal" id="reveal" role="dialog" aria-modal="true" aria-labelledby="rv-name">
-          <span class="tn-reveal-tag" id="rv-tag"></span>
-          <div class="tn-reveal-flag" id="rv-flag" aria-hidden="true"></div>
-          <h2 id="rv-name"></h2>
-          <p class="tn-reveal-en" id="rv-en"></p>
+        <!-- A country's answer: a box in place of the answer bar, so the globe above still
+             shows the country (the view centres it in the space left). -->
+        <section class="tn-reveal" id="reveal" aria-labelledby="rv-name" hidden>
+          <div class="tn-reveal-head">
+            <div class="tn-reveal-flag" id="rv-flag" aria-hidden="true"></div>
+            <div class="tn-reveal-title">
+              <h2 id="rv-name"></h2>
+              <p class="tn-reveal-en" id="rv-en"></p>
+            </div>
+            <span class="tn-reveal-tag" id="rv-tag"></span>
+          </div>
           <dl class="tn-reveal-grid">
             <div><dt>Ibu Negara</dt><dd id="rv-capital"></dd></div>
-            <div><dt>Benua</dt><dd id="rv-continent"></dd></div>
             <div><dt>Mata</dt><dd class="tn-rv-points" id="rv-points"></dd></div>
             <div><dt>Masa Diambil</dt><dd class="tn-rv-time" id="rv-time"></dd></div>
           </dl>
@@ -223,7 +225,7 @@
             <span id="rv-final-text"></span>
           </div>
           <button type="button" class="tn-reveal-next" id="rv-next">Seterusnya →</button>
-        </div>
+        </section>
       </div>
       <p class="tn-sr" id="sr" aria-live="polite"></p>
     </section>

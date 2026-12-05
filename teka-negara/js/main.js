@@ -283,7 +283,7 @@ async function openGame({ daily, date, level, ids = null, rng = null, avoid = []
   $('#game-sub').textContent = daily ? 'Satu cubaan hari ini' : LEVELS[level].name;
   $('#game-score').textContent = '0';
   $('#panel').hidden = true;
-  $('#reveal-modal').hidden = true;
+  $('#reveal').hidden = true;
   $('#globe-loading').hidden = false;
   $('#globe-loading').textContent = 'Memuatkan glob…';
   // Cabaran Harian: starting uses today's one try.
@@ -369,7 +369,8 @@ function renderRoundUI() {
   closeHintMenu();
   renderHints();
   renderGuesses();
-  $('#reveal-modal').hidden = true;
+  $('#reveal').hidden = true;
+  $('.tn-hints').hidden = false;
   $('#play-controls').hidden = false;
   r.pasWait = -1;
   // Mudah: four choices and a Pas; else the log of wrong guesses and the typed answer.
@@ -605,7 +606,8 @@ function renderReveal(reason, points) {
   $('#game-score').textContent = signed(s.score).replace(/^\+/, '');
   $('#play-controls').hidden = true;
   $('#suggest').hidden = true;
-  $('#reveal-modal').hidden = false;
+  $('#reveal').hidden = false;
+  $('.tn-hints').hidden = true; // no hints for a country answered
   $('#reveal').classList.toggle('ok', r.named);
   $('#rv-tag').textContent = TAG[reason] ?? 'Tidak tepat';
   $('#rv-flag').textContent = flag(r.id) || '🏳️';
@@ -613,7 +615,6 @@ function renderReveal(reason, points) {
   const en = englishName(c);
   $('#rv-en').textContent = en.toLowerCase() === c.name.toLowerCase() ? c.continent : `${en} · ${c.continent}`;
   $('#rv-capital').textContent = c.capital ?? '–';
-  $('#rv-continent').textContent = c.continent;
   const net = points - r.hintCost;
   $('#rv-points').textContent = signed(net);
   $('#rv-points').classList.toggle('neg', net < 0);

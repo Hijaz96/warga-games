@@ -1003,9 +1003,10 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   are named, then all. The log, the answer bar, the suggestions, the HUD and the Petunjuk
   button follow the GeoTeka sample's look; on a short screen (the phone's keyboard up) the log shrinks
   to its latest guesses.
-- Each answer shows as a card in the middle of the screen, over the dimmed game: Jawapan tepat
-  / Masa tamat / Tekaan salah / Dilangkau, the flag, the Malay and English names, the capital,
-  continent, the country's points and the time taken; after the last country, the game's total.
+- Each answer shows in a glass box at the bottom, in place of the answer bar, so the globe above
+  still shows the country (centred in the space left, borders drawn): Jawapan tepat / Masa
+  tamat / Tekaan salah / Dilangkau, the flag, the Malay and English names, the continent, the
+  capital, the country's points and the time taken; after the last country, the game's total.
 - **Cabaran Harian**: 10 countries for everyone that day (seeded by the date), at Biasa, one try
   a day (`p_daily`), saved after every country so closing the app mid-game still counts it.
   Main Bebas leaves out today's daily countries (so it can't be used to learn the answers) and
