@@ -1,0 +1,164 @@
+// Huffaz Cilik's rules: grades, marks, the clock, points and their limits, progress and revision,
+// and surah names typed in Rumi.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  gradeFor, percent, partFor, timeLimit, timeBonus, combo, pointsFor, summary, oralPercent,
+  updateSurah, isHafal, starsFor, dueToday, updateStreak, streakNow, addDays, nameKey, judgeName,
+  MAX_EACH, MAX_POINTS, MAX_PER_SEC, BOARD_LIMITS, ROUND, LEVELS, MIN_ANSWER_S,
+} from '../js/rules.js';
+import { NAMES } from '../js/names.js';
+
+test('the tahfiz grades and their stars', () => {
+  assert.equal(gradeFor(100).name, 'Mumtaz');
+  assert.equal(gradeFor(90).stars, 3);
+  assert.equal(gradeFor(89).name, 'Jayyid Jiddan');
+  assert.equal(gradeFor(80).stars, 2);
+  assert.equal(gradeFor(65).name, 'Jayyid');
+  assert.equal(gradeFor(50).name, 'Maqbul');
+  assert.equal(gradeFor(50).stars, 0);
+  assert.equal(gradeFor(49).name, 'Ulang Lagi');
+  assert.equal(gradeFor(0).name, 'Ulang Lagi');
+});
+
+test('the part right of each kind of answer', () => {
+  assert.equal(partFor({}, { kind: 'choice', right: true, tries: 1 }), 1);
+  assert.equal(partFor({}, { kind: 'choice', right: true, tries: 2 }), 0.5);
+  assert.equal(partFor({}, { kind: 'choice', right: false }), 0);
+  assert.equal(partFor({}, { kind: 'share', right: 3, total: 4 }), 0.75);
+  assert.equal(partFor({}, { kind: 'word', verdict: 'close' }), 0.5);
+  assert.equal(partFor({}, { kind: 'word', verdict: 'right', timeout: true }), 0, 'out of time is 0');
+  assert.equal(partFor({}, null), 0);
+  assert.equal(percent([1, 0.5, 0, 1]), 63);
+});
+
+test('the clock: by the input, more on Mudah, and Tulis Ayat by its words', () => {
+  assert.equal(timeLimit({ input: 'choice' }, 'sederhana'), 20);
+  assert.equal(timeLimit({ input: 'choice' }, 'mudah'), 30);
+  assert.equal(timeLimit({ input: 'match' }, 'mahir'), 40);
+  assert.equal(timeLimit({ input: 'type', type: 'isi' }, 'mahir'), 45);
+  assert.equal(timeLimit({ input: 'type', type: 'tulis', words: [1, 2, 3, 4] }, 'mahir'), 80);
+  assert.equal(timeLimit({ input: 'choice', type: 'dengar' }, 'sederhana'), 30, 'time to listen first');
+  assert.equal(timeBonus(20, 20), 0.3);
+  assert.equal(timeBonus(10, 20), 0.15);
+  assert.equal(timeBonus(0, 20), 0);
+  assert.equal(timeBonus(-3, 20), 0);
+});
+
+test('points: level, time, streak; nothing for a wrong answer, no time bonus for a part', () => {
+  assert.deepEqual([1, 2, 3, 5, 6, 9].map(combo), [1, 1, 1.5, 1.5, 2, 2]);
+  assert.equal(pointsFor({ part: 1, level: 'mudah', left: 0, limit: 20, streak: 1 }), 10);
+  assert.equal(pointsFor({ part: 1, level: 'sederhana', left: 20, limit: 20, streak: 1 }), 26);
+  assert.equal(pointsFor({ part: 1, level: 'mahir', left: 20, limit: 20, streak: 6 }), 78);
+  assert.equal(pointsFor({ part: 0.5, level: 'mahir', left: 20, limit: 20, streak: 0 }), 15);
+  assert.equal(pointsFor({ part: 0, level: 'mahir', left: 20, limit: 20, streak: 9 }), 0);
+});
+
+test('the limits follow from the rules and stay within the board\'s', () => {
+  assert.equal(MAX_EACH, 78);
+  assert.equal(MAX_POINTS, 780);
+  assert.ok(MAX_POINTS <= BOARD_LIMITS.maxPoints);
+  assert.ok(MAX_PER_SEC <= BOARD_LIMITS.maxPerSec);
+  // No level, time or streak earns more than MAX_EACH.
+  for (const level of LEVELS) for (const streak of [0, 3, 6, 50]) {
+    assert.ok(pointsFor({ part: 1, level, left: 100, limit: 20, streak }) <= MAX_EACH);
+  }
+  // A perfect round answered as fast as allowed stays within the per-second limit.
+  assert.ok(MAX_POINTS / (ROUND * MIN_ANSWER_S) <= BOARD_LIMITS.maxPerSec);
+});
+
+test('a round\'s summary', () => {
+  const qs = [{ surah: 114 }, { surah: 114 }, { surah: 113 }, { surah: 113 }];
+  const ans = [
+    { kind: 'choice', right: true, tries: 1, points: 13 },
+    { kind: 'choice', right: true, tries: 1, points: 13 },
+    { kind: 'word', verdict: 'close', points: 5 },
+    { kind: 'choice', right: false, points: 0 },
+  ];
+  const s = summary(qs, ans);
+  assert.equal(s.pct, 63);
+  assert.equal(s.marks, 25);
+  assert.equal(s.outOf, 40);
+  assert.equal(s.points, 31);
+  assert.equal(s.right, 2);
+  assert.equal(s.bestStreak, 2);
+  assert.equal(s.missed.length, 2);
+  assert.deepEqual(s.bySurah, { 114: 100, 113: 25 });
+  assert.equal(s.grade.name, 'Maqbul');
+});
+
+test('oral marks: right 1, helped 0.5, missed 0', () => {
+  assert.equal(oralPercent(['ok', 'ok', 'ok', 'ok']), 100);
+  assert.equal(oralPercent(['ok', 'help', 'miss', 'ok']), 63);
+  assert.equal(oralPercent(['ok', null]), 50);
+  assert.equal(oralPercent([]), 0);
+});
+
+test('progress: best marks, the Leitner box, and when a surah is due', () => {
+  let p = updateSurah(undefined, { kind: 'tulis', pct: 95, date: '2026-12-01' });
+  assert.equal(p.box, 1);
+  assert.equal(p.due, '2026-12-03');
+  // Mumtaz again the same day doesn't climb twice.
+  p = updateSurah(p, { kind: 'lisan', pct: 92, date: '2026-12-01' });
+  assert.equal(p.box, 1);
+  p = updateSurah(p, { kind: 'tulis', pct: 100, date: '2026-12-03' });
+  assert.equal(p.box, 2);
+  assert.equal(p.due, '2026-12-07');
+  assert.ok(isHafal(p));
+  assert.equal(starsFor(p), 3);
+  // A weak test sends it back to the first box, but the best mark stays.
+  p = updateSurah(p, { kind: 'tulis', pct: 40, date: '2026-12-07' });
+  assert.equal(p.box, 0);
+  assert.equal(p.tulis, 100);
+  assert.equal(p.due, '2026-12-08');
+  assert.ok(!isHafal({ tulis: 100, lisan: 70 }));
+});
+
+test('what to revise today: overdue first, else the next new surahs from An-Nas', () => {
+  const order = [110, 111, 112, 113, 114];
+  assert.deepEqual(dueToday({}, '2026-12-05', order), [114, 113, 112]);
+  const progress = {
+    114: { last: '2026-12-01', due: '2026-12-02', tulis: 90, lisan: 90 },
+    113: { last: '2026-12-01', due: '2026-12-04', tulis: 50, lisan: 0 },
+    112: { last: '2026-12-04', due: '2026-12-09', tulis: 90, lisan: 90 },
+  };
+  assert.deepEqual(dueToday(progress, '2026-12-05', order), [114, 113]);
+  assert.deepEqual(dueToday(progress, '2026-12-01', order), [111, 110], 'none due: new ones');
+});
+
+test('Istiqamah: days in a row', () => {
+  let s = updateStreak(null, '2026-12-01');
+  assert.deepEqual(s, { last: '2026-12-01', days: 1 });
+  s = updateStreak(s, '2026-12-01');
+  assert.equal(s.days, 1);
+  s = updateStreak(s, '2026-12-02');
+  assert.equal(s.days, 2);
+  assert.equal(streakNow(s, '2026-12-03'), 2);
+  assert.equal(streakNow(s, '2026-12-04'), 0);
+  s = updateStreak(s, '2026-12-05');
+  assert.equal(s.days, 1);
+  assert.equal(addDays('2026-12-31', 1), '2027-01-01');
+});
+
+test('surah names typed in Rumi', () => {
+  for (const t of ['An-Nas', 'annas', 'al nas', 'Nas', 'surah an-naas']) assert.equal(judgeName(114, t), 'right', t);
+  for (const t of ["Al-'Asr", 'asr', 'al asr']) assert.equal(judgeName(103, t), 'right', t);
+  assert.equal(judgeName(110, 'An-Nasr'), 'right');
+  assert.equal(nameKey('An-Nasr') === nameKey("Al-'Asr"), false);
+  assert.equal(judgeName(114, 'An-Nasr'), 'wrong', 'another surah\'s name');
+  assert.equal(judgeName(112, 'ikhlass'), 'right');
+  assert.equal(judgeName(112, 'iklhas'), 'close');
+  assert.equal(judgeName(108, 'kausar'), 'right');
+  assert.equal(judgeName(94, 'alam nasyrah'), 'right');
+  assert.equal(judgeName(111, 'tabbat'), 'right');
+  assert.equal(judgeName(111, ''), 'wrong');
+  // Each surah's names are its own.
+  const keys = new Map();
+  for (const [no, n] of Object.entries(NAMES)) {
+    for (const k of new Set([n.ms, ...n.alias].map(nameKey))) {
+      assert.ok(!keys.has(k) || keys.get(k) === no, `${k}: ${keys.get(k)} and ${no}`);
+      keys.set(k, no);
+    }
+    for (const t of [n.ms, ...n.alias]) assert.equal(judgeName(Number(no), t), 'right', t);
+  }
+});

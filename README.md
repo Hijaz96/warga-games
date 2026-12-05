@@ -26,6 +26,7 @@ AppsWarga app (hub repo: `nullifye/arcade`). Static site on GitHub Pages, no bui
 | Sudoku (daily and four levels, puzzles made in code) | [`sudoku/`](sudoku/) | https://nullifye.github.io/warga-games/sudoku/ |
 | Karom (carrom in 3D, against the AI or a friend) | [`karom/`](karom/) | https://nullifye.github.io/warga-games/karom/ |
 | Teka Negara (name the country lit up on a 3D globe) | [`teka-negara/`](teka-negara/) | https://nullifye.github.io/warga-games/teka-negara/ |
+| Huffaz Cilik (revise Juz 'Amma by heart: written and oral tests with a 3D ustaz or ustazah) | [`huffaz-cilik/`](huffaz-cilik/) | https://nullifye.github.io/warga-games/huffaz-cilik/ |
 
 The site root redirects to the hub. Each game shows its version at the bottom of its home
 screen (tap it for a fresh reload); bump it when the game changes.
@@ -131,6 +132,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Sudoku | 4,125 | 160 |
 | Karom | 2,000 | 200 |
 | Teka Negara | 300,000 | 2,500 |
+| Huffaz Cilik | 800 | 40 |
 
 ## Teka Kata
 
@@ -1069,3 +1071,75 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   background just after the home screen shows, not with it.
 - Rules in `teka-negara/js/rules.js`, unit-tested with the countries, the map decoding and the
   globe's mapping (`teka-negara/tests/`). Synthesised sounds (`js/sound.js`).
+
+## Huffaz Cilik
+
+- Revision of Juz 'Amma (Juz 30: An-Naba' to An-Nas, 37 surahs, 564 ayat) in a mengaji class: a
+  low-poly 3D **Ustaz Anas** or **Ustazah Aisyah** (picked on the home screen) sits behind a low
+  table with a rehal and speaks in comic speech bubbles (typed out; a tap shows the whole line).
+  Three.js (`shared/vendor/`) loads lazily after the home screen shows (`js/muallim.js`); it
+  renders only while something moves, at most ~30 fps and a pixel ratio of 1.5. Without WebGL a
+  flat SVG portrait of the same teacher stands in (`js/art.js`).
+- **Ujian Bertulis**: 10 questions on one surah (its card), the surahs due for review, or the
+  whole Juz (the map's ➜). Three levels: **Mudah** (choices, a second try at half marks, ×1.5
+  time), **Sederhana**, **Mahir** (typed Arabic). Question kinds (`js/bank.js`, seeded):
+  - Sambung Ayat (M, S): the next ayah, from 4; **Dengar & Sambung** (S, Mh, online only): the
+    same after hearing the ayah from the qari.
+  - Teka Surah (all; not in a one-surah round): which surah an ayah is from; typed in Rumi above
+    Mudah, any common spelling ('an nas', 'annas', 'al-nas'), but another surah's name is wrong.
+  - Isi Tempat Kosong (all): the missing word, from 4 (M), from letter tiles (S) or typed (Mh).
+  - Susun Ayat (S, Mh): an ayah's words (up to 8) in order, right to left.
+  - Suai Padan (M, S): 4 pairs, surah ↔ its opening (M) or ayah ↔ its meaning (S).
+  - Urutan Surah and Bilangan Ayat (M), Maksud Ayat (M, S: needs the translation), Tulis Ayat
+    (Mh: a short ayah, up to 6 words, typed whole).
+- The game has its own Arabic keyboard (28 letters and the hamza forms), always, since few
+  phones have one; Rumi and digits use it only on a touch screen. Typed Arabic is compared
+  without harakat, alif forms, ta marbuta and alif maqsura folded; a word one letter off (4+
+  letters) is 'close'.
+- **Time**: each question has a relaxed limit, shown as a ring: choice 20 s, order and match
+  40 s, typed 45 s, Tulis Ayat 60 s + 5 s a word, Dengar +10 s; Mudah ×1.5. The clock starts
+  once the teacher has finished speaking and stops while a dialog is open or the page is hidden.
+  At 5 s left the ring turns gold and the teacher says to hurry; at 0 the question scores 0, the
+  answer is shown, and the round goes on (no lives, no game over).
+- **Marks** (for the player): 10 a question with part marks (orders and pairs by the share
+  right, Tulis Ayat by words right, a 'close' word 5), as a percentage and a tahfiz grade:
+  **Mumtaz** 90+ (★★★), **Jayyid Jiddan** 80+ (★★), **Jayyid** 65+ (★), **Maqbul** 50+,
+  **Ulang Lagi** below.
+- **Points** (Papan Markah, written tests only): 10 × part right × level (Mudah 1, Sederhana 2,
+  Mahir 3) × (1 + up to 0.3 for the time left, fully right answers only) × the streak (×1.5
+  from 3 right in a row, ×2 from 6). An answer counts only 2 s after the question shows.
+- Score limits: a question earns at most 10 × 3 × 1.3 × 2 = 78, a round 780: **800**; 78 in the
+  2 s an answer needs is 39 a second: **40** (`MAX_POINTS`, `MAX_PER_SEC` in `js/rules.js`,
+  tested against `BOARD_LIMITS`).
+- **Cabaran Harian**: 10 questions from the whole Juz at Sederhana, the same for everyone that day
+  (seeded by the date), one try, saved after every answer. No Dengar & Sambung in it, so it
+  doesn't depend on the audio loading.
+- **Ujian Lisan** (not on the board): recite a surah (long ones in parts of about 10 ayat) from
+  memory, or **Sambung Ayat** (the qari reads one ayah, the player goes on for three). The
+  browser's speech recognition (`ar-SA`, Web Speech API, `js/recite.js`) hears it; each word
+  turns green as it is matched (`js/arabic.js`: the Tanzil Simple-Clean text, letters folded,
+  a few letters' slack, a look-ahead of 3 words for split or joined words). **Bantu** shows the
+  next word (half a mark); after 6 s without progress the teacher shows how it begins. Words
+  never heard are red. It checks words and their order, not tajwid, and says so. Without speech
+  recognition, or without the microphone, **Semak Sendiri**: recite, then open the text and tap
+  the words missed. A one-time notice says the voice goes to the browser's recognition service.
+- **Progress** (`huffaz-cilik.progress`): each surah's best written and oral marks; **Hafal**
+  (a crown on the map) at 80%+ in both. **Ulang Kaji** on the home screen suggests up to 3
+  surahs due, on a Leitner schedule (1, 2, 4, 7, 14 days; Mumtaz moves a surah up, below
+  Jayyid back to the start). **Istiqamah**: days practised in a row.
+- **Peta Juz 'Amma**: the 37 surahs on a winding path from An-Nas (bottom) up to An-Naba', each
+  with its stars, a mic when the oral test is passed and a crown when hafal; all open.
+- **Data** (`js/juz30.js`, `js/terjemahan.js`): never typed by hand. `node tools/huffaz-data.mjs`
+  downloads the Uthmani and Simple-Clean texts and the Basmeih translation from Tanzil (or reads
+  them with `--from DIR`), takes surahs 78–114, drops the basmalah Tanzil puts at the start of each
+  first ayah (the page shows it above the surah) and writes the files with Tanzil's notice and the sources' SHA-256.
+  `tests/data.test.mjs` checks 564 ayat, each surah's count, and the same number of words in
+  both texts, ayah by ayah. Malay surah names and their meanings are in `js/names.js`.
+- Text: Tanzil.net (CC BY 3.0, unchanged), shown in Amiri Quran. Audio: Mishary Rashid Alafasy,
+  ayah by ayah from everyayah.com, played on a tap; the buttons hide when offline. Translation:
+  Abdullah Muhammad Basmeih; if it is missing the Maksud questions are left out.
+- Adab: the text is never animated (no bursting, dropping or breaking); celebrations stay off the
+  ayah card; the basmalah heads every surah; sounds stop while the qari recites.
+- Rules in `huffaz-cilik/js/rules.js`, questions in `js/bank.js`, matching in `js/arabic.js`, the
+  teacher's lines in `js/lines.js`, all unit-tested (`huffaz-cilik/tests/`). Synthesised sounds
+  (`js/sound.js`). `?debug` exposes `window.__hc` for browser tests.

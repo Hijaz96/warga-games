@@ -1,0 +1,1892 @@
+/* Huffaz Cilik. Builds on ../shared/base.css (tokens, buttons, header, dialogs, leaderboard).
+   A Quran class: the teacher on a stage at the top, speaking in comic bubbles; the ayat on calm,
+   Mushaf-like paper (never comic-styled), the answers below. */
+
+:root {
+  --hc-green: #1b5e4a;
+  --hc-green-2: #2f8a6c;
+  --hc-paper: #fbf6e8;
+  --hc-paper-ink: #2a2117;
+  --hc-frame: #c9a24a;
+  --hc-ink: #2a1d33; /* the comic outlines */
+  --hc-bubble: #ffffff;
+  --hc-caption: #ffe27a;
+  --hc-ayah-font: 'Amiri Quran', 'Amiri', 'Scheherazade New', 'Noto Naskh Arabic', serif;
+  --hc-pair-1: #4f9e7a;
+  --hc-pair-2: #e0a42c;
+  --hc-pair-3: #7a68c9;
+  --hc-pair-4: #d0607a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --hc-paper: #2a2433;
+    --hc-paper-ink: #f4ecdc;
+    --hc-frame: #a88a45;
+    --hc-ink: #0d0a12;
+    --hc-bubble: #f7f2fb;
+  }
+}
+
+/* ---------- back to Arked (shared/arked-link.js) ---------- */
+#btn-close-app,
+#btn-hub {
+  display: none;
+}
+
+html.in-appswarga #btn-close-app,
+html.from-arked #btn-hub {
+  display: grid;
+}
+
+html.from-arked #btn-close-app {
+  display: none;
+}
+
+html.from-arked .profile-chip {
+  margin-right: auto;
+}
+
+.hc-bar-gap {
+  width: 42px;
+  flex: none;
+}
+
+/* ---------- switches (as in the other games) ---------- */
+.switch-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 0;
+  background: none;
+  text-align: left;
+  min-height: 60px;
+  color: inherit;
+  font: inherit;
+}
+
+.switch-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.switch-text small {
+  color: var(--ink-2);
+  font-size: 0.78rem;
+}
+
+.switch {
+  flex: none;
+  position: relative;
+  width: 50px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--key-off);
+  transition: background 0.2s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+  transition: transform 0.2s;
+}
+
+.switch-row[aria-checked='true'] .switch {
+  background: var(--primary);
+}
+
+.switch-row[aria-checked='true'] .switch::after {
+  transform: translateX(20px);
+}
+
+/* A row of choices, one picked (level, the oral test's way). */
+.hc-seg {
+  display: flex;
+  background: var(--bg-2);
+  border-radius: 12px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.hc-seg button {
+  flex: 1;
+  border: 0;
+  border-radius: 9px;
+  padding: 8px 10px;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hc-seg button[aria-checked='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.hc-seg-wide {
+  width: 100%;
+}
+
+/* ---------- the stage: the teacher in the class ---------- */
+.hc-class {
+  position: relative;
+  margin: 4px 0 6px;
+}
+
+.hc-stage-slot {
+  height: var(--stage-h, 190px);
+}
+
+.hc-stage {
+  position: relative;
+  height: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 3px solid var(--hc-ink);
+  background: linear-gradient(180deg, #f3e7cf 0 72%, #9c3b3b 72%);
+  box-shadow: 4px 4px 0 var(--hc-ink);
+}
+
+/* Until it is placed in a screen, the stage stays out of sight. */
+#app > .hc-stage {
+  display: none;
+}
+
+.hc-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.hc-stage.three canvas {
+  opacity: 1;
+}
+
+/* The drawn teacher: shown until the 3D class is ready, and wherever it can't run. */
+.hc-portrait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: end center;
+  background:
+    radial-gradient(ellipse 18% 32% at 22% 40%, #bfe2ef 60%, transparent 62%),
+    radial-gradient(ellipse 18% 32% at 78% 40%, #bfe2ef 60%, transparent 62%);
+  transition: opacity 0.4s;
+}
+
+.hc-stage.three .hc-portrait {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hc-portrait svg {
+  width: auto;
+  height: 92%;
+  animation: bob 4s ease-in-out infinite;
+}
+
+.hc-portrait.talking .mouth {
+  animation: talk 0.18s ease-in-out infinite alternate;
+  transform-origin: 100px 126px;
+}
+
+.hc-portrait .eye {
+  animation: blink 4.2s infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.hc-caption {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 9px;
+  background: var(--hc-caption);
+  color: #2a1d00;
+  border: 2px solid var(--hc-ink);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 2px 2px 0 var(--hc-ink);
+  transform: rotate(-1.5deg);
+}
+
+/* ---------- comic speech bubbles ---------- */
+.hc-talk {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  margin-top: -18px;
+  padding: 0 6px;
+  z-index: 2;
+}
+
+.hc-bubble {
+  position: relative;
+  justify-self: start;
+  max-width: 92%;
+  padding: 10px 14px;
+  background:
+    radial-gradient(circle, rgba(42, 29, 51, 0.07) 1px, transparent 1.4px) 0 0 / 7px 7px,
+    var(--hc-bubble);
+  color: #24142b;
+  border: 3px solid var(--hc-ink);
+  border-radius: 20px;
+  box-shadow: 3px 3px 0 var(--hc-ink);
+  transform: rotate(-0.6deg);
+  cursor: pointer;
+}
+
+/* The tail, up towards the teacher: an outlined triangle (the ink one under the white one). */
+.hc-bubble::before,
+.hc-bubble::after {
+  content: '';
+  position: absolute;
+  left: 28%;
+  width: 0;
+  height: 0;
+  border-style: solid;
+}
+
+.hc-bubble::before {
+  top: -17px;
+  border-width: 0 10px 17px 10px;
+  border-color: transparent transparent var(--hc-ink) transparent;
+}
+
+.hc-bubble::after {
+  top: -11px;
+  margin-left: 4px;
+  border-width: 0 6px 12px 6px;
+  border-color: transparent transparent var(--hc-bubble) transparent;
+}
+
+.hc-bubble.pop {
+  animation: pop 0.25s ease-out;
+}
+
+.hc-say {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  min-height: 1.4em;
+}
+
+.hc-bubble.typing .hc-say::after {
+  content: '▌';
+  margin-left: 2px;
+  opacity: 0.5;
+  animation: blink-caret 0.6s steps(1) infinite;
+}
+
+.hc-say-extra:empty {
+  display: none;
+}
+
+.hc-say-extra {
+  margin-top: 6px;
+}
+
+.hc-say-extra .ayah-text {
+  color: #24142b;
+  font-size: 1.35rem;
+}
+
+/* The player's reply: on the right, their initial beside it. */
+.hc-reply {
+  justify-self: end;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 88%;
+}
+
+.hc-reply[hidden] {
+  display: none;
+}
+
+.hc-reply-text {
+  position: relative;
+  margin: 0;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--primary-2) 22%, #fff);
+  color: #24142b;
+  border: 3px solid var(--hc-ink);
+  border-radius: 18px 18px 4px 18px;
+  box-shadow: -3px 3px 0 var(--hc-ink);
+  font-weight: 600;
+  transform: rotate(0.8deg);
+}
+
+.hc-reply .avatar {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--hc-ink);
+  font-size: 0.8rem;
+}
+
+.hc-reply.pop {
+  animation: pop 0.25s ease-out;
+}
+
+.hc-combo {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  padding: 3px 10px;
+  border: 2px solid var(--hc-ink);
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  color: var(--gold-ink);
+  font-weight: 800;
+  font-size: 0.8rem;
+  box-shadow: 2px 2px 0 var(--hc-ink);
+  z-index: 3;
+}
+
+.hc-combo[hidden] {
+  display: none;
+}
+
+.hc-combo.bump {
+  animation: pop 0.3s ease-out;
+}
+
+/* ---------- the Arabic text ---------- */
+.ayah-text {
+  font-family: var(--hc-ayah-font);
+  direction: rtl;
+  line-height: 2.1;
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+
+.rosette {
+  width: 1.5em;
+  height: 1.5em;
+  vertical-align: middle;
+  color: var(--hc-frame);
+  margin: 0 0.15em;
+}
+
+/* ---------- home ---------- */
+.screen-home > .btn {
+  margin-top: 12px;
+}
+
+.hc-brand {
+  text-align: center;
+  margin: 10px 0 8px;
+  animation: rise 0.4s both ease-out;
+}
+
+.hc-brand h1 {
+  font-size: clamp(1.8rem, 8vw, 2.3rem);
+  line-height: 1.05;
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--hc-green);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .hc-brand h1 {
+    color: #7fd1ad;
+  }
+}
+
+.hc-brand p {
+  color: var(--ink-2);
+  margin: 2px auto 0;
+  font-size: 0.9rem;
+}
+
+.screen-home .hc-class {
+  --stage-h: 180px;
+  margin-bottom: 10px;
+}
+
+.hc-guru {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.hc-guru-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 6px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.82rem;
+  line-height: 1.15;
+  text-align: left; /* a name that wraps on a narrow phone stays lined up with its picture */
+}
+
+.hc-guru-btn[aria-checked='true'] {
+  border-color: var(--hc-green-2);
+  background: color-mix(in srgb, var(--hc-green-2) 14%, var(--surface));
+}
+
+.hc-guru-pic {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #f3e7cf;
+  flex: none;
+}
+
+.hc-guru-pic svg {
+  width: 100%;
+  height: 100%;
+}
+
+.hc-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.hc-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.hc-card-daily {
+  grid-column: 1 / -1;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--gold-2) 30%, var(--surface)), var(--surface) 60%);
+}
+
+.hc-card-review {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--hc-green-2) 16%, var(--surface)), var(--surface) 60%);
+}
+
+.hc-card-map {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--primary-2) 16%, var(--surface)), var(--surface) 60%);
+}
+
+.hc-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hc-card-date {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.hc-card-text {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  flex: 1;
+  line-height: 1.4;
+}
+
+.hc-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #d9682b;
+}
+
+.hc-streak svg {
+  width: 16px;
+  height: 16px;
+}
+
+.hc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+  align-content: flex-start;
+}
+
+.hc-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.hc-chip.due {
+  border-color: var(--gold);
+}
+
+.hc-juzbar {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.hc-juzbar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--hc-green-2), var(--gold));
+  transition: width 0.5s;
+}
+
+.hc-settings {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.hc-level-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--surface-2);
+}
+
+/* The words above, the three levels across the full width below. */
+.hc-level-row {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.hc-level-row .hc-seg {
+  flex: none;
+}
+
+.screen-home .app-version {
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+/* ---------- map ---------- */
+.hc-map-hint {
+  margin: 4px 0 8px;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+.hc-map {
+  list-style: none;
+  margin: 0;
+  padding: 10px 0 24px;
+  display: grid;
+  gap: 22px; /* room for the path between one node and the next */
+  position: relative;
+}
+
+.hc-map li {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  transform: translateX(calc(var(--x, 0) * 1%));
+}
+
+/* The winding path from node to node (drawn by drawMapPath once the nodes are laid out). */
+.hc-map li.hc-map-path {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  transform: none;
+  pointer-events: none;
+}
+
+.hc-map-path svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.hc-map-path path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--hc-frame) 70%, transparent);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 10;
+}
+
+.hc-node {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 150px;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+}
+
+.hc-node-disc {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 3px solid var(--line);
+  box-shadow: var(--shadow);
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.hc-node-ar {
+  font-family: var(--hc-ayah-font);
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+
+.hc-node.started .hc-node-disc {
+  border-color: var(--hc-green-2);
+}
+
+.hc-node.hafal .hc-node-disc {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gold-2) 50%, var(--surface)), var(--surface));
+}
+
+.hc-node.due .hc-node-disc::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bad);
+  border: 2px solid var(--surface);
+}
+
+.hc-node-crown {
+  position: absolute;
+  top: -12px;
+  color: var(--gold);
+}
+
+.hc-node-crown svg {
+  width: 22px;
+  height: 22px;
+}
+
+.hc-node-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--bg);
+  padding: 0 6px;
+  border-radius: 6px;
+}
+
+.hc-node-marks {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--bg);
+  padding: 0 4px;
+  border-radius: 6px;
+}
+
+.star {
+  width: 14px;
+  height: 14px;
+  fill: var(--track);
+}
+
+.star.on {
+  fill: var(--gold);
+}
+
+.hc-node-mic {
+  color: var(--track);
+}
+
+.hc-node-mic.on {
+  color: var(--hc-green-2);
+}
+
+.hc-node-mic svg {
+  width: 14px;
+  height: 14px;
+}
+
+.hc-map-all svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------- a surah's card ---------- */
+.hc-surah-card {
+  margin: 10px 0 14px;
+  padding: 18px 16px;
+  text-align: center;
+  background: var(--hc-paper);
+  color: var(--hc-paper-ink);
+  border: 2px solid var(--hc-frame);
+  outline: 1px solid var(--hc-frame);
+  outline-offset: -7px;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  animation: rise 0.3s ease both;
+}
+
+.hc-surah-ar {
+  margin: 0 0 6px;
+  font-family: var(--hc-ayah-font);
+  font-size: 2.1rem;
+  line-height: 2;
+}
+
+.hc-surah-card h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.hc-surah-meaning {
+  margin: 2px 0 12px;
+  opacity: 0.8;
+  font-size: 0.9rem;
+}
+
+.hc-surah-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0;
+}
+
+.hc-surah-stats div {
+  background: color-mix(in srgb, var(--hc-frame) 14%, transparent);
+  border-radius: 12px;
+  padding: 8px 4px;
+}
+
+.hc-surah-stats dt {
+  font-size: 0.72rem;
+  opacity: 0.8;
+}
+
+.hc-surah-stats dd {
+  margin: 2px 0 0;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+.hc-surah-hafal {
+  margin: 12px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  color: var(--gold-ink);
+  font-weight: 800;
+}
+
+.hc-surah-hafal svg {
+  width: 18px;
+  height: 18px;
+}
+
+.hc-surah-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.hc-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  text-align: left;
+  font: inherit;
+}
+
+.hc-action b {
+  display: block;
+}
+
+.hc-action small {
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}
+
+.hc-action-ico {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--hc-green-2) 16%, var(--surface));
+  color: var(--hc-green-2);
+}
+
+.hc-action-ico svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* ---------- reading a surah, and the oral test's text ---------- */
+.hc-read-tools {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin: 8px 0 10px;
+  overflow: hidden;
+}
+
+.hc-mushaf {
+  padding: 14px 14px 18px;
+  background: var(--hc-paper);
+  color: var(--hc-paper-ink);
+  border: 2px solid var(--hc-frame);
+  outline: 1px solid var(--hc-frame);
+  outline-offset: -7px;
+  border-radius: 16px;
+  text-align: center;
+}
+
+.hc-basmalah {
+  margin: 4px 0 10px;
+  font-family: var(--hc-ayah-font);
+  font-size: 1.6rem;
+  line-height: 1.8;
+}
+
+.hc-ayah-block {
+  display: block;
+  width: 100%;
+  border: 0;
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+
+.hc-ayah-block.playing {
+  background: color-mix(in srgb, var(--gold-2) 30%, transparent);
+}
+
+.hc-ayah-block .ayah-text {
+  display: block;
+}
+
+.hc-ayah-meaning {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  opacity: 0.85;
+  line-height: 1.45;
+}
+
+.hc-credit {
+  margin: 12px 0 0;
+  font-size: 0.72rem;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+/* ---------- a written round ---------- */
+.screen-game,
+.screen-oral {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.hc-class-game {
+  --stage-h: clamp(110px, 24dvh, 200px);
+  flex: none;
+}
+
+/* Typing: the keyboard needs the room, so the class shrinks. */
+.screen-game.typing .hc-class-game {
+  --stage-h: clamp(70px, 11dvh, 110px);
+}
+
+.screen-game.typing .hc-talk {
+  margin-top: -12px;
+}
+
+.hc-work {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 2px 4px;
+}
+
+.hc-qcard {
+  padding: 12px 12px 10px;
+  background: var(--hc-paper);
+  color: var(--hc-paper-ink);
+  border: 2px solid var(--hc-frame);
+  outline: 1px solid var(--hc-frame);
+  outline-offset: -6px;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.hc-qcard:empty {
+  display: none;
+}
+
+.hc-qcard.in {
+  animation: rise 0.3s ease both;
+}
+
+.hc-q-ask {
+  margin: 0 0 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+.hc-q-ref {
+  display: block;
+  font-size: 0.72rem;
+  opacity: 0.65;
+  margin-top: 2px;
+}
+
+.hc-q-ayah {
+  margin: 0;
+}
+
+.hc-blank {
+  display: inline-block;
+  min-width: 3.2em;
+  margin: 0 0.15em;
+  padding: 0 0.3em;
+  border-bottom: 3px dashed var(--hc-frame);
+  color: var(--hc-green-2);
+  line-height: 1.6;
+}
+
+.hc-blank.right {
+  border-bottom-style: solid;
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.hc-blank.wrong {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+.hc-hidden-ayah {
+  display: inline-flex;
+  gap: 6px;
+  justify-content: center;
+  padding: 10px 0;
+}
+
+.hc-hidden-ayah i {
+  width: 34px;
+  height: 10px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--hc-frame) 40%, transparent);
+}
+
+.hc-listen {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px auto 2px;
+  padding: 8px 16px;
+  border: 2px solid var(--hc-green-2);
+  border-radius: 999px;
+  background: none;
+  color: var(--hc-green-2);
+  font: inherit;
+  font-weight: 700;
+}
+
+.hc-listen.on {
+  background: var(--hc-green-2);
+  color: #fff;
+}
+
+.hc-answers {
+  display: grid;
+  gap: 8px;
+}
+
+.hc-answers:empty {
+  display: none;
+}
+
+/* Options to pick from. */
+.hc-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  transition: transform 0.08s, border-color 0.15s, background 0.15s;
+}
+
+.hc-opt:active {
+  transform: scale(0.98);
+}
+
+.hc-opt .ayah-text {
+  flex: 1;
+  font-size: 1.3rem;
+  line-height: 1.8;
+  text-align: right;
+}
+
+.hc-opt-key {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--bg-2);
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--ink-2);
+}
+
+.hc-opt.right {
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 14%, var(--surface));
+}
+
+.hc-opt.wrong {
+  border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 12%, var(--surface));
+}
+
+.hc-opt.wrong.shake {
+  animation: shake 0.35s;
+}
+
+.hc-opt:disabled {
+  opacity: 1;
+}
+
+.hc-opt.dim {
+  opacity: 0.45;
+}
+
+/* Tiles to put in order: what's placed on top, what's left below. */
+.hc-slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  min-height: 54px;
+  padding: 8px;
+  border: 2px dashed var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.hc-slots.ar,
+.hc-pool.ar {
+  direction: rtl;
+}
+
+.hc-pool {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.hc-tile {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 2px solid var(--line);
+  border-bottom-width: 4px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+}
+
+.hc-tile.ar {
+  font-family: var(--hc-ayah-font);
+  font-size: 1.35rem;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.hc-tile.used {
+  visibility: hidden;
+}
+
+.hc-tile.placed {
+  border-color: var(--hc-green-2);
+}
+
+.hc-tile.right {
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 14%, var(--surface));
+}
+
+.hc-tile.wrong {
+  border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 12%, var(--surface));
+}
+
+.hc-solution {
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+
+.hc-solution .ayah-text {
+  display: block;
+  color: var(--ok);
+  font-size: 1.3rem;
+}
+
+/* Pairs to match: a column each side; a pair shares a colour and a number. */
+.hc-match {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.hc-match-col {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.hc-match-item {
+  position: relative;
+  min-height: 52px;
+  padding: 6px 10px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.hc-match-item.ar {
+  font-family: var(--hc-ayah-font);
+  font-size: 1.15rem;
+  font-weight: 400;
+  line-height: 1.7;
+  direction: rtl;
+}
+
+.hc-match-item.picked {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+
+.hc-match-item[data-pair] {
+  border-color: var(--pair);
+  background: color-mix(in srgb, var(--pair) 14%, var(--surface));
+}
+
+.hc-match-item[data-pair]::after {
+  content: attr(data-pair);
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--pair);
+  color: #fff;
+  font-family: var(--font);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.hc-match-item.right {
+  outline: 3px solid var(--ok);
+}
+
+.hc-match-item.wrong {
+  outline: 3px solid var(--bad);
+}
+
+/* Typing: the box shows what's typed. */
+.hc-type {
+  display: grid;
+  gap: 6px;
+}
+
+.hc-type input {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.hc-type input.ar {
+  font-family: var(--hc-ayah-font);
+  font-size: 1.5rem;
+  font-weight: 400;
+  direction: rtl;
+}
+
+.hc-type input::placeholder {
+  font-family: var(--font);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.hc-type input.right {
+  border-color: var(--ok);
+}
+
+.hc-type input.close {
+  border-color: var(--gold);
+}
+
+.hc-type input.wrong {
+  border-color: var(--bad);
+}
+
+.hc-typed-words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+  direction: rtl;
+}
+
+.hc-typed-words span {
+  font-family: var(--hc-ayah-font);
+  font-size: 1.3rem;
+  padding: 0 4px;
+  border-radius: 6px;
+}
+
+.hc-typed-words .ok {
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+  color: var(--ok);
+}
+
+.hc-typed-words .miss {
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
+  color: var(--bad);
+}
+
+.hc-kb {
+  flex: none;
+  margin: 0 -16px calc(-1 * max(16px, env(safe-area-inset-bottom)));
+}
+
+.hc-kb[hidden] {
+  display: none;
+}
+
+.hc-kb .key {
+  font-size: 1.3rem;
+}
+
+.hc-kb.ar .key {
+  font-family: 'Noto Naskh Arabic', 'Amiri', system-ui, sans-serif;
+  font-size: 1.35rem;
+}
+
+.hc-kb .key-wide {
+  flex-grow: 1.6;
+}
+
+/* .key.key-go: as specific as `.hc-kb.ar .key`, and later, so the Arabic font doesn't reach it. */
+.hc-kb .key.key-go {
+  flex-grow: 2.2;
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-family: var(--font);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.hc-foot {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.hc-foot:not(:has(:not([hidden]))) {
+  display: none;
+}
+
+.screen-game.typing .hc-foot {
+  display: none;
+}
+
+/* The clock: a ring that empties, gold then red near the end. */
+.hc-clock {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.hc-clock svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.hc-clock circle {
+  fill: none;
+  stroke-width: 4;
+}
+
+.hc-clock-track {
+  stroke: var(--track);
+}
+
+.hc-clock-ring {
+  stroke: var(--hc-green-2);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.25s linear, stroke 0.3s;
+}
+
+.hc-clock b {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hc-clock.soon .hc-clock-ring {
+  stroke: var(--gold);
+}
+
+.hc-clock.late .hc-clock-ring {
+  stroke: var(--bad);
+}
+
+.hc-clock.late b {
+  color: var(--bad);
+  animation: pulse 0.5s ease-in-out infinite alternate;
+}
+
+.hc-clock.stopped {
+  opacity: 0.55;
+}
+
+/* Points flying up from an answer. */
+.hc-float {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+  padding: 2px 10px;
+  border: 2px solid var(--hc-ink);
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  color: var(--gold-ink);
+  font-weight: 800;
+  transform: translate(-50%, -50%);
+  animation: float-up 1.1s ease-out forwards;
+}
+
+/* ---------- the oral test ---------- */
+.hc-oral-setup {
+  display: grid;
+  gap: 12px;
+  padding: 10px 2px;
+}
+
+.hc-oral-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.hc-oral-run {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.hc-oral-run[hidden] {
+  display: none;
+}
+
+.hc-mushaf-oral {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.hc-oral-ayah {
+  margin: 0 0 4px;
+  direction: rtl;
+  font-family: var(--hc-ayah-font);
+  font-size: 1.5rem;
+  line-height: 2.2;
+}
+
+.hc-oral-ayah.cue {
+  opacity: 0.6;
+}
+
+.hc-w {
+  display: inline-block;
+  margin: 0 0.12em;
+  padding: 0 0.12em;
+  border-radius: 8px;
+  transition: color 0.2s, background 0.2s;
+}
+
+.hc-w.hide {
+  color: transparent;
+  background: color-mix(in srgb, var(--hc-frame) 26%, transparent);
+  text-shadow: none;
+}
+
+.hc-w.next {
+  box-shadow: 0 0 0 2px var(--hc-green-2);
+}
+
+.hc-w.ok {
+  color: var(--ok);
+}
+
+.hc-w.help {
+  color: #b57d00;
+  background: color-mix(in srgb, var(--gold-2) 28%, transparent);
+}
+
+.hc-w.miss {
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 12%, transparent);
+}
+
+.hc-w.tap {
+  cursor: pointer;
+}
+
+.hc-oral-controls {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.hc-oral-controls[hidden] {
+  display: none;
+}
+
+/* Fixed columns, so the mic stays in the middle when Bantu is hidden (Semak Sendiri). */
+#oral-help {
+  grid-column: 1;
+  justify-self: end;
+}
+
+.hc-oral-controls .hc-mic {
+  grid-column: 2;
+}
+
+#oral-done {
+  grid-column: 3;
+  justify-self: start;
+}
+
+/* The result needs the room: a smaller class above it. */
+.screen-oral:has(#oral-result:not([hidden])) .hc-class-game {
+  --stage-h: clamp(70px, 13dvh, 120px);
+}
+
+.hc-mic {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  border: 3px solid var(--hc-ink);
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  color: var(--gold-ink);
+  display: grid;
+  place-items: center;
+  box-shadow: 3px 3px 0 var(--hc-ink);
+}
+
+.hc-mic svg {
+  width: 32px;
+  height: 32px;
+}
+
+.hc-mic.on {
+  background: linear-gradient(180deg, #ff8a80, var(--bad));
+  color: #fff;
+  animation: ring 1.2s ease-out infinite;
+}
+
+.hc-mic.self {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.hc-oral-result {
+  display: grid;
+  gap: 8px;
+  text-align: center;
+}
+
+.hc-oral-result[hidden] {
+  display: none;
+}
+
+.hc-oral-score {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.hc-oral-score b {
+  font-size: 1.6rem;
+}
+
+.hc-legend {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+
+.hc-legend span::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 3px;
+  background: var(--c);
+}
+
+/* ---------- result ---------- */
+.hc-class-result {
+  --stage-h: 150px;
+}
+
+.hc-result {
+  text-align: center;
+  animation: rise 0.4s ease both;
+}
+
+.hc-grade {
+  margin-top: 6px;
+}
+
+.hc-stars {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.hc-stars .star {
+  width: 40px;
+  height: 40px;
+}
+
+.hc-stars .star.on {
+  animation: star-in 0.45s both cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.hc-stars .star:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.hc-stars .star:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.hc-grade h2 {
+  margin: 4px 0 0;
+  font-size: 1.7rem;
+  color: var(--hc-green);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .hc-grade h2 {
+    color: #7fd1ad;
+  }
+}
+
+.hc-grade p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.res-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 16px 0 10px;
+}
+
+.res-stats div {
+  background: var(--bg-2);
+  border-radius: 14px;
+  padding: 10px 4px;
+}
+
+.res-stats div.hl {
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  color: var(--gold-ink);
+}
+
+.res-stats dt {
+  font-size: 0.72rem;
+  opacity: 0.8;
+}
+
+.res-stats dd {
+  margin: 2px 0 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.res-extra {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.res-extra:empty {
+  display: none;
+}
+
+.res-best {
+  padding: 2px 12px;
+  border-radius: 999px;
+  font-weight: 700;
+  color: var(--gold-ink);
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+}
+
+.res-submit {
+  min-height: 24px;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+
+.res-submit.ok {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.res-submit.err {
+  color: var(--bad);
+}
+
+.res-submit.busy span::after {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-left: 6px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.res-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.res-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.res-row .btn {
+  padding-inline: 10px;
+  white-space: nowrap;
+  font-size: 0.95rem;
+}
+
+.hc-missed {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  text-align: left;
+}
+
+.hc-missed:empty {
+  display: none;
+}
+
+.hc-missed h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.hc-miss {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--hc-paper);
+  color: var(--hc-paper-ink);
+  border: 1.5px solid color-mix(in srgb, var(--hc-frame) 60%, transparent);
+  border-radius: 12px;
+}
+
+.hc-miss-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.hc-miss .ayah-text {
+  font-size: 1.25rem;
+  text-align: right;
+}
+
+.hc-miss-play {
+  border: 0;
+  background: none;
+  color: var(--hc-green-2);
+  padding: 2px;
+}
+
+/* ---------- animations ---------- */
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes rise { from { transform: translateY(14px); opacity: 0; } }
+@keyframes pop { 0% { transform: scale(0.9) rotate(-0.6deg); } 60% { transform: scale(1.03) rotate(-0.6deg); } 100% { transform: scale(1) rotate(-0.6deg); } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@keyframes bob { 50% { transform: translateY(3px); } }
+@keyframes talk { from { transform: scaleY(0.4); } to { transform: scaleY(1.6); } }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes blink-caret { 50% { opacity: 0; } }
+@keyframes pulse { to { transform: scale(1.15); } }
+@keyframes float-up { from { opacity: 1; transform: translate(-50%, -50%); } to { opacity: 0; transform: translate(-50%, -160%); } }
+@keyframes ring { 0% { box-shadow: 3px 3px 0 var(--hc-ink), 0 0 0 0 rgba(212, 61, 75, 0.45); } 100% { box-shadow: 3px 3px 0 var(--hc-ink), 0 0 0 18px rgba(212, 61, 75, 0); } }
+@keyframes star-in { from { transform: scale(0) rotate(-40deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hc-brand, .hc-bubble.pop, .hc-reply.pop, .hc-combo.bump, .hc-qcard.in, .hc-surah-card, .hc-result,
+  .hc-portrait svg, .hc-portrait.talking .mouth, .hc-portrait .eye, .hc-opt.wrong.shake, .hc-clock.late b,
+  .hc-float, .hc-mic.on, .hc-stars .star.on {
+    animation: none;
+  }
+  .hc-float {
+    display: none;
+  }
+}
