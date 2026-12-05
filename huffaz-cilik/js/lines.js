@@ -51,6 +51,7 @@ export const LINES = {
   cubaLagi: ['Cuba sekali lagi.', 'Hmm, fikir sekali lagi.'],
   cepat: ['Cepat sikit…', 'Masa hampir habis!'],
   masaTamat: ['Masa tamat. Ini jawapannya.', 'Alamak, masa dah habis. Tengok jawapannya ya.'],
+  langkau: ['Tak apa, ini jawapannya. Langkau tolak {n} markah ya.', 'Baik, kita lihat jawapannya dahulu. Langkau tolak {n} markah.'],
   tamat: {
     mumtaz: ['MasyaAllah, Mumtaz! Semoga Allah memberkati hafazanmu.', 'Mumtaz! {saya} bangga dengan {nama}.'],
     'jayyid-jiddan': ['Jayyid Jiddan! Sangat baik, teruskan usaha.', 'Sangat baik! Sikit lagi sampai Mumtaz.'],

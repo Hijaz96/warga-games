@@ -4,7 +4,7 @@
 import {
   GAME_ID, ROUND, LEVELS, LEVEL_NAME, SOON_S, MIN_ANSWER_S, partFor, pointsFor, timeLimit, summary, combo,
   gradeFor, oralPercent, updateSurah, isHafal, starsFor, dueToday, updateStreak, streakNow, judgeName,
-  dailySeed,
+  dailySeed, SKIP_PART, MARKS_EACH,
 } from './rules.js';
 import { makeRound, ORDER, surahOf, nameOf } from './bank.js';
 import { BASMALAH } from './juz30.js';
@@ -528,6 +528,8 @@ function renderCombo(bump = false) {
 }
 
 function setFoot(which, label) {
+  // Langkau stays while the question is open; Seterusnya takes its place after.
+  $('#btn-skip').hidden = which === 'next';
   $('#btn-check').hidden = which !== 'check';
   $('#btn-next').hidden = which !== 'next';
   if (which === 'next') $('#btn-next').textContent = label ?? 'Seterusnya';
@@ -588,6 +590,32 @@ function ayahLine(no, a, { blank = null, hide = false } = {}) {
   return p;
 }
 
+/**
+ * Which surah and ayah a question is on, for the label at the top of its card: the ayah shown on
+ * the card, else the one asked (Tulis Ayat 1); no ayah for Bilangan Ayat. Teka Surah's surah is
+ * its answer, so it shows as '?' until answered. None for questions over several surahs (Urutan
+ * Surah, Suai Padan by names, or by meanings from more than one surah).
+ */
+function whereOf(q) {
+  if (!q.surah || q.type === 'urutan') return null;
+  if (q.type === 'padan') return q.oneSurah ? { no: q.surah } : null;
+  const a = q.show?.ayah?.[1] ?? (q.type === 'bilangan' ? null : q.ayah);
+  // Teka Surah: an ayah's number can narrow down its surah too (only two have a 40th), so both wait.
+  const hidden = q.type === 'teka';
+  return { no: q.surah, ayah: hidden ? null : a, cut: q.show?.cut, hidden };
+}
+
+function whereLabel({ no, ayah, cut, hidden }) {
+  const box = h('div', `hc-q-where${hidden ? ' hidden' : ''}`);
+  box.id = 'q-where';
+  const ms = h('span', 'hc-q-where-ms');
+  ms.append(h('b', null, hidden ? 'Surah ?' : `Surah ${nameOf(no)}`));
+  if (ayah) ms.append(` · Ayat ${ayah}${cut ? ' (sebahagian)' : ''}`);
+  box.append(ms);
+  if (!hidden) box.append(arabic('span', `سورة ${surahOf(no).ar}`, 'hc-q-where-ar'));
+  return box;
+}
+
 function renderQuestion(q) {
   const card = $('#qcard');
   card.classList.remove('in');
@@ -603,8 +631,9 @@ function renderQuestion(q) {
       lb.append(svgInto(h('span'), ICONS.speaker), 'Dengar ayat');
       parts.push(lb);
     }
-    if (q.type !== 'teka') parts.push(h('span', 'hc-q-ref', `Surah ${nameOf(no)} · ayat ${a}${q.show.cut ? ' (sebahagian)' : ''}`));
   }
+  const where = whereOf(q);
+  if (where) parts.unshift(whereLabel(where));
   card.replaceChildren(...parts);
   const box = $('#answers');
   box.replaceChildren();
@@ -623,6 +652,7 @@ function enableAnswers(on) {
   if (input) input.disabled = !on;
   for (const k of document.querySelectorAll('#keyboard button')) k.disabled = !on;
   $('#btn-check').disabled = !on;
+  $('#btn-skip').disabled = !on;
 }
 
 async function playQuestionAudio(q) {
@@ -721,7 +751,8 @@ function unplaceTile(i) {
   setFoot(null);
 }
 
-function checkOrder(timeout = false) {
+/** `end`: 'timeout' or 'skip' when the question ends without the player's own answer. */
+function checkOrder(end = null) {
   const r = round;
   const q = r.questions[r.i];
   const given = r.placed.map((i) => q.tiles[i].text);
@@ -739,7 +770,7 @@ function checkOrder(timeout = false) {
     sol.append(ar ? arabic('span', q.answer.join(q.type === 'isi' ? '' : ' ')) : h('b', null, ` ${q.answer.join(' → ')}`));
     $('#answers').append(sol);
   }
-  finishQuestion({ kind: 'share', right, total: q.answer.length, timeout, at: $('#slots') });
+  finishQuestion({ kind: 'share', right, total: q.answer.length, ...ended(end), at: $('#slots') });
 }
 
 // Pairs to match.
@@ -812,7 +843,7 @@ function pickMatch(side, i) {
   setFoot(r.pairs.size === r.questions[r.i].left.length ? 'check' : null);
 }
 
-function checkMatch(timeout = false) {
+function checkMatch(end = null) {
   const r = round;
   const q = r.questions[r.i];
   let right = 0;
@@ -825,7 +856,7 @@ function checkMatch(timeout = false) {
   r.pairs = new Map(q.pairs.map((rr, l) => [l, rr]));
   renderPairs();
   for (const b of document.querySelectorAll('#answers .hc-match-item')) b.disabled = true;
-  finishQuestion({ kind: 'share', right, total: q.left.length, timeout, at: $('#answers') });
+  finishQuestion({ kind: 'share', right, total: q.left.length, ...ended(end), at: $('#answers') });
 }
 
 // Typing: Arabic (a word, or a whole ayah), a surah's name in Rumi, or a number.
@@ -934,13 +965,14 @@ function typeKey(k) {
   else input.value += k;
 }
 
-function checkTyped(timeout = false) {
+function checkTyped(end = null) {
   const r = round;
-  if (!r || (r.phase !== 'answer' && !timeout)) return;
+  if (!r || (r.phase !== 'answer' && !end)) return;
   const q = r.questions[r.i];
   const input = $('#answer');
   const value = input?.value.trim() ?? '';
-  if (!value && !timeout) {
+  const said = end === 'skip' ? '' : value;
+  if (!value && !end) {
     toast('Taip jawapan dahulu.');
     return;
   }
@@ -954,7 +986,7 @@ function checkTyped(timeout = false) {
     const shown = h('div', 'hc-typed-words');
     words(ayahOf(q.surah, q.ayah)[0]).forEach((w, i) => shown.append(h('span', st[i] === 'ok' ? 'ok' : 'miss', w)));
     $('#answers').append(shown);
-    return finishQuestion({ kind: 'share', right, total: exp.length, timeout, said: value, ar: true, at: input });
+    return finishQuestion({ kind: 'share', right, total: exp.length, ...ended(end), said, ar: true, at: input });
   }
   let verdict;
   if (q.judge === 'word') verdict = judgeWord(q.answers, value);
@@ -966,7 +998,7 @@ function checkTyped(timeout = false) {
     blank.textContent = q.reveal.word;
     blank.classList.add(verdict === 'wrong' ? 'wrong' : 'right');
   }
-  finishQuestion({ kind: 'word', verdict, timeout, said: value, ar: q.script === 'ar', at: input });
+  finishQuestion({ kind: 'word', verdict, ...ended(end), said, ar: q.script === 'ar', at: input });
 }
 
 // ---------- the clock ----------
@@ -1025,27 +1057,43 @@ function renderClock(frac, left) {
   c.setAttribute('aria-label', left == null ? 'Masa' : `${Math.ceil(left)} saat lagi`);
 }
 
-function timeUp() {
+/** How a question ended without the player's own answer, for finishQuestion. */
+const ended = (end) => ({ timeout: end === 'timeout', skip: end === 'skip' });
+
+/** Ends the question as it stands and shows the answer: the clock ran out, or Langkau. */
+function endQuestion(end) {
   const r = round;
   if (r?.phase !== 'answer') return;
   const q = r.questions[r.i];
-  playSound('timeout');
-  if (q.input === 'order') return checkOrder(true);
-  if (q.input === 'match') return checkMatch(true);
-  if (q.input === 'type') return checkTyped(true);
+  if (q.input === 'order') return checkOrder(end);
+  if (q.input === 'match') return checkMatch(end);
+  if (q.input === 'type') return checkTyped(end);
   for (const o of document.querySelectorAll('#answers .hc-opt')) {
     o.disabled = true;
     o.classList.add(Number(o.dataset.i) === q.answer ? 'right' : 'dim');
   }
-  finishQuestion({ kind: 'choice', right: false, timeout: true });
+  finishQuestion({ kind: 'choice', right: false, ...ended(end) });
+}
+
+function timeUp() {
+  if (round?.phase !== 'answer') return;
+  playSound('timeout');
+  endQuestion('timeout');
+}
+
+/** Langkau: the answer at once, for SKIP_PART of the marks. */
+function skipQuestion() {
+  if (round?.phase !== 'answer') return;
+  playSound('part');
+  endQuestion('skip');
 }
 
 // ---------- after an answer ----------
 
-function floatPoints(at, text) {
+function floatPoints(at, text, minus = false) {
   if (!at || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const rect = at.getBoundingClientRect();
-  const f = h('span', 'hc-float', text);
+  const f = h('span', `hc-float${minus ? ' minus' : ''}`, text);
   f.style.left = `${rect.left + rect.width / 2}px`;
   f.style.top = `${rect.top + Math.min(rect.height / 2, 30)}px`;
   document.body.append(f);
@@ -1063,23 +1111,30 @@ function finishQuestion(answer) {
   const part = partFor(q, answer);
   r.streak = part >= 1 ? r.streak + 1 : 0;
   r.bestStreak = Math.max(r.bestStreak, r.streak);
-  const points = pointsFor({ part, level: r.level, left, limit: r.limit, streak: r.streak });
+  // A skip's points come off the round's total, which never goes below 0.
+  const points = Math.max(-r.points, pointsFor({ part, level: r.level, left, limit: r.limit, streak: r.streak }));
   r.points += points;
-  r.answers[r.i] = { kind: answer.kind, right: answer.right, tries: answer.tries, total: answer.total, verdict: answer.verdict, timeout: answer.timeout, points, part };
+  r.answers[r.i] = { kind: answer.kind, right: answer.right, tries: answer.tries, total: answer.total, verdict: answer.verdict, timeout: answer.timeout, skip: answer.skip, points, part };
   if (answer.kind === 'share') r.answers[r.i].right = answer.right;
   renderSub();
   renderCombo(part >= 1);
   if (answer.said) reply($('#game-reply'), { initial: (loadProfile()?.nickname ?? '?').slice(0, 1).toUpperCase(), text: answer.said, ar: answer.ar });
-  if (points) floatPoints(answer.at, `+${points}`);
+  if (points) floatPoints(answer.at, points > 0 ? `+${points}` : `−${-points}`, points < 0);
   // Show what was right on the card.
   if (q.reveal?.ayah && (q.show?.hide || q.type === 'sambung' || q.type === 'dengar' || q.type === 'tulis')) {
     const [no, a] = q.reveal.ayah;
     $('#qcard').append(ayahLine(no, a));
   }
-  if (q.reveal?.name) $('#qcard').append(h('p', 'hc-q-ask', `Jawapan: Surah ${nameOf(q.reveal.name)}`));
+  if (q.reveal?.name) {
+    $('#qcard').append(h('p', 'hc-q-ask', `Jawapan: Surah ${nameOf(q.reveal.name)}`));
+    $('#q-where')?.replaceWith(whereLabel({ no: q.surah, ayah: q.show?.ayah?.[1] }));
+  }
   if (q.type === 'bilangan' && part < 1) $('#qcard').append(h('p', 'hc-q-ask', `Jawapan: ${q.answers[0]} ayat`));
   let said;
-  if (answer.timeout) {
+  if (answer.skip) {
+    said = line(LINES.langkau, { n: Math.round(-SKIP_PART * MARKS_EACH) });
+    teacher.gesture('nod');
+  } else if (answer.timeout) {
     said = line(LINES.masaTamat);
     teacher.gesture('shake');
   } else if (part >= 1) {
@@ -1143,11 +1198,20 @@ function resultOf(r, reason) {
     marks: s.marks,
     outOf: s.outOf,
     right: s.right,
+    skipped: s.skipped,
     asked,
     total: r.questions.length,
     bestStreak: s.bestStreak,
     bySurah: s.bySurah,
-    missed: s.missed.map((m) => ({ type: m.q.type, surah: m.q.surah, ayah: m.q.reveal?.ayah?.[1] ?? m.q.ayah, ask: m.q.ask, note: noteFor(m.q) })),
+    // A Suai Padan over several surahs isn't on one surah, so it is listed by its question.
+    missed: s.missed.map((m) => ({
+      type: m.q.type,
+      surah: m.q.type === 'padan' && !m.q.oneSurah ? null : m.q.surah,
+      ayah: m.q.reveal?.ayah?.[1] ?? m.q.ayah,
+      ask: m.q.ask,
+      note: noteFor(m.q),
+      skipped: Boolean(m.answer?.skip),
+    })),
     seconds: Math.max(1, Math.ceil((performance.now() - r.started) / 1000)),
     reason,
   };
@@ -1265,7 +1329,7 @@ function renderResult() {
   $('#res-points').textContent = fmt(r.points);
   const extra = [];
   if (r.best) extra.push(h('span', 'res-best', 'Rekod peribadi baharu!'));
-  extra.push(h('span', null, [`Markah ${r.marks} / ${r.outOf}`, `masa ${formatTime(r.seconds)}`, REASON[r.reason]].filter(Boolean).join(' · ')));
+  extra.push(h('span', null, [`Markah ${r.marks} / ${r.outOf}`, r.skipped ? `${r.skipped} dilangkau` : '', `masa ${formatTime(r.seconds)}`, REASON[r.reason]].filter(Boolean).join(' · ')));
   $('#res-extra').replaceChildren(...extra);
   renderMissed(r);
   $('#res-again').textContent = r.daily ? 'Ulang Kaji Juz \'Amma' : 'Ulang Ujian';
@@ -1293,6 +1357,8 @@ function renderMissed(r) {
     const item = h('div', 'hc-miss');
     const head = h('div', 'hc-miss-head');
     head.append(h('span', null, m.surah ? `Surah ${nameOf(m.surah)}${m.ayah ? ` · ayat ${m.ayah}` : ''}` : m.ask));
+    if (m.surah) head.append(arabic('span', `سورة ${surahOf(m.surah).ar}`, 'hc-miss-ar'));
+    if (m.skipped) head.firstChild.append(h('small', 'hc-miss-skip', ' · dilangkau'));
     if (online && m.surah && m.ayah) {
       const play = button('hc-miss-play');
       play.setAttribute('aria-label', 'Dengar ayat');
@@ -1839,6 +1905,7 @@ function init() {
   $('#btn-quit').addEventListener('click', quitRound);
   $('#btn-check').addEventListener('click', checkAnswer);
   $('#btn-next').addEventListener('click', nextQuestion);
+  $('#btn-skip').addEventListener('click', skipQuestion);
   $('#leave-stay').addEventListener('click', () => $('#dlg-leave').close());
   $('#leave-go').addEventListener('click', () => {
     $('#dlg-leave').close();
@@ -1863,7 +1930,7 @@ function init() {
   window.addEventListener('appswargaDeactivated', () => { if (oral?.reciter?.running) { oral.reciter.stop(); renderMic(); } });
 
   if (new URLSearchParams(location.search).has('debug')) {
-    window.__hc = { get round() { return round; }, get oral() { return oral; }, choose, timeUp, solve, LEVELS };
+    window.__hc = { get round() { return round; }, get oral() { return oral; }, choose, timeUp, skip: skipQuestion, solve, LEVELS };
   }
 
   window.addEventListener('hashchange', route);

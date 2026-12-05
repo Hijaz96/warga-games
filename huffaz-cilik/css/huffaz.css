@@ -1008,11 +1008,32 @@ html.from-arked .profile-chip {
   opacity: 0.75;
 }
 
-.hc-q-ref {
-  display: block;
-  font-size: 0.72rem;
-  opacity: 0.65;
-  margin-top: 2px;
+/* The surah and ayah a question is on: a strip across the top of the card, Rumi and Arabic. */
+.hc-q-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 10px;
+  margin: -4px -2px 8px;
+  padding: 0 6px 6px;
+  border-bottom: 1px dashed color-mix(in srgb, var(--hc-frame) 70%, transparent);
+  font-size: 0.78rem;
+  text-align: left;
+}
+
+.hc-q-where-ms b {
+  font-weight: 800;
+}
+
+.hc-q-where-ar {
+  font-family: var(--hc-ayah-font);
+  font-size: 1.1rem;
+  line-height: 1.5;
+}
+
+.hc-q-where.hidden {
+  justify-content: center;
 }
 
 .hc-q-ayah {
@@ -1395,19 +1416,58 @@ html.from-arked .profile-chip {
   font-weight: 700;
 }
 
+/* Langkau, then Semak or Seterusnya. Under the work and above the keyboard when typing. */
 .hc-foot {
+  order: 1;
   flex: none;
-  display: grid;
+  display: flex;
+  justify-content: center;
   gap: 8px;
   padding-top: 8px;
+}
+
+.hc-kb {
+  order: 2;
+}
+
+.hc-foot > .btn {
+  flex: 1;
+}
+
+.hc-foot > .btn[hidden] {
+  display: none;
 }
 
 .hc-foot:not(:has(:not([hidden]))) {
   display: none;
 }
 
+.hc-foot > .hc-skip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 18px;
+}
+
+.hc-skip svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Typing: the keyboard has its own Semak key, so only a slim Langkau shows above it. */
 .screen-game.typing .hc-foot {
+  padding: 2px 0 6px;
+}
+
+.screen-game.typing #btn-check {
   display: none;
+}
+
+.screen-game.typing .hc-skip {
+  min-height: 0;
+  padding-block: 6px;
+  font-size: 0.85rem;
 }
 
 /* The clock: a ring that empties, gold then red near the end. */
@@ -1480,6 +1540,12 @@ html.from-arked .profile-chip {
   font-weight: 800;
   transform: translate(-50%, -50%);
   animation: float-up 1.1s ease-out forwards;
+}
+
+/* Points taken off (Langkau). */
+.hc-float.minus {
+  background: linear-gradient(180deg, #ff8a80, var(--bad));
+  color: #fff;
 }
 
 /* ---------- the oral test ---------- */
@@ -1857,6 +1923,18 @@ html.from-arked .profile-chip {
 .hc-miss .ayah-text {
   font-size: 1.25rem;
   text-align: right;
+}
+
+.hc-miss-ar {
+  margin-left: auto;
+  font-family: var(--hc-ayah-font);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.hc-miss-skip {
+  color: var(--bad);
+  font-weight: 600;
 }
 
 .hc-miss-play {

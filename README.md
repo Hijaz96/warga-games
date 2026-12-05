@@ -1092,6 +1092,13 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   - Suai Padan (M, S): 4 pairs, surah ↔ its opening (M) or ayah ↔ its meaning (S).
   - Urutan Surah and Bilangan Ayat (M), Maksud Ayat (M, S: needs the translation), Tulis Ayat
     (Mh: a short ayah, up to 6 words, typed whole).
+- Each question's card starts with the surah it is on and the ayah shown, in Rumi and Arabic
+  (`Surah Al-Fil · Ayat 3 … سورة الفيل`). Not on Teka Surah, whose surah is the answer (`Surah ?`,
+  the ayah's number hidden too until answered), nor on questions over several surahs (Urutan
+  Surah, Suai Padan by names).
+- **Langkau**: shows the answer at once, and the question costs 2 of its 10 marks (a wrong answer
+  is 0), and 2, 4 or 6 points by the level. The round's points and the marks never go below 0,
+  so the board limits are unchanged. The result counts the skips, and the review list marks them.
 - The game has its own Arabic keyboard (28 letters and the hamza forms), always, since few
   phones have one; Rumi and digits use it only on a touch screen. Typed Arabic is compared
   without harakat, alif forms, ta marbuta and alif maqsura folded; a word one letter off (4+
@@ -1102,7 +1109,7 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   At 5 s left the ring turns gold and the teacher says to hurry; at 0 the question scores 0, the
   answer is shown, and the round goes on (no lives, no game over).
 - **Marks** (for the player): 10 a question with part marks (orders and pairs by the share
-  right, Tulis Ayat by words right, a 'close' word 5), as a percentage and a tahfiz grade:
+  right, Tulis Ayat by words right, a 'close' word 5, a skip −2), as a percentage and a tahfiz grade:
   **Mumtaz** 90+ (★★★), **Jayyid Jiddan** 80+ (★★), **Jayyid** 65+ (★), **Maqbul** 50+,
   **Ulang Lagi** below.
 - **Points** (Papan Markah, written tests only): 10 × part right × level (Mudah 1, Sederhana 2,

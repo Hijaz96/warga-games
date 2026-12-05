@@ -186,7 +186,7 @@ function padan(ctx, no) {
       const right = shuffle(four.map((_, i) => i), ctx.rng);
       return {
         type: 'padan', surah: no, ayah: four[0].a, input: 'match', ask: 'Padankan ayat dengan maksudnya.',
-        show: {},
+        show: {}, oneSurah: four.every((o) => o.no === no), // the card names the surah only then
         left: four.map((o) => ({ text: uWords(o.no, o.a).join(' '), ar: true })),
         right: right.map((i) => ({ text: ctx.maksud[four[i].no][four[i].a - 1], ar: false })),
         pairs: four.map((_, i) => right.indexOf(i)),

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {
   gradeFor, percent, partFor, timeLimit, timeBonus, combo, pointsFor, summary, oralPercent,
   updateSurah, isHafal, starsFor, dueToday, updateStreak, streakNow, addDays, nameKey, judgeName,
-  MAX_EACH, MAX_POINTS, MAX_PER_SEC, BOARD_LIMITS, ROUND, LEVELS, MIN_ANSWER_S,
+  MAX_EACH, MAX_POINTS, MAX_PER_SEC, BOARD_LIMITS, ROUND, LEVELS, MIN_ANSWER_S, SKIP_PART,
 } from '../js/rules.js';
 import { NAMES } from '../js/names.js';
 
@@ -65,6 +65,28 @@ test('the limits follow from the rules and stay within the board\'s', () => {
   }
   // A perfect round answered as fast as allowed stays within the per-second limit.
   assert.ok(MAX_POINTS / (ROUND * MIN_ANSWER_S) <= BOARD_LIMITS.maxPerSec);
+});
+
+test('Langkau: 2 marks off the question, 2, 4 or 6 points off, and worse than a wrong answer', () => {
+  const q = { type: 'sambung', input: 'choice' };
+  assert.equal(SKIP_PART, -0.2);
+  assert.equal(partFor(q, { kind: 'choice', right: false, skip: true }), SKIP_PART);
+  // Even with something typed or placed before skipping, a skip is a skip.
+  assert.equal(partFor(q, { kind: 'share', right: 3, total: 4, skip: true }), SKIP_PART);
+  assert.ok(partFor(q, { kind: 'choice', right: false, skip: true }) < partFor(q, { kind: 'choice', right: false }));
+  assert.deepEqual(LEVELS.map((level) => pointsFor({ part: SKIP_PART, level, left: 20, limit: 20, streak: 0 })), [-2, -4, -6]);
+  assert.equal(pointsFor({ part: 0, level: 'mahir', left: 20, limit: 20, streak: 9 }), 0);
+});
+
+test('skips can\'t take the marks or the percentage below 0', () => {
+  const qs = Array.from({ length: 3 }, () => ({ type: 'sambung', input: 'choice' }));
+  const skip = { kind: 'choice', right: false, skip: true, points: 0 };
+  const s = summary(qs, [skip, skip, { kind: 'choice', right: false, points: 0 }]);
+  assert.equal(s.marks, 0);
+  assert.equal(s.pct, 0);
+  assert.equal(s.skipped, 2);
+  assert.equal(s.missed.length, 3);
+  assert.equal(percent([1, SKIP_PART]), 40);
 });
 
 test('a round\'s summary', () => {

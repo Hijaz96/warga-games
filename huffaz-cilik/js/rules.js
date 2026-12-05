@@ -39,11 +39,17 @@ export const GRADES = [
 
 export const gradeFor = (pct) => GRADES.find((g) => pct >= g.from) ?? GRADES[GRADES.length - 1];
 
-/** The percentage (0–100, whole) from each question's part right. */
+/** The percentage (0–100, whole) from each question's part right; skips can't take it below 0. */
 export function percent(parts) {
   if (!parts.length) return 0;
-  return Math.round((parts.reduce((a, b) => a + b, 0) / parts.length) * 100);
+  return Math.max(0, Math.round((parts.reduce((a, b) => a + b, 0) / parts.length) * 100));
 }
+
+/**
+ * Langkau: the answer shows at once, and the question costs 2 of its 10 marks, so skipping is
+ * worse than trying (a wrong answer is 0). On the board it takes 2 points × the level's worth.
+ */
+export const SKIP_PART = -0.2;
 
 /**
  * The part of a question right, by how it was answered:
@@ -51,9 +57,10 @@ export function percent(parts) {
  *  - order / match: the share of places or pairs right;
  *  - typed word: 'right' 1, 'close' (one letter off) 0.5, else 0;
  *  - a whole ayah typed: the share of words right.
- * Out of time is 0 whatever was done.
+ * Out of time is 0 whatever was done; skipped is SKIP_PART.
  */
 export function partFor(q, answer) {
+  if (answer?.skip) return SKIP_PART;
   if (!answer || answer.timeout) return 0;
   switch (answer.kind) {
     case 'choice': return answer.right ? (answer.tries > 1 ? 0.5 : 1) : 0;
@@ -99,10 +106,13 @@ export const MIN_ANSWER_S = 2;
 
 /**
  * Points for one question: 10 × part right × the level's worth × (1 + time bonus) × the combo.
- * Only a fully right answer gets the time bonus; `streak` counts it.
+ * Only a fully right answer gets the time bonus; `streak` counts it. A skip (part below 0) costs
+ * 10 × part × the level's worth: −2, −4 or −6, with no bonus or combo. The round's total never
+ * goes below 0 (the game applies that), so the most a round can earn is unchanged.
  */
 export function pointsFor({ part, level, left, limit, streak }) {
-  if (part <= 0) return 0;
+  if (part < 0) return Math.round(MARKS_EACH * part * (LEVEL_X[level] ?? 1));
+  if (part === 0) return 0;
   const bonus = part >= 1 ? timeBonus(left, limit) : 0;
   return Math.round(MARKS_EACH * part * (LEVEL_X[level] ?? 1) * (1 + bonus) * combo(streak));
 }
@@ -140,7 +150,8 @@ export function summary(questions, answers) {
     (bySurah[q.surah] ??= []).push(parts[i]);
   });
   return {
-    marks: Math.round(parts.reduce((a, b) => a + b, 0) * MARKS_EACH * 10) / 10,
+    marks: Math.max(0, Math.round(parts.reduce((a, b) => a + b, 0) * MARKS_EACH * 10) / 10),
+    skipped: answers.filter((a) => a?.skip).length,
     outOf: questions.length * MARKS_EACH,
     pct,
     grade: gradeFor(pct),
