@@ -18,6 +18,7 @@ import { gameKey, readShared, writeShared } from '../../shared/shared-store.js';
 import * as lb from '../../shared/leaderboard.js';
 import { createBoard } from '../../shared/board.js';
 import { hardReload } from '../../shared/reload.js';
+import { initTouchButtons } from '../../shared/touch-buttons.js';
 
 const GAME_ID = 'gerai';
 const TITLE = 'Gerai Siswa';
@@ -618,7 +619,7 @@ function tapSlot(slot) {
     appsWargaHaptic('notification', 'error');
     if (s.g.over) gameOver(s, s.g.reason);
   } else if (s.g.counter[slot]) {
-    toast('Dulang kosong. Ketik bahan dulu.');
+    toast('Ketik menu dahulu');
   }
   render();
 }
@@ -780,6 +781,8 @@ function openBoard() {
 
 function init() {
   initFromArked();
+  // iOS: a tapped station, customer or button answers as the finger lifts, not a beat later.
+  initTouchButtons();
   initAppsWarga();
   initProfile();
   settleClosedDaily();

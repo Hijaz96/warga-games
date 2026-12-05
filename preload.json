@@ -539,7 +539,8 @@
       "shared/config.js",
       "shared/leaderboard.js",
       "shared/board.js",
-      "shared/reload.js"
+      "shared/reload.js",
+      "shared/touch-buttons.js"
     ]
   }
 }

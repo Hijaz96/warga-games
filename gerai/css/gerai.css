@@ -406,7 +406,7 @@ body[data-screen='game'] {
   content: '';
   position: absolute;
   left: 50%;
-  bottom: -6px;
+  bottom: -5px; /* 1px up into the bubble, so no hairline shows where they meet */
   margin-left: -6px;
   border: 6px solid transparent;
   border-bottom: 0;
@@ -493,7 +493,7 @@ body[data-screen='game'] {
   content: '';
   position: absolute;
   left: 50%;
-  bottom: -9px;
+  bottom: -8px; /* 1px up into the bubble, so no hairline shows where they meet */
   margin-left: -9px;
   border: 9px solid transparent;
   border-bottom: 0;
@@ -502,7 +502,7 @@ body[data-screen='game'] {
 
 .gr-slot.ready .gr-bubble::after,
 .gr-slot.hint .gr-bubble::after {
-  bottom: -5px;
+  bottom: -4px;
   margin-left: -8px;
   border-width: 8px 8px 0;
 }
