@@ -19,6 +19,7 @@ AppsWarga app (hub repo: `nullifye/arcade`). Static site on GitHub Pages, no bui
 | Letup-Letup (falling-stack match-3 with campus birds) | [`letup-letup/`](letup-letup/) | https://nullifye.github.io/warga-games/letup-letup/ |
 | Jalan Pulang (troll platformer: random tricks, 10 levels) | [`jalan/`](jalan/) | https://nullifye.github.io/warga-games/jalan/ |
 | Lif Fakulti (run the faculty lift in the morning rush) | [`lif/`](lif/) | https://nullifye.github.io/warga-games/lif/ |
+| Gerai Siswa (serve nasi lemak orders at the stall: 10 levels of 30 seconds, beware the orang baran) | [`gerai/`](gerai/) | https://nullifye.github.io/warga-games/gerai/ |
 | Uji Minda (a campus IQ test: 20 questions, 8 domains, 10 minutes) | [`uji-minda/`](uji-minda/) | https://nullifye.github.io/warga-games/uji-minda/ |
 | Raja Ping Pong (3D table tennis against seven bots) | [`raja-ping-pong/`](raja-ping-pong/) | https://nullifye.github.io/warga-games/raja-ping-pong/ |
 | Bina Kata (trace Malay words on a 4×4 board) | [`bina-kata/`](bina-kata/) | https://nullifye.github.io/warga-games/bina-kata/ |
@@ -123,6 +124,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Letup-Letup | 50,000 | 300 |
 | Jalan Pulang | 60,000 | 200 |
 | Lif Fakulti | 50,000 | 100 |
+| Gerai Siswa | 21,000 | 200 |
 | Uji Minda | 220 | 30 |
 | Raja Ping Pong | 2,000 | 50 |
 | Bina Kata | 6,000 | 150 |
