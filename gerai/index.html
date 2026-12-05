@@ -99,7 +99,7 @@
         Papan Markah
       </button>
 
-      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.2. Ketik untuk muat semula permainan.">Versi 1.2</button>
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.3. Ketik untuk muat semula permainan.">Versi 1.3</button>
     </section>
 
     <!-- Permainan -->
@@ -130,12 +130,14 @@
       <!-- The stall: the awning, the customers at the counter, and the queue behind them. -->
       <div class="gr-stall">
         <div class="gr-sign" aria-hidden="true"><div><b>Gerai Siswa</b><span>Nasi lemak · Lauk · Air</span></div></div>
-        <div class="gr-counter" id="counter" role="group" aria-label="Pelanggan di kaunter. Ketik pelanggan untuk beri dulang."></div>
+        <div class="gr-counter" id="counter" data-press role="group" aria-label="Pelanggan di kaunter. Ketik pelanggan untuk beri dulang."></div>
         <p class="gr-queue" id="queue"></p>
       </div>
 
       <!-- Behind the counter: the tray being filled and the stations. -->
-      <div class="gr-kitchen">
+      <!-- data-press: the customers, the tray's bin and the stations act as a finger lands
+           (shared/touch-buttons.js), each finger on its own. -->
+      <div class="gr-kitchen" data-press>
         <div class="gr-tray-row">
           <div class="gr-tray" id="tray" role="status" aria-label="Dulang kosong"></div>
           <button type="button" class="gr-bin" id="btn-bin" aria-label="Buang isi dulang" data-key="bin">

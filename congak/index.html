@@ -121,7 +121,7 @@
         Papan Markah
       </button>
 
-      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.3. Ketik untuk muat semula permainan.">Versi 1.3</button>
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.4. Ketik untuk muat semula permainan.">Versi 1.4</button>
     </section>
 
     <!-- Permainan: the blackboard -->
@@ -162,7 +162,8 @@
             <p class="ck-feedback" id="ck-feedback" aria-live="polite"></p>
             <div class="ck-question" id="ck-question" role="heading" aria-level="2"></div>
           </div>
-          <div class="ck-answers" id="ck-answers" role="group" aria-label="Pilihan jawapan"></div>
+          <!-- data-press: an answer counts as the finger lands (shared/touch-buttons.js); the clock is running. -->
+          <div class="ck-answers" id="ck-answers" data-press role="group" aria-label="Pilihan jawapan"></div>
           <!-- The duster sweeping the last sum away. -->
           <div class="ck-wiper" id="ck-wiper" aria-hidden="true"></div>
           <canvas class="ck-dust" id="ck-dust" aria-hidden="true"></canvas>
