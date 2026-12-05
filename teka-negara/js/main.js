@@ -597,7 +597,7 @@ function endRound(named, reason) {
   renderReveal(reason, points);
 }
 
-const TAG = { named: 'Jawapan tepat!', time: 'Masa tamat!', tries: 'Cubaan habis', pas: 'Dilangkau' };
+const TAG = { named: 'Jawapan tepat!', time: 'Masa tamat!', tries: 'Tekaan salah', pas: 'Dilangkau' };
 
 /** The answer card: the country, its capital and continent, the points and the time taken. */
 function renderReveal(reason, points) {
