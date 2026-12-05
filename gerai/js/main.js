@@ -169,11 +169,11 @@ function startRound({ daily, date, seed }) {
   render();
   const card = h('div');
   card.append(
-    h('p', 'gr-level', daily ? `Cabaran Harian · Level ${session.g.level + 1}` : `Main Bebas · ${LEVELS.length} level`),
+    h('p', 'gr-level', daily ? `Cabaran Harian · Level ${session.g.level + 1}` : 'Main Bebas · Level 1'),
     h('h2', null, 'Waktu rehat!'),
     h('p', null, daily
       ? `Pelanggan tak putus-putus selama ${LEVEL_TIME} saat, dan anda ada ${DAILY_LIVES} nyawa sahaja. Satu cubaan, dan ia bermula bila gerai dibuka.`
-      : `${LEVELS.length} level, ${LEVEL_TIME} saat setiap satu. Layan seramai boleh!`),
+      : `${LEVELS.length} level, ${LEVEL_TIME} saat setiap satu. Layan seramai mungkin!`),
     daily ? dailyBrief(session.g.level) : levelBrief(0),
   );
   const btn = h('button', 'btn btn-gold', 'Buka gerai');
@@ -193,7 +193,7 @@ function levelBrief(level) {
   const prev = LEVELS[level - 1];
   const box = h('div', 'gr-brief');
   const goal = h('p', 'gr-goal');
-  goal.append(h('b', null, `Level ${level + 1}`), ` · ${L.count} pelanggan dalam ${LEVEL_TIME} saat. Layan sekurang-kurangnya `, h('b', null, String(L.target)), '!');
+  goal.append(h('b', 'gr-goal-level', `Level ${level + 1}`), `${L.count} pelanggan dalam ${LEVEL_TIME} saat. Layan sekurang-kurangnya `, h('b', null, String(L.target)), '!');
   box.append(goal);
   if (L.adds.length) {
     const menu = h('div', 'gr-menu');
@@ -233,7 +233,7 @@ function dailyBrief(level) {
   const L = LEVELS[level];
   const box = h('div', 'gr-brief');
   const goal = h('p', 'gr-goal');
-  goal.append(h('b', null, `Level ${level + 1}`), ` · ${LEVEL_TIME} saat. Lagi ramai dilayan, `, h('b', null, 'lagi tinggi markah'), '!');
+  goal.append(h('b', 'gr-goal-level', `Level ${level + 1}`), `${LEVEL_TIME} saat. Lagi ramai dilayan, `, h('b', null, 'lagi tinggi markah'), '!');
   box.append(goal);
   const menu = h('div', 'gr-menu');
   for (const k of menuAt(level)) {
@@ -529,6 +529,9 @@ function render() {
   renderStall(g, hint);
   $('#game-sub').textContent = `${fmt(g.score)} mata`;
   $('#level').textContent = `Level ${g.level + 1}`;
+  // Main Bebas: the level is the title (not again beside the count); Cabaran Harian keeps its name.
+  if (!g.daily) $('#game-title').textContent = `Level ${g.level + 1}`;
+  $('#level').hidden = !g.daily;
   // Cabaran Harian has no target: just how many so far.
   $('#served').textContent = g.daily ? String(g.levelServed) : `${Math.min(g.levelServed, levelOf(g).target)}/${levelOf(g).target}`;
   const left = timeLeft(g);

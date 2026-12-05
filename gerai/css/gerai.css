@@ -184,16 +184,27 @@ body[data-screen='game'] {
   --gr-leaf: #2e7d32;
 }
 
+/* The game fills the whole window: the awning, the wall, the counter and the kitchen run edge
+   to edge; the customers, the tray and the stations keep to a column in the middle (--gr-pad
+   is the room either side of it). */
 .screen-game {
-  position: relative;
-  height: 100dvh;
+  --gr-pad: max(12px, calc((100vw - 540px) / 2));
+  position: fixed;
+  inset: 0;
+  z-index: 5;
   min-height: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  padding-inline: var(--gr-pad);
   padding-bottom: 0;
+  background: linear-gradient(180deg, var(--gr-wall-2), var(--gr-wall) 40%);
   user-select: none;
   -webkit-user-select: none;
+}
+
+.screen-game > * {
+  position: relative; /* over the awning */
 }
 
 .screen-game button {
@@ -268,23 +279,26 @@ body[data-screen='game'] {
 .gr-stall {
   flex: 1 1 auto;
   min-height: 0;
-  margin-top: 10px;
+  margin-top: 12px; /* clear of the awning's scallops */
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding-top: 40px; /* under the awning */
-  border-radius: 18px 18px 6px 6px;
-  background: linear-gradient(180deg, var(--gr-wall-2), var(--gr-wall) 45%);
-  box-shadow: var(--shadow);
-  overflow: hidden;
 }
 
-/* A striped awning with a scalloped edge. */
-.gr-awning {
+/* The bar and the status row, on the stall's striped awning: from the top of the screen (past
+   the status bar) to the bottom of the lives and the clock, its scalloped edge over the wall. */
+.gr-top {
+  flex: none; /* the stripes end with the hearts' row; only the scallops hang below it */
+}
+
+.gr-top > .gr-awning {
   position: absolute;
-  inset: 0 0 auto;
-  height: 30px;
+  top: -200px; /* up past the screen's own padding; the screen clips it */
+  bottom: 0;
+  left: calc(-1 * var(--gr-pad));
+  right: calc(-1 * var(--gr-pad));
+  z-index: -1;
   background: repeating-linear-gradient(90deg, var(--gr-stripe) 0 22px, #fff6ea 22px 44px);
 }
 
@@ -305,8 +319,9 @@ body[data-screen='game'] {
   min-height: 0;
   overflow: hidden;
   display: grid;
-  place-items: center;
-  padding: 6px 12px;
+  justify-items: center;
+  align-items: start; /* hung from the top, just under the queue's badge (which ends ~24px down) */
+  padding: 28px 12px 6px;
 }
 
 .gr-sign > div {
@@ -343,11 +358,12 @@ body[data-screen='game'] {
   align-items: end;
 }
 
-/* The counter top the customers stand behind. */
+/* The counter top the customers stand behind, across the whole screen. */
 .gr-stall::after {
   content: '';
   height: 16px;
   flex: none;
+  margin-inline: calc(-1 * var(--gr-pad));
   background: linear-gradient(180deg, var(--gr-wood), var(--gr-wood-2));
   box-shadow: 0 -2px 0 rgba(0, 0, 0, 0.12) inset;
 }
@@ -374,6 +390,7 @@ body[data-screen='game'] {
   position: relative;
   display: grid;
   justify-items: center;
+  align-content: center; /* the order in the middle of the bubble, however tall it is */
   gap: 1px;
   width: 100%;
   max-width: 92px;
@@ -408,10 +425,13 @@ body[data-screen='game'] {
 .gr-o-lauk .gr-art { width: clamp(22px, 3.8dvh, 30px); height: clamp(22px, 3.8dvh, 30px); }
 
 .gr-person {
+  --gr-person-w: clamp(50px, 10dvh, 78px);
   display: block;
-  width: clamp(50px, 10dvh, 78px);
+  width: var(--gr-person-w);
   aspect-ratio: 64 / 72;
-  margin-top: 6px;
+  /* Up into the empty top of the picture (its head starts about a sixth of the way down), so the
+     bubble's tail ends just above the head at any size. */
+  margin-top: calc(6px - 0.16 * var(--gr-person-w));
 }
 
 .gr-face {
@@ -456,8 +476,35 @@ body[data-screen='game'] {
 
 /* The tray holds exactly what this customer wants: their bubble glows. */
 .gr-slot.ready .gr-bubble {
+  --gr-ring: #43a047;
   background: #e7f8e3;
-  box-shadow: 0 0 0 3px #43a047, 0 2px 0 rgba(0, 0, 0, 0.12);
+}
+
+/* A highlighted bubble (ready, or a first-timer's hint): the ring inside its edge, so two
+   neighbours never run into each other, and round its tail too: a bigger tail in the ring's
+   colour, with the bubble's own on it reaching up over the ring so the two join. */
+.gr-slot.ready .gr-bubble,
+.gr-slot.hint .gr-bubble {
+  box-shadow: inset 0 0 0 3px var(--gr-ring), 0 2px 0 rgba(0, 0, 0, 0.12);
+}
+
+.gr-slot.ready .gr-bubble::before,
+.gr-slot.hint .gr-bubble::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  margin-left: -9px;
+  border: 9px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--gr-ring);
+}
+
+.gr-slot.ready .gr-bubble::after,
+.gr-slot.hint .gr-bubble::after {
+  bottom: -5px;
+  margin-left: -8px;
+  border-width: 8px 8px 0;
 }
 
 .gr-slot.ready .gr-bubble::after { border-top-color: #e7f8e3; }
@@ -476,10 +523,12 @@ body[data-screen='game'] {
   outline-offset: -2px;
 }
 
+/* How many more are waiting: a badge just under the awning's scallops, its right edge in line
+   with the clock's. */
 .gr-queue {
   position: absolute;
-  right: 8px;
-  top: 40px;
+  right: 0;
+  top: 2px;
   margin: 0;
   padding: 2px 10px;
   border-radius: 999px;
@@ -518,47 +567,95 @@ body[data-screen='game'] {
 .gr-queue .gr-float { top: 100%; }
 
 /* ---------- behind the counter: the tray and the stations ---------- */
+/* In the stall's own colours (fixed, like the wall and the awning): a wooden worktop, a steel
+   dulang, and the stations as bowls of food on plates, each with its name on a label strip:
+   the signboard's green for food, the awning's red for drinks. */
 .gr-kitchen {
+  --gr-steel: #c3cbd3;
+  --gr-steel-dark: #8d97a1;
+  --gr-cream: #fff8ec;
+  --gr-plate: #f4e6c9;
+  --gr-lift: 0 6px 12px rgba(90, 50, 20, 0.16);
   flex: none;
   display: grid;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+/* Behind the counter: the worktop's planks, from the counter top down to the bottom of the screen. */
+.gr-kitchen::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(-1 * var(--gr-pad)) -200px;
+  z-index: -1;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 26px, rgba(125, 69, 32, 0.1) 26px 27px),
+    linear-gradient(180deg, #e6c693, #d9b47c);
 }
 
 .gr-tray-row {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 8px;
+  gap: 10px;
 }
 
+/* The dulang: a steel rim with a handle slot at each end, around a bed a step lower. */
 .gr-tray {
-  min-height: 58px;
+  position: relative;
+  min-height: 62px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #c9cfd6, #9aa4ae);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), var(--shadow);
+  gap: 4px;
+  padding: 8px 30px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #eef1f4, var(--gr-steel));
+  box-shadow: 0 3px 0 var(--gr-steel-dark), var(--gr-lift);
+}
+
+.gr-tray::before {
+  content: '';
+  position: absolute;
+  inset: 6px 22px;
+  z-index: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #b7c0c9, #dce2e7);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* The handles: two short bars, one at each end of the rim. */
+.gr-tray::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  right: 8px;
+  height: 22px;
+  margin-top: -11px;
+  border-inline: 6px solid var(--gr-steel-dark);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.gr-tray > * {
+  position: relative;
+  z-index: 1;
 }
 
 .gr-tray .gr-art {
   width: 44px;
   height: 44px;
+  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.22));
   animation: drop 0.18s ease-out both;
-}
-
-.gr-tray.empty {
-  background: color-mix(in srgb, var(--surface) 70%, transparent);
-  box-shadow: inset 0 0 0 2px var(--line);
 }
 
 .gr-tray-empty {
   font-size: 0.85rem;
-  color: var(--muted);
+  font-weight: 700;
+  color: #5f6b77;
 }
 
+/* Buang: the same height as the tray, a red bin on cream. */
 .gr-bin {
   display: grid;
   place-items: center;
@@ -567,59 +664,91 @@ body[data-screen='game'] {
   min-width: 64px;
   padding: 4px 10px;
   border: 0;
-  border-radius: 16px;
-  background: var(--surface);
-  color: var(--bad);
+  border-radius: 18px;
+  background: var(--gr-cream);
+  color: #c62828;
   font-size: 0.72rem;
-  font-weight: 700;
-  box-shadow: var(--shadow);
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--gr-wood-2), var(--gr-lift);
+  transition: transform 0.06s, box-shadow 0.06s;
+}
+
+.gr-bin:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--gr-wood-2), var(--gr-lift);
 }
 
 .gr-bin svg { width: 24px; height: 24px; }
-.gr-bin:disabled { color: var(--muted); opacity: 0.6; }
+
+.gr-bin:disabled {
+  color: #a08a70;
+  background: color-mix(in srgb, var(--gr-cream) 55%, transparent);
+  box-shadow: none;
+}
 
 .gr-stations {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 10px;
 }
 
+/* A station: the food on a plate, its name on a strip along the bottom, on a wooden base. */
 .gr-station {
+  --gr-label: var(--gr-leaf);
   position: relative;
   display: grid;
+  grid-template-rows: 1fr auto;
   justify-items: center;
-  align-content: center;
-  gap: 2px;
-  min-height: clamp(70px, 11dvh, 92px);
-  padding: 6px 4px;
+  min-height: clamp(76px, 11.5dvh, 96px);
+  padding: 6px 0 0;
+  overflow: hidden;
   border: 0;
   border-radius: 16px;
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--ink) 14%, transparent), var(--shadow);
+  background: var(--gr-cream);
+  color: #3a2614;
+  box-shadow: 0 4px 0 var(--gr-wood-2), var(--gr-lift);
   transition: transform 0.06s, box-shadow 0.06s;
 }
 
+/* Drinks wear the awning's red. */
+.gr-st-sirap,
+.gr-st-teh {
+  --gr-label: var(--gr-stripe);
+}
+
 .gr-station:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 14%, transparent), var(--shadow);
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--gr-wood-2), 0 2px 4px rgba(90, 50, 20, 0.16);
 }
 
 .gr-station .gr-art {
-  width: clamp(34px, 5.6dvh, 46px);
-  height: clamp(34px, 5.6dvh, 46px);
+  align-self: center;
+  width: clamp(42px, 6.6dvh, 56px);
+  height: clamp(42px, 6.6dvh, 56px);
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--gr-plate);
+  box-shadow: inset 0 -3px 0 rgba(125, 69, 32, 0.14);
 }
 
 .gr-st-name {
+  align-self: end;
+  width: 100%;
+  margin-top: 4px;
+  padding: 3px 4px 4px;
+  background: var(--gr-label);
+  color: #fff6d8;
   font-size: 0.74rem;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.15;
+  text-align: center;
 }
 
-/* On the tray already: a green tick in the corner (tap again to take it off). */
+/* On the tray already: a green ring and a tick in the corner (tap again to take it off). */
 .gr-station[aria-pressed='true'] {
-  background: color-mix(in srgb, #43a047 16%, var(--surface));
-  box-shadow: 0 0 0 2px #43a047, 0 3px 0 color-mix(in srgb, var(--ink) 14%, transparent);
+  background: #eaf6e6;
+  outline: 3px solid #43a047; /* an outline, so it shows over the label strip too */
+  outline-offset: -3px;
 }
 
 .gr-station[aria-pressed='true']::before {
@@ -627,8 +756,9 @@ body[data-screen='game'] {
   position: absolute;
   top: 6px;
   left: 6px;
-  width: 16px;
-  height: 16px;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: #43a047 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.4l2.6 2.4L12 5.4' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat;
 }
@@ -647,7 +777,7 @@ body[data-screen='game'] {
   font-variant-numeric: tabular-nums;
 }
 
-/* Out, or cooking: the label takes the name's place. */
+/* Out, or cooking: the label strip says so in the name's place. */
 .gr-station.out .gr-st-name,
 .gr-station.cooking .gr-st-name {
   display: none;
@@ -656,29 +786,38 @@ body[data-screen='game'] {
 .gr-station.out .gr-st-stock,
 .gr-station.cooking .gr-st-stock {
   position: static;
+  align-self: end;
+  width: 100%;
+  margin-top: 4px;
+  padding: 3px 4px 4px;
+  border-radius: 0;
   font-size: 0.72rem;
+  line-height: 1.15;
+  text-align: center;
 }
 
 .gr-station.out .gr-st-stock {
   color: #fff;
-  background: var(--bad);
+  background: #c62828;
 }
 
 .gr-station.out .gr-art { opacity: 0.35; filter: grayscale(0.8); }
 .gr-station.cooking .gr-art { animation: sizzle 0.3s ease-in-out infinite alternate; }
 
 .gr-station.cooking .gr-st-stock {
-  color: var(--ink-2);
-  background: none;
+  color: var(--gold-ink);
+  background: var(--gold-2);
 }
 
+/* The batch's progress, along the very bottom of the strip. */
 .gr-st-cook {
   display: none;
-  width: 70%;
-  height: 5px;
-  border-radius: 999px;
-  background: var(--track);
-  overflow: hidden;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(0, 0, 0, 0.12);
 }
 
 .gr-st-cook i {
@@ -709,6 +848,8 @@ body[data-screen='game'] {
   }
 
   .gr-slot kbd { bottom: auto; top: 2px; right: 4px; color: #9a7a58; }
+  .gr-station kbd { z-index: 1; color: rgba(255, 246, 216, 0.75); }
+  .gr-station.locked kbd { color: #b39a7c; }
 }
 
 /* A first-timer's next tap glows. */
@@ -716,11 +857,12 @@ body[data-screen='game'] {
   animation: hint-glow 1s ease-in-out infinite;
 }
 
-.gr-slot.hint .gr-bubble,
 .gr-station.hint,
 .gr-bin.hint {
   box-shadow: 0 0 0 3px #ffb300, 0 2px 0 rgba(0, 0, 0, 0.12);
 }
+
+.gr-slot.hint .gr-bubble { --gr-ring: #ffb300; }
 
 .gr-tip {
   flex: none;
@@ -828,10 +970,10 @@ body[data-screen='game'] {
 /* Short screens: smaller pieces, so everything fits without scrolling. */
 @media (max-height: 620px) {
   .gr-status { margin-top: 4px; }
-  .gr-stall { margin-top: 6px; }
+  .gr-stall { margin-top: 10px; }
   .gr-tray { min-height: 50px; }
   .gr-tray .gr-art { width: 38px; height: 38px; }
-  .gr-kitchen { gap: 6px; margin-top: 6px; }
+  .gr-kitchen { gap: 6px; padding-top: 6px; }
   .gr-stations { gap: 6px; }
 }
 
@@ -1070,12 +1212,14 @@ body[data-screen='game'] {
 
 /* A station not on this level's menu yet: greyed out, with the level that opens it. */
 .gr-station.locked {
-  background: color-mix(in srgb, var(--surface) 55%, transparent);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--line) 70%, transparent);
-  color: var(--muted);
+  background: color-mix(in srgb, var(--gr-cream) 45%, transparent);
+  box-shadow: none;
+  outline: 2px dashed color-mix(in srgb, var(--gr-wood) 45%, transparent);
+  outline-offset: -2px;
+  color: #8a6a48;
 }
 
-.gr-station.locked .gr-art { opacity: 0.25; filter: grayscale(1); }
+.gr-station.locked .gr-art { opacity: 0.3; filter: grayscale(1); }
 .gr-station.locked .gr-st-name,
 .gr-station.locked .gr-st-stock,
 .gr-station.locked .gr-st-cook { display: none; }
@@ -1086,6 +1230,7 @@ body[data-screen='game'] {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  padding: 4px 0 7px;
   font-size: 0.72rem;
   font-weight: 700;
 }
@@ -1109,6 +1254,8 @@ body[data-screen='game'] {
 
 .gr-dialog-card .gr-brief p { margin: 0; }
 .gr-dialog-card .gr-brief .gr-goal { color: var(--ink); font-size: 0.92rem; }
+/* The level on its own line, over what it asks. */
+.gr-goal-level { display: block; margin-bottom: 2px; font-size: 1rem; }
 
 .gr-dialog-card .gr-brief .gr-menu-label {
   margin-top: 8px;

@@ -103,6 +103,10 @@
 
     <!-- Permainan -->
     <section id="screen-game" class="screen screen-game" hidden>
+      <!-- The bar and the lives and clock, under the stall's striped awning (from the top of the
+           screen to just below them). -->
+      <div class="gr-top">
+      <div class="gr-awning" aria-hidden="true"></div>
       <header class="bar">
         <button type="button" class="icon-btn" id="btn-quit" aria-label="Kembali ke laman utama">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -120,10 +124,10 @@
         <span class="gr-count" aria-label="Level dan pelanggan dilayan"><b id="level">Level 1</b><i data-icon="person"></i><b id="served">0/6</b></span>
         <span class="gr-clock" id="clock-wrap" aria-label="Masa tinggal"><i data-icon="clock"></i><b id="clock">0:15</b></span>
       </div>
+      </div>
 
       <!-- The stall: the awning, the customers at the counter, and the queue behind them. -->
       <div class="gr-stall">
-        <div class="gr-awning" aria-hidden="true"></div>
         <div class="gr-sign" aria-hidden="true"><div><b>Gerai Siswa</b><span>Nasi lemak · Lauk · Air</span></div></div>
         <div class="gr-counter" id="counter" role="group" aria-label="Pelanggan di kaunter. Ketik pelanggan untuk beri dulang."></div>
         <p class="gr-queue" id="queue"></p>
