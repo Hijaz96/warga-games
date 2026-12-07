@@ -20,6 +20,7 @@ import { enhanceSelect } from '../../shared/select.js';
 import { hardReload } from '../../shared/reload.js';
 import { initProfile, loadProfile, withProfile } from '../../shared/profile.js';
 import * as lb from '../../shared/leaderboard.js';
+import { uuid } from '../../shared/uuid.js';
 import { createBoard } from '../../shared/board.js';
 import { todayKL } from '../../shared/rng.js';
 import { setMuted, unlockSound, play as playSound, cueFor } from './sound.js';
@@ -47,7 +48,9 @@ const board = createBoard({ game: GAME_ID }); // Papan Markah (shared/board.js)
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY));
-    return s?.v === SAVE_VERSION ? tidySaved(s) : null;
+    if (s?.v !== SAVE_VERSION) return null;
+    s.lineId ??= uuid(); // the family's id for the hub (a save from before it)
+    return tidySaved(s);
   } catch {
     return null;
   }
@@ -141,13 +144,11 @@ function tick() {
 function endIfDead() {
   if (!life || life.alive || life.score) return false;
   life.score = lifeScore(life);
-  // The hub takes at most MAX_PER_SEC points a second of play (arked.sql): a life over that (an
-  // heir who dies at the first tap) sends what its time allows, and the memorial says so.
-  const seconds = playSeconds(life);
-  const points = Math.min(life.score.total, seconds * MAX_PER_SEC);
-  const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  queueRound({ id, points, seconds, date: todayKL(), at: Date.now() });
-  life.submit = { status: 'new', id, ...(points < life.score.total ? { capped: points } : {}) };
+  // Sent with the family (`chain`): the hub checks the points against the family's play time,
+  // so an heir who dies at the first tap still counts; and with its own id, so it counts once.
+  const id = uuid();
+  queueRound({ id, points: life.score.total, seconds: playSeconds(life), date: todayKL(), at: Date.now(), chain: life.lineId });
+  life.submit = { status: 'new', id };
   save();
   flushRounds();
   return true;
@@ -162,6 +163,7 @@ const UNSENT_KEY = 'hidup.unsent';
 const UNSENT_MAX = 20;
 const ROUND_GAP = 11_000;
 const MAX_PER_SEC = 1000; // arked_games.max_points_per_sec for simulasi-hidup
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** A life's play time as the hub takes it: 1 s to a day. */
 const playSeconds = (s) => Math.min(86_400, Math.max(1, Math.round((s.playMs ?? 0) / 1000)));
 let flushing = false;
@@ -223,13 +225,25 @@ async function flushRounds() {
     if (!profile) return markRound(round.id, 'profile');
     markRound(round.id, 'sending');
     try {
-      await lb.recordRound({ game: GAME_ID, profile, points: round.points, seconds: round.seconds, date: roundDate(round.date) });
+      await lb.recordRound({
+        game: GAME_ID, profile, points: round.points, seconds: round.seconds, date: roundDate(round.date),
+        roundId: UUID.test(round.id) ? round.id : null, chainId: round.chain ?? null,
+      });
       dropRound(round.id);
       markRound(round.id, 'done');
       again = true;
     } catch (err) {
       if (err?.code === '54000') {
         // Too soon after the last round: it waits its turn.
+        markRound(round.id, 'sending');
+        again = true;
+      } else if (err?.code === '22023' && /munasabah/i.test(err.message ?? '') && !round.capped
+        && round.points > round.seconds * MAX_PER_SEC) {
+        // Over its own seconds and refused (a hub without the family check, or a family's first
+        // rounds not on it): it goes once more with what its time allows, and the memorial says so.
+        const points = round.seconds * MAX_PER_SEC;
+        keepUnsent(unsentRounds().map((r) => (r.id === round.id ? { ...r, points, capped: true } : r)));
+        if (life?.submit?.id === round.id) life.submit = { ...life.submit, capped: points };
         markRound(round.id, 'sending');
         again = true;
       } else if (err?.code === '22023' && !/profil/i.test(err.message ?? '')) {
@@ -249,14 +263,12 @@ async function flushRounds() {
 
 /**
  * A life that ended before the queue: its round, if never sent, joins the queue. One left
- * mid-send may already be on the board; it goes again (the hub has no round id to tell).
+ * mid-send before round ids may already be on the board, and goes again.
  */
 function queueOldRound(s) {
   if (!s || s.alive || !s.score || s.score.old || s.submit?.id || s.submit?.status === 'done') return;
-  const seconds = playSeconds(s);
-  const points = Math.min(s.score.total, seconds * MAX_PER_SEC);
-  const id = `old-${s.born}-${s.gen}-${s.age}`;
-  queueRound({ id, points, seconds, date: null, at: Date.now() });
+  const id = uuid();
+  queueRound({ id, points: s.score.total, seconds: playSeconds(s), date: null, at: Date.now(), chain: s.lineId });
   s.submit = { status: 'new', id };
   save();
 }
@@ -1119,6 +1131,7 @@ function takeOver(id) {
   // The heir's clock starts now, with the time spent on the memorial choosing them (tick): the
   // family was being played, and a short heir life still has its seconds for the hub.
   next.playMs = (next.playMs ?? 0) + (life.afterMs ?? 0);
+  next.lineId = life.lineId ?? uuid(); // the same family for the hub's points check
   life = next;
   peek = false;
   lastTap = Date.now();
@@ -1139,6 +1152,7 @@ function openNewLife() {
 function startLife(opts) {
   $('#dlg-new').close();
   life = newLife(rng, { ...opts, year: new Date().getFullYear() });
+  life.lineId = uuid(); // a new family: its lives go to the hub as one chain
   playSound('birth');
   peek = false;
   lastTap = Date.now(); // the clock starts with the life, as for an heir

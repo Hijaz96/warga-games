@@ -1471,8 +1471,14 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   (2,800 to 5,800); a family that reaches Generasi 6 about 44,000 in all.
 - The round's seconds are the time spent playing that life (taps on the game screen; a gap over
   a minute, or a hidden page, is left out). No profile yet: the memorial offers to set one and
-  sends then; a failed send has Cuba semula. A save from before scores: an ended life scores
-  nothing; a living one counts two seconds a year already played.
+  sends then; a failed send has Cuba semula. A round not yet sent waits on the phone
+  (`hidup.unsent`, up to 20, oldest first, one every 11 s) until the hub has it. Each round has
+  its own id (`p_round_id`), so one sent twice is recorded once, and the family's id
+  (`p_chain_id`, `lineId`), so the hub checks its points against the whole family's play time:
+  an heir who dies at the first tap still counts. A hub without that check refuses such a round;
+  it then goes once more capped at its seconds × 1,000, and the memorial says so. A save from
+  before scores: an ended life scores nothing; a living one counts two seconds a year already
+  played.
 - The people and events are made up; universities are real, other places generic (no brands).
 - Rules in `simulasi-hidup/js/life.js` (pure, with the randomness passed in), unit-tested with a
   seeded generator, including 60 whole lives (`simulasi-hidup/tests/`).

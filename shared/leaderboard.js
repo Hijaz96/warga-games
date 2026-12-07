@@ -38,27 +38,36 @@ export async function rpc(name, body, fetchImpl = globalThis.fetch) {
  * round (one per player and day; a second one fails with code '23505'). `date`: the round's day
  * (YYYY-MM-DD, Malaysia), or null for today. A banned player id fails with code '42501'
  * ("Akaun disekat"), and the ban is kept on the phone (account.js).
+ *
+ * Optional: `roundId` (a uuid), so a round sent again is recorded once; `chainId` (a uuid), for
+ * rounds that belong together (a Hikayat Warga family), checked against their play time
+ * together. Sent only when given; a hub that does not know them yet gets the round without them.
  */
-export const recordRound = ({ game, profile, points, seconds, daily = false, date = null }, fetchImpl) =>
-  rpc(
-    'arked_record',
-    {
-      p_player_id: profile.playerId,
-      p_game: game,
-      p_points: points,
-      p_seconds: seconds,
-      p_nickname: profile.nickname,
-      p_user_type: profile.userType,
-      p_campus: profile.campus,
-      p_daily: daily,
-      p_play_date: date,
-    },
-    fetchImpl,
-  ).catch((err) => {
-    // A banned player id (arked_banned_ids): remember it, so the next game won't start.
-    if (err?.code === '42501') markBanned();
-    throw err;
-  });
+export function recordRound({ game, profile, points, seconds, daily = false, date = null, roundId = null, chainId = null }, fetchImpl) {
+  const body = {
+    p_player_id: profile.playerId,
+    p_game: game,
+    p_points: points,
+    p_seconds: seconds,
+    p_nickname: profile.nickname,
+    p_user_type: profile.userType,
+    p_campus: profile.campus,
+    p_daily: daily,
+    p_play_date: date,
+  };
+  const extra = { ...(roundId ? { p_round_id: roundId } : {}), ...(chainId ? { p_chain_id: chainId } : {}) };
+  return rpc('arked_record', { ...body, ...extra }, fetchImpl)
+    .catch((err) => {
+      // PGRST202: no arked_record with those parameters (arked.sql not yet run): send it plainly.
+      if (err?.code === 'PGRST202' && Object.keys(extra).length) return rpc('arked_record', body, fetchImpl);
+      throw err;
+    })
+    .catch((err) => {
+      // A banned player id (arked_banned_ids): remember it, so the next game won't start.
+      if (err?.code === '42501') markBanned();
+      throw err;
+    });
+}
 
 /**
  * Players by total points for `game` (null = every game): one day (`date`, YYYY-MM-DD) or all
