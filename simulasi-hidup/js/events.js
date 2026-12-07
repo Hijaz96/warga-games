@@ -40,7 +40,7 @@ const TODDLER = [
     text: 'Anda dibawa ke Klinik Kesihatan untuk suntikan imunisasi percuma di bawah Program Imunisasi Kebangsaan. Jururawat cop buku rekod kesihatan anda.',
     choices: [
       { label: 'Menangis sekuat hati', do: (h) => { h.stat('health', 6); h.stat('happy', -2); return 'Satu klinik dengar. Jururawat hadiahkan pelekat bintang.'; } },
-      { label: 'Tahan, tak menangis langsung', do: (h) => { h.stat('health', 6); h.stat('happy', 3); return 'Jururawat kagum: "Beraninya!" Badan pun dilindungi daripada penyakit.'; } },
+      { label: 'Tahan, tak menangis langsung', do: (h) => { h.stat('health', 6); h.stat('happy', 2); h.karma(1); return 'Jururawat kagum: "Beraninya!" Badan pun dilindungi daripada penyakit.'; } },
       { label: 'Ketawa tengok badut di klinik', do: (h) => { h.stat('health', 6); h.stat('happy', 5); return 'Jururawat pakai hidung badut. Anda tak sedar pun bila jarum dicucuk.'; } },
     ],
   },
@@ -329,9 +329,9 @@ const GROWING_UP = [
     title: 'Permohonan MRSM tidak berjaya',
     text: 'Anda semak keputusan permohonan ke Maktab Rendah Sains MARA dan sekolah berasrama penuh. Tertulis: *Maaf, permohonan anda tidak berjaya.*',
     choices: [
-      { label: 'Kecewa, tapi terus berusaha', do: (h) => { h.stat('smarts', 3); h.stat('happy', -3); return 'Cikgu kelas kata, "Sekolah harian pun boleh berjaya." Anda tanam azam.'; } },
-      { label: 'Merajuk seminggu', do: (h) => { h.stat('happy', -8); return 'Anda kurung diri dalam bilik. Kawan-kawan yang dapat buat anda cemburu.'; } },
-      { label: 'Jadi pelajar terbaik sekolah harian', do: (h) => { h.stat('smarts', 6); h.stat('happy', 1); return 'Anda buktikan sekolah harian pun boleh melahirkan pelajar cemerlang.'; } },
+      { label: 'Kecewa, tapi terus berusaha', do: (h, s) => { s.edu.mrsmNo = true; h.stat('smarts', 3); h.stat('happy', -1); return 'Cikgu kelas kata, "Sekolah harian pun boleh berjaya." Anda tanam azam.'; } },
+      { label: 'Merajuk seminggu', do: (h, s) => { s.edu.mrsmNo = true; h.stat('happy', -6); return 'Anda kurung diri dalam bilik. Kawan-kawan yang dapat buat anda cemburu.'; } },
+      { label: 'Jadi pelajar terbaik sekolah harian', do: (h, s) => { s.edu.mrsmNo = true; h.stat('smarts', 6); h.stat('happy', -5); h.stat('health', -2); return 'Anda buktikan sekolah harian pun boleh melahirkan pelajar cemerlang.'; } },
     ],
   },
   {
@@ -498,7 +498,7 @@ const TEEN = [
   {
     id: 'minuman-manis', min: 13, max: 19,
     title: 'Air manis setiap hari',
-    text: 'Teh ais pagi, minuman berboba petang, air tin malam. Doktor sekolah kata gula darah anda sudah di sempadan.',
+    text: 'Teh ais pagi, minuman boba petang, air tin malam. Doktor sekolah kata gula darah anda sudah di sempadan.',
     choices: [
       { label: 'Tukar kepada air kosong', do: (h) => { h.habit('sugar', -15); h.stat('health', 6); h.stat('happy', -2); return 'Seminggu pertama rindu manis. Sebulan kemudian, badan lebih bertenaga.'; } },
       { label: 'Muda lagi, tak apa', do: (h) => { h.habit('sugar', 18); h.stat('health', -6); h.stat('happy', 2); return 'Sedap, tapi berat badan naik dan selalu mengantuk.'; } },
@@ -579,6 +579,8 @@ const TEEN = [
 
 const mate = (s) => s.family.find((p) => p.id === 'pasangan' && p.alive);
 const single = (s) => !mate(s);
+/** Since when someone has known you: the campus only for one who went to university. */
+const since = (s) => (s.edu.course ? 'sejak di kampus' : 'sejak zaman sekolah');
 const dating = (s) => Boolean(mate(s)) && !mate(s).married;
 const married = (s) => Boolean(mate(s)?.married);
 /** Years together (a partner from an older save counts as long enough). */
@@ -606,7 +608,7 @@ const LOVE = [
     choices: [
       { label: 'Makan malam mewah (RM300)', do: (h) => { h.money(-300); h.bond(10); h.stat('happy', 5); return 'Lilin, muzik perlahan dan pemandangan bandar. Dia simpan resit itu sebagai kenangan.'; } },
       { label: 'Piknik ringkas di tasik', do: (h) => { h.money(-30); h.bond(7); h.stat('happy', 4); return 'Nasi lemak bungkus dan angin petang. Sederhana, tapi bermakna.'; } },
-      { label: 'Tulis surat tangan', do: (h) => { h.bond(10); h.stat('happy', 5); h.stat('smarts', 1); return 'Surat tiga muka dengan tulisan tangan. Dia menyimpannya dalam dompet.'; } },
+      { label: 'Tulis surat tangan', do: (h) => { h.bond(6); h.stat('happy', 3); h.stat('smarts', 1); return 'Surat tiga muka dengan tulisan tangan. Dia menyimpannya dalam dompet.'; } },
     ],
   },
   {
@@ -622,7 +624,7 @@ const LOVE = [
   {
     id: 'cemburu', min: 18, max: 65, when: (s) => Boolean(mate(s)),
     title: 'Cemburu',
-    text: 'Pasangan anda ternampak mesej mesra daripada rakan sekerja dalam telefon anda dan terus bermasam muka.',
+    text: (s) => `Pasangan anda ternampak mesej mesra daripada ${s.job ? 'rakan sekerja' : 'seorang kenalan lama'} dalam telefon anda dan terus bermasam muka.`,
     choices: [
       { label: 'Tunjuk semua mesej, berterus terang', do: (h) => { h.stat('happy', 3); h.bond(6); h.karma(2); return 'Salah faham selesai. Malamnya kalian ketawa mengenangkannya.'; } },
       { label: 'Marah balik, itu privasi!', do: (h) => { h.bond(-14); h.stat('happy', -4); return 'Pertengkaran besar. Tiga hari tak bertegur.'; } },
@@ -681,9 +683,9 @@ const LOVE = [
     title: (s) => (s.gender === 'P' ? (s.eth === 'melayu' ? 'Rombongan meminang' : 'Dilamar kawan lama') : 'Seorang gadis melamar anda'),
     text: (s) => (s.gender === 'P'
       ? (s.eth === 'melayu'
-        ? 'Sebuah rombongan datang membawa sirih junjung. Keluarga seorang jejaka yang mengenali anda sejak di kampus datang *meminang*.'
-        : 'Kawan lama anda sejak universiti tiba-tiba berterus terang: "Saya dah lama suka awak. Sudi berkahwin dengan saya?"')
-      : 'Seorang gadis yang anda kenal sejak di kampus berterus terang: "Saya tak nak tunggu awak mula dulu. Sudi jadi suami saya?"'),
+        ? `Sebuah rombongan datang membawa sirih junjung. Keluarga seorang jejaka yang mengenali anda ${since(s)} datang *meminang*.`
+        : `Kawan lama anda ${since(s)} tiba-tiba berterus terang: "Saya dah lama suka awak. Sudi berkahwin dengan saya?"`)
+      : `Seorang gadis yang anda kenal ${since(s)} berterus terang: "Saya tak nak tunggu awak mula dulu. Sudi jadi suami saya?"`),
     choices: [
       { label: 'Terima lamaran itu', do: (h) => { const p = h.meet(); const said = h.wed(4000); return `Anda menerima ${p.name}, seorang ${p.job}. ${said}`; } },
       { label: 'Berkenalan dulu', do: (h) => { const p = h.meet(); h.stat('happy', 6); return `Anda dan *${p.name}*, seorang ${p.job}, mula berkenalan dengan restu keluarga.`; } },
@@ -694,7 +696,7 @@ const LOVE = [
   {
     id: 'gaduh-duit', min: 22, max: 65, when: married,
     title: 'Gaduh pasal duit',
-    text: 'Bil kad kredit sampai. Pasangan anda tanya ke mana duit gaji habis bulan ini.',
+    text: (s) => `Bil kad kredit sampai. Pasangan anda tanya ke mana duit ${s.job ? 'gaji' : 'belanja'} habis bulan ini.`,
     choices: [
       { label: 'Duduk dan buat bajet bersama', do: (h) => { h.bond(6); h.stat('smarts', 1); return 'Satu buku tiga lajur: wajib, simpanan, seronok. Rumah tangga lebih aman.'; } },
       { label: 'Salahkan dia', do: (h) => { h.bond(-14); h.stat('happy', -4); return 'Pinggan tak pecah, tapi hati masing-masing retak sedikit.'; } },
@@ -758,7 +760,7 @@ const LOVE = [
     text: 'Seharian anda sibuk dan terlupa membalas mesej. Malam ini pasangan anda menjawab sepatah-sepatah: "Okey." "Tak apa." "Suka hati."',
     choices: [
       { label: 'Pujuk dengan makanan kegemaran dia', do: (h) => { h.stat('happy', 3); h.money(-50); h.bond(6); return 'Sebungkus makanan kegemaran dan satu pelukan. Senyuman dia kembali.'; } },
-      { label: 'Terangkan anda sibuk bekerja', do: (h) => { h.stat('happy', -1); if (h.chance(0.6)) { h.bond(2); return 'Dia faham, dan minta satu mesej ringkas sahaja lain kali.'; } h.bond(-6); return '"Sibuk sangat sampai tak boleh taip satu perkataan?" Malam itu sunyi.'; } },
+      { label: (s) => (s.job ? 'Terangkan anda sibuk bekerja' : 'Terangkan anda sibuk seharian'), do: (h) => { h.stat('happy', -1); if (h.chance(0.6)) { h.bond(2); return 'Dia faham, dan minta satu mesej ringkas sahaja lain kali.'; } h.bond(-6); return '"Sibuk sangat sampai tak boleh taip satu perkataan?" Malam itu sunyi.'; } },
       { label: 'Biarkan, nanti okeylah', do: (h) => { h.stat('happy', -3); h.bond(-8); return 'Tiga hari dia merajuk. Rupanya "tak apa" bukan bermaksud tak apa.'; } },
     ],
   },
@@ -927,9 +929,9 @@ const MISFORTUNE = [
     title: 'Kenderaan dicuri',
     text: 'Pagi ini, tempat letak kenderaan anda kosong. Hanya serpihan kaca di atas jalan.',
     choices: [
-      { label: 'Lapor polis dan tunggu', do: (h) => { if (h.chance(0.35)) { h.stat('happy', -3); return 'Dua minggu kemudian, polis jumpa kenderaan anda di sempadan. Rosak sedikit, tapi kembali!'; } const v = h.loseVehicle(); h.stat('happy', -10); return `${v ? `*${v.name}* anda` : 'Kenderaan anda'} tidak pernah dijumpai. Sindiket itu dipercayai menyeludupnya ke luar negara.`; } },
+      { label: 'Lapor polis dan tunggu', do: (h) => { h.karma(1); if (h.chance(0.55)) { h.stat('happy', -3); return 'Dua minggu kemudian, polis jumpa kenderaan anda di sempadan. Rosak sedikit, tapi kembali!'; } const v = h.loseVehicle(); h.stat('happy', -10); return `${v ? `*${v.name}* anda` : 'Kenderaan anda'} tidak pernah dijumpai. Sindiket itu dipercayai menyeludupnya ke luar negara.`; } },
       { label: 'Tuntut insurans', do: (h) => { const v = h.loseVehicle(); const paid = v ? Math.round(v.value * 0.7) : 0; h.money(paid); h.stat('happy', -6); return `Insurans membayar *RM${paid.toLocaleString('en-MY')}*, tujuh puluh peratus nilai ${v ? v.name : 'kenderaan'} anda.`; } },
-      { label: 'Semak penjejak GPS', do: (h) => { h.stat('smarts', 2); if (h.chance(0.5)) { h.stat('happy', 5); return 'Penjejak GPS menunjukkan kenderaan anda di sebuah bengkel. Polis menyerbu dan memulangkannya.'; } const v = h.loseVehicle(); h.stat('happy', -10); return `Penjejak sudah dicabut. ${v ? v.name : 'Kenderaan'} anda hilang tanpa jejak.`; } },
+      { label: 'Semak penjejak GPS', do: (h) => { h.stat('smarts', 2); if (h.chance(0.45)) { h.stat('happy', 5); return 'Penjejak GPS menunjukkan kenderaan anda di sebuah bengkel. Polis menyerbu dan memulangkannya.'; } const v = h.loseVehicle(); h.stat('happy', -10); return `Penjejak sudah dicabut. ${v ? v.name : 'Kenderaan'} anda hilang tanpa jejak.`; } },
     ],
   },
   {
@@ -964,10 +966,10 @@ const HAZARDS = [
   {
     id: 'ribut-pokok-kereta', min: 18, max: 85, weight: MISHAP, when: hasVehicle,
     title: 'Ribut petang',
-    text: 'Langit gelap, angin menderu. Kenderaan anda diletak di bawah pokok angsana besar di luar pejabat.',
+    text: (s) => `Langit gelap, angin menderu. Kenderaan anda diletak di bawah pokok angsana besar ${s.job ? 'di luar tempat kerja' : 'di tepi jalan'}.`,
     choices: [
       { label: 'Berlari alihkan ke kawasan lapang', do: (h) => { if (h.chance(0.1)) { h.stat('health', -20); if (h.chance(0.12)) h.fatal('Dihempap dahan pokok ketika ribut.'); return 'Ketika anda berlari keluar, *dahan besar patah dan menghempap* anda.'; } h.stat('happy', 4); return 'Sempat! Lima minit kemudian, dahan besar jatuh tepat di tempat asal kenderaan anda.'; } },
-      { label: 'Biarkan, tunggu dalam pejabat', do: (h) => { if (h.chance(0.12)) { const v = h.loseVehicle(); h.stat('happy', -12); return `*Pokok tumbang* menghempap ${v ? v.name : 'kenderaan'} anda sampai *remuk*. Tidak boleh dibaiki lagi.`; } if (h.chance(0.25)) { const v = h.damageVehicle(0.4); h.stat('happy', -6); return `Dahan pokok jatuh atas ${v ? v.name : 'kenderaan'} anda. Bumbung kemik, cermin pecah: nilainya jatuh 40%.`; } h.stat('happy', 1); return 'Ribut reda. Hanya daun-daun kering bertaburan atas kenderaan anda.'; } },
+      { label: (s) => (s.job ? 'Biarkan, tunggu di tempat kerja' : 'Biarkan, berteduh di kedai'), do: (h) => { if (h.chance(0.12)) { const v = h.loseVehicle(); h.stat('happy', -12); return `*Pokok tumbang* menghempap ${v ? v.name : 'kenderaan'} anda sampai *remuk*. Tidak boleh dibaiki lagi.`; } if (h.chance(0.25)) { const v = h.damageVehicle(0.4); h.stat('happy', -6); return `Dahan pokok jatuh atas ${v ? v.name : 'kenderaan'} anda. Bumbung kemik, cermin pecah: nilainya jatuh 40%.`; } h.stat('happy', 1); return 'Ribut reda. Hanya daun-daun kering bertaburan atas kenderaan anda.'; } },
       { label: 'Minta pengawal alihkan', do: (h) => { h.money(-50); h.karma(1); if (h.chance(0.06)) { const v = h.damageVehicle(0.4); h.stat('happy', -6); return `Dahan kecil jatuh sebelum sempat dialihkan. ${v ? v.name : 'Kenderaan'} anda kemek.`; } h.stat('happy', 2); return 'Pengawal alihkan kenderaan ke tempat selamat. Anda belanja dia makan tengah hari.'; } },
     ],
   },
@@ -1076,7 +1078,7 @@ const STAGES = [
     choices: [
       { label: 'Ulang kaji bersungguh-sungguh', do: (h) => { h.stat('smarts', 4); h.stat('happy', -2); return 'Laporan PBD anda cemerlang. Cikgu cadangkan anda mohon MRSM.'; } },
       { label: 'Main sepanjang petang', do: (h) => { h.stat('happy', 4); h.stat('smarts', -2); h.habit('fitness', 3); return 'Zaman kanak-kanak hanya sekali. Keputusan sederhana pun tak apa.'; } },
-      { label: 'Belajar sambil main kuiz dalam talian', do: (h) => { h.stat('smarts', 4); h.stat('happy', 4); return 'Kuiz demi kuiz, markah demi markah. Belajar rupanya boleh seronok.'; } },
+      { label: 'Belajar sambil main kuiz dalam talian', do: (h) => { h.stat('smarts', 2); h.stat('happy', 2); return 'Kuiz demi kuiz, markah demi markah. Belajar rupanya boleh seronok.'; } },
     ],
   },
   {
@@ -1244,14 +1246,14 @@ const STAGES = [
   {
     id: 'mak-ayah-uzur', parents: 'any', min: 35, max: 70, when: oldParent,
     title: 'Mak ayah semakin uzur',
-    text: (s) => `Mak ayah semakin uzur dan selalu keluar masuk hospital. ${kidsOf(s).some((k) => k.age < 18) ? 'Anak-anak anda sendiri pun masih perlukan perhatian.' : 'Anda pula masih perlu bekerja.'}`,
+    text: (s) => `Mak ayah semakin uzur dan selalu keluar masuk hospital. ${kidsOf(s).some((k) => k.age < 18) ? 'Anak-anak anda sendiri pun masih perlukan perhatian.' : s.job ? 'Anda pula masih perlu bekerja.' : 'Anda sendiri pun semakin berusia.'}`,
     choices: [
       { label: 'Bawa tinggal bersama', do: (h) => { h.money(-3000); h.stat('happy', -4); h.karma(8); return 'Rumah sesak, jadual padat, tapi mak ayah dekat di mata. Itulah generasi sandwic.'; } },
       { label: 'Upah penjaga (RM18,000 setahun)', do: (h) => { h.stat('happy', -2); h.money(-18000); h.karma(3); return 'Penjaga yang baik, tapi mereka selalu tanya bila anda nak datang.'; } },
       {
-        label: (s) => (hasSibling(s) ? 'Bergilir dengan adik-beradik' : 'Jaga sendiri sambil bekerja'),
+        label: (s) => (hasSibling(s) ? 'Bergilir dengan adik-beradik' : s.job ? 'Jaga sendiri sambil bekerja' : 'Jaga sendiri'),
         do: (h, s) => {
-          if (!hasSibling(s)) { h.stat('happy', -5); h.stat('health', -3); h.karma(6); return 'Tiada adik-beradik untuk berkongsi beban. Siang bekerja, malam di hospital. Penat, tapi tiada sesal.'; }
+          if (!hasSibling(s)) { h.stat('happy', -5); h.stat('health', -3); h.karma(6); return `Tiada adik-beradik untuk berkongsi beban. ${s.job ? 'Siang bekerja, malam di hospital.' : 'Siang dan malam di hospital.'} Penat, tapi tiada sesal.`; }
           h.karma(4); h.stat('happy', -1); return 'Jadual giliran dalam kumpulan sembang keluarga. Ada yang rajin, ada yang sibuk.';
         },
       },
@@ -1536,11 +1538,11 @@ export const CRISIS = [
   {
     id: 'kos-sara-hidup', min: 25, max: 70,
     title: 'Harga semua naik',
-    text: 'Tarif elektrik naik, cukai jualan diperluas dan harga barang dapur naik setiap bulan. Gaji masih sama.',
+    text: (s) => `Tarif elektrik naik, cukai jualan diperluas dan harga barang dapur naik setiap bulan. ${s.job ? 'Gaji masih sama.' : 'Pendapatan pula tidak bertambah.'}`,
     choices: [
-      { label: 'Buat kerja sampingan', do: (h) => { const rm = h.int(3000, 6000); h.money(rm); h.stat('health', -4); h.stat('happy', -2); return `Hujung minggu anda jadi pemandu e-hailing. Penat, tapi *${h.rm(rm)}* setahun membayar bil.`; } },
-      { label: 'Ikat perut, masak sendiri', do: (h) => { h.money(1500); h.habit('saving', 6); h.habit('sugar', -3); h.stat('happy', -3); return 'Bawa bekal setiap hari dan belanja makan di luar dipotong separuh.'; } },
-      { label: 'Beli sekarang, bayar kemudian', do: (h) => { h.habit('debt', 12); h.stat('happy', 3); return 'Semua barang boleh dibayar ansuran tiga kali. Bulan depan, empat aplikasi menuntut bayaran serentak.'; } },
+      { label: 'Buat kerja sampingan', do: (h) => { const rm = h.int(500, 3000); h.money(rm); h.stat('health', -4); h.stat('happy', -2); return `Hujung minggu anda jadi pemandu e-hailing. Penat, tapi bil terbayar dan berbaki *${h.rm(rm)}*.`; } },
+      { label: 'Ikat perut, masak sendiri', do: (h) => { h.money(-800); h.habit('saving', 6); h.habit('sugar', -3); h.stat('happy', -3); return 'Bawa bekal setiap hari dan belanja makan di luar dipotong separuh. Kenaikan harga cuma menelan *RM800* setahun.'; } },
+      { label: 'Beli sekarang, bayar kemudian', do: (h) => { h.money(-2500); h.habit('debt', 12); h.stat('happy', 3); return 'Semua barang boleh dibayar ansuran tiga kali. Bulan depan, empat aplikasi menuntut bayaran serentak: *RM2,500* setahun.'; } },
     ],
   },
   {
@@ -1565,13 +1567,13 @@ export const CRISIS = [
     ],
   },
   {
-    id: 'kwsp-fleksibel', min: 40, max: 54,
+    id: 'kwsp-fleksibel', min: 40, max: 54, when: (s) => s.kwsp >= 20000,
     title: 'Keluarkan simpanan KWSP?',
     text: 'Akaun Fleksibel KWSP boleh dikeluarkan bila-bila masa. Rakan-rakan mengeluarkannya untuk ubah suai rumah dan bercuti.',
     choices: [
       { label: 'Biarkan untuk persaraan', do: (h) => { h.stat('smarts', 2); h.habit('saving', 8); return 'Dividen terus bertambah. Diri anda pada umur 60 akan berterima kasih.'; } },
-      { label: 'Keluarkan untuk bercuti', do: (h) => { const rm = h.int(4000, 9000); h.money(rm); h.habit('saving', -10); h.stat('happy', 8); return `*${h.rm(rm)}* dikeluarkan. Percutian yang seronok, tapi simpanan persaraan berkurang.`; } },
-      { label: 'Keluarkan untuk bayar hutang', do: (h) => { h.stat('happy', 4); const rm = h.int(4000, 9000); h.money(rm); h.habit('debt', -10); h.habit('saving', -4); return `*${h.rm(rm)}* dikeluarkan untuk melangsaikan hutang kad kredit. Tidur lebih lena.`; } },
+      { label: 'Keluarkan untuk bercuti', do: (h, s) => { const rm = Math.min(h.int(4000, 9000), Math.round(s.kwsp * 0.1)); s.kwsp -= rm; h.money(rm); h.habit('saving', -10); h.stat('happy', 8); return `*${h.rm(rm)}* dikeluarkan. Percutian yang seronok, tapi simpanan persaraan berkurang.`; } },
+      { label: 'Keluarkan untuk bayar hutang', do: (h, s) => { h.stat('happy', 4); const rm = Math.min(h.int(4000, 9000), Math.round(s.kwsp * 0.1)); s.kwsp -= rm; h.money(rm); h.habit('debt', -10); h.habit('saving', -4); return `*${h.rm(rm)}* dikeluarkan untuk melangsaikan hutang kad kredit. Tidur lebih lena.`; } },
     ],
   },
   {
@@ -2023,6 +2025,97 @@ export const EVENTS = [
       { label: 'Derma darah', do: (h) => { h.stat('health', -2); h.karma(8); h.stat('happy', 5); h.remember('penderma', 0.8); return 'Dapat biskut, air kotak dan rasa bangga.'; } },
       { label: 'Lain kali', do: (h) => { h.stat('happy', -1); return 'Anda lalu sahaja di depan dewan.'; } },
       { label: 'Daftar sebagai penderma organ', do: (h) => { h.karma(6); h.stat('happy', 3); h.stat('smarts', 1); return 'Kad ikrar penderma organ kini dalam dompet anda.'; } },
+    ],
+  },
+  // ---------- Ages with few events of their own: 5 to 6, 25 to 39, 60 to 74 ----------
+  {
+    id: 'hari-sukan-tadika', min: 5, max: 6,
+    title: 'Hari sukan tadika',
+    text: 'Padang sekolah penuh bendera kecil. Giliran anda berlari dalam acara bawa guli dalam sudu.',
+    choices: [
+      { label: 'Lari sekuat hati', do: (h) => { h.stat('health', 3); if (h.chance(0.5)) { h.stat('happy', 6); return 'Guli tak jatuh langsung! Anda dapat pingat plastik emas.'; } h.stat('happy', -2); return 'Guli bergolek di tengah jalan. Anda kutip dan habiskan juga larian itu.'; } },
+      { label: 'Berhenti, tolong kawan yang jatuh', do: (h) => { h.karma(4); h.stat('happy', 2); return 'Anda tak menang, tapi cikgu umumkan nama anda sebagai peserta paling baik hati.'; } },
+      { label: 'Malu, duduk di tepi padang', do: (h) => { h.stat('happy', -3); h.stat('smarts', 1); return 'Anda perhatikan semua acara dari bawah khemah, dan hafal siapa menang setiap satu.'; } },
+    ],
+  },
+  {
+    id: 'gigi-susu', min: 5, max: 6,
+    title: 'Gigi susu tercabut',
+    text: 'Gigi depan anda goyang sejak minggu lepas. Pagi ini, semasa makan roti, ia tercabut!',
+    choices: [
+      { label: 'Simpan bawah bantal', do: (h) => { h.stat('happy', 4); return 'Esok paginya ada syiling di bawah bantal. Ajaib!'; } },
+      { label: 'Tunjuk kepada satu kelas', do: (h) => { h.stat('happy', 3); h.stat('looks', -1); return 'Satu kelas ketawa melihat senyuman rongak anda. Anda pun ketawa sama.'; } },
+      { label: 'Rajin gosok gigi selepas ini', do: (h) => { h.stat('health', 2); h.stat('smarts', 1); return 'Cikgu tadika tunjuk cara gosok gigi yang betul. Gigi baharu nanti mesti dijaga.'; } },
+    ],
+  },
+  {
+    id: 'kad-jemputan', min: 25, max: 35, when: single,
+    title: 'Kad jemputan bertimbun',
+    text: 'Tiga kad jemputan kahwin sampai minggu ini. Kawan-kawan sebaya semuanya sudah berumah tangga.',
+    choices: [
+      { label: 'Hadir semua, bergembira', do: (h) => { h.money(-300); h.stat('happy', 4); return 'Nasi minyak tiga hujung minggu berturut-turut. Gembira melihat kawan bahagia.'; } },
+      { label: 'Hadir, sedia jawab "Bila lagi?"', do: (h) => { h.money(-100); h.stat('happy', -3); h.stat('smarts', 1); return '"Bila lagi?" ditanya dua puluh kali. Anda senyum dan jawab, "Doakan."'; } },
+      { label: 'Hantar hadiah dalam talian', do: (h) => { h.money(-150); h.stat('happy', -1); h.karma(1); return 'Hadiah sampai tepat pada masanya. Anda tonton siaran langsung majlis dari rumah.'; } },
+    ],
+  },
+  {
+    id: 'kerja-dari-rumah', min: 25, max: 45, when: (s) => employed(s) && !JOBS.find((x) => x.id === s.job.id).partTime,
+    title: 'Kerja dari rumah',
+    text: 'Majikan anda menawarkan kerja dari rumah dua hari seminggu.',
+    choices: [
+      { label: 'Terima, kurang masa dalam jem', do: (h) => { h.stat('happy', 4); h.stat('health', 2); return 'Dua jam sehari tidak lagi habis dalam kesesakan jalan raya.'; } },
+      { label: 'Tetap ke tempat kerja, mahu dilihat', do: (h) => { h.stat('happy', -2); h.stat('smarts', 2); h.path('pimpin', 2); return 'Anda antara yang terawal sampai. Pengurus mula mengenali nama anda.'; } },
+      { label: 'Guna masa terluang untuk kursus', do: (h) => { h.stat('smarts', 3); h.stat('happy', -1); return 'Masa perjalanan kini masa belajar. Sijil pertama anda siap dalam enam bulan.'; } },
+    ],
+  },
+  {
+    id: 'reunion', min: 28, max: 39,
+    title: 'Majlis jumpa semula kawan sekolah',
+    text: 'Kumpulan sembang kelas lama berbunyi tanpa henti: majlis jumpa semula sepuluh tahun selepas SPM.',
+    choices: [
+      { label: 'Hadir dan berbual', do: (h) => { h.money(-150); h.stat('happy', 5); return 'Gelak tawa sampai restoran hendak tutup. Ada yang berubah, ada yang sama sahaja.'; } },
+      { label: 'Hadir, tapi asyik membandingkan diri', do: (h) => { h.money(-150); h.stat('happy', -5); h.stat('smarts', 1); return 'Kereta mereka, rumah mereka, jawatan mereka. Pulang dengan hati yang berat.'; } },
+      { label: 'Tolong menganjurkannya', do: (h) => { h.path('pimpin', 3); h.karma(3); h.stat('happy', 2); return 'Dewan, katering dan cenderahati: semua anda uruskan. Semua orang berterima kasih.'; } },
+    ],
+  },
+  {
+    id: 'senam-warga-emas', min: 60, max: 74,
+    title: 'Kelas senam warga emas',
+    text: 'Persatuan penduduk membuka kelas senam pagi untuk warga emas di dewan taman.',
+    choices: [
+      { label: 'Sertai setiap pagi', do: (h) => { h.stat('health', 4); h.stat('happy', 3); h.habit('fitness', 5); return 'Lutut berbunyi, tapi kawan baharu ramai. Badan terasa lebih ringan.'; } },
+      { label: 'Berjalan sendiri di taman', do: (h) => { h.stat('health', 2); h.stat('happy', 1); return 'Tiga pusingan taman setiap pagi, sambil mendengar radio.'; } },
+      { label: 'Lebih selesa berehat di rumah', do: (h) => { h.stat('health', -2); h.stat('happy', 1); return 'Kopi pagi di beranda dan surat khabar. Badan pula makin kaku.'; } },
+    ],
+  },
+  {
+    id: 'telefon-pintar', min: 60, max: 74,
+    title: 'Telefon pintar baharu',
+    text: 'Bank kini mahu semua urusan dibuat melalui aplikasi. Telefon pintar baharu anda penuh dengan ikon yang belum difahami.',
+    choices: [
+      { label: 'Belajar daripada jiran muda', do: (h) => { h.stat('smarts', 3); h.stat('happy', 2); return 'Seminggu kemudian, anda sudah pandai bayar bil dan membuat panggilan video.'; } },
+      { label: 'Tetap beratur di kaunter bank', do: (h) => { h.stat('happy', -1); h.stat('smarts', -1); return 'Barisan panjang, tapi anda lebih percaya kepada kerani bank.'; } },
+      { label: 'Tekan pautan "hadiah" dalam mesej', do: (h) => { const rm = h.int(10, 50) * 100; h.money(-rm); h.stat('happy', -6); h.stat('smarts', 2); return `Pautan itu palsu. *${h.rm(rm)}* lesap dari akaun. Pengajaran yang mahal.`; } },
+    ],
+  },
+  {
+    id: 'impian-warga-emas', min: 55, max: 74, when: (s) => s.money >= 20000,
+    title: (s) => (s.eth === 'melayu' ? 'Menunaikan umrah' : 'Percutian impian'),
+    text: (s) => (s.eth === 'melayu' ? 'Agensi pelancongan menawarkan pakej umrah. Sudah lama anda menyimpan hajat ini.' : 'Sebuah agensi menawarkan pakej melancong ke tempat yang sudah lama anda impikan.'),
+    choices: [
+      { label: 'Pergi tahun ini', do: (h) => { h.money(-12000); h.stat('happy', 10); h.karma(4); return 'Perjalanan yang tidak akan dilupakan. Anda pulang dengan hati yang tenang.'; } },
+      { label: 'Simpan dahulu untuk hari tua', do: (h) => { h.stat('happy', -2); h.habit('saving', 5); return 'Wang itu kekal dalam simpanan. Hajat itu masih menunggu.'; } },
+      { label: 'Dermakan sebahagian kepada yang memerlukan', do: (h) => { h.money(-5000); h.karma(8); h.stat('happy', 3); return 'Separuh simpanan itu membina telaga di sebuah kampung. Hajat anda boleh menunggu.'; } },
+    ],
+  },
+  {
+    id: 'pesara-mengajar', min: 60, max: 74, when: (s) => s.retired,
+    title: 'Diminta mengajar',
+    text: 'Pusat komuniti mencari sukarelawan pesara untuk mengajar kelas percuma kepada budak-budak taman.',
+    choices: [
+      { label: 'Terima, ajar setiap minggu', do: (h) => { h.karma(6); h.stat('happy', 4); h.stat('smarts', 1); return 'Budak-budak memanggil anda "Cikgu". Hidup terasa bermakna semula.'; } },
+      { label: 'Tolak, mahu berehat', do: (h) => { h.stat('happy', 2); h.stat('health', 1); return 'Anda sudah bekerja seumur hidup. Kini masa untuk diri sendiri.'; } },
+      { label: 'Ajar dalam talian dari rumah', do: (h) => { h.stat('smarts', 2); h.stat('happy', 2); h.karma(3); return 'Skrin kecil, tapi pelajarnya datang dari serata negeri.'; } },
     ],
   },
 ];

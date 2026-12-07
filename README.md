@@ -1168,13 +1168,22 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   family). A Bumiputera with weak results (2 A's and B's at most) but 5 credits has a 60%
   chance of UiTM's Pra-Diploma as well: a foundation year, then a three-year diploma (fail it
   with weak smarts and it ends there). Everyone can go straight to work. Jobs from
-  18, some needing a degree, each with an interview against smarts; salaries rise 4% a year,
-  KWSP takes 24% and is paid out at 60, PTPTN is repaid from the salary. Cars lose 8% a year, houses gain 3%, ASB pays
+  18, some needing a degree, each with an interview against smarts; salaries rise 2.5% a year
+  (`RAISE`; gig and part-time pay never rises), KWSP takes 24% and is paid out at 60, PTPTN is
+  repaid from the salary after the studies. A student working part-time keeps the allowance.
+  Studying (Belajar) adds less the more one knows (a tenth of what is left to 100, half to all of
+  it), and a strong Sains Tulen student who qualifies is offered medicine 70% of the time
+  (`OWN_STREAM`). Cars lose 8% a year, houses gain 3%, ASB pays
   5%.
 - Money: a baby has none; at 18 the parents give a start by class (B40 RM200, M40 RM2,500, T20
   RM15,000). Until then the family pays for activities and a child's money never drops below
-  RM0. Without a job, living at home is free until 25 (with a parent alive); after that RM5,000
-  a year (RM8,000 retired), plus RM4,800 for each child under 18.
+  RM0. A child's paid activities come out of a yearly family budget by class (`KIDS_BUDGET`:
+  B40 RM2,500, M40 RM6,000, T20 RM15,000). Living costs (`LIVING`, `livingCost`, rising with
+  prices): RM12,000 a year in a full-time job, or half the take-home pay if more (a bigger pay
+  brings a bigger life); without one (a student or part-time too), living at home is free until
+  25 with a parent alive, else RM5,000 (RM8,000 retired); plus RM4,800 for each child under 18.
+  A first life is often born to older brothers and sisters (0 to 3, named for the father, seeded
+  from the names so the life's own rolls stay the same).
 - Pets: 40% of new lives start with a cat or dog at home, and the stray kitten and puppy events
   can add one; they are rare (`weight` 0.1: in the running one year in ten) and only come to a
   home without a pet, about once a life. A dog never comes to a Melayu home: a cat for Melayu, a cat or a dog for the rest
@@ -1239,10 +1248,19 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
     civil servant, a gig worker or the owner), the cost of living (tariffs, the wider SST,
     buy-now-pay-later), a relative's voice cloned by AI.
   - **Middle years:** chest pain on the stairs (the emergency unit finds heart disease half the
-    time; waiting can kill), the KWSP Akaun Fleksibel, land left undivided once both parents
-    are gone.
+    time; waiting can kill), the KWSP Akaun Fleksibel (only with RM20,000 or more saved; the
+    withdrawal comes out of KWSP), land left undivided once both parents are gone, invitations
+    to friends' weddings, working from home, the school reunion.
+  - **Early years (5 to 6):** sports day at the tadika, the first milk tooth out.
   - **Old age:** a stroke and its golden hour, a festival without the children (Raya, Chinese
-    New Year, Deepavali or Gawai, by the life's people), a partner who needs care.
+    New Year, Deepavali or Gawai, by the life's people), a partner who needs care, an exercise
+    class for the elderly, a first smartphone (and a scam link), umrah or a dream trip, a
+    retiree asked to teach.
+
+  A step of a future that is turned down or missed ("not yet") comes again at most
+  `FATE_TRIES` (3) times, then the chance has passed; the last 25 events are kept (`s.seen`) so
+  none comes back soon after. Words about work, a salary or a campus only reach a life that has
+  them.
 
   The `loseJob` helper ends a job from an event.
 - Sudden death (`SUDDEN_DEATHS`, `suddenDeath`): from birth, a small chance a year (0.2% for a
@@ -1333,7 +1351,7 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   (`ivfCost`) go up 10% every 5 years from
   18 (from the age an heir is taken up, as the pay starts afresh too; an old save from where it
   is), to RM10. The diary says so that year, and the Aktiviti tab shows how far ("harga naik 21%").
-  A salary keeps up through its yearly raise (4%).
+  A salary keeps up through its yearly raise (2.5%), and living costs rise with prices.
 - Activities (`ACTIVITIES` in `js/aktiviti.js`, once a year each, paid by the family under 18) are
   grouped on the Aktiviti tab by what they are (`ACTIVITY_GROUPS`: Sukan dan riadah, Makan dan
   minum, Diri dan penampilan, Hiburan dan percutian, Wang dan gaya hidup, Ilmu dan masyarakat), so
@@ -1348,8 +1366,8 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   bank, a skills course (30% a 3% raise), a traditional massage, and holidays; temptations, fun
   now and a price later: the mamak until 3 a.m., a boba or iced coffee every day (sugar +15), an
   all-you-can-eat buffet (8% food poisoning), gaming until dawn, shopping on impulse (debt), viral
-  slimming pills and whitening cream (25% poisoned by mercury or sibutramine), vaping (35% becomes
-  a smoker), online gambling (35% a win, else a loss and sometimes chasing it; 6% a police fine of
+  slimming pills and whitening cream (25% poisoned by mercury or sibutramine), vaping (15% becomes
+  a smoker; a quit programme, open only to a smoker, works 35% of years), online gambling (35% a win, else a loss and sometimes chasing it; 6% a police fine of
   RM5,000; a loss on average), 4D at a licensed outlet (from 21, not for a Melayu), and illegal
   racing (a motorcycle needed, to 40: 2% death, 12% a crash, 10% Ops Samseng Jalanan).
 - Takdir (`js/takdir.js`): what a life does builds tendencies (`TRACKS`, `s.path`, 0 to 100),
@@ -1420,7 +1438,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   factor in `PELUANG`.
 - Most things can be done once a year (`s.done`): study, a club, working hard, each job
   application, each activity, time with each person, looking for a partner, planning a child.
-- Death from poor health or old age (from 70, more likely each year; at the latest 110). The
+- Death from poor health or old age (from 70: 1.5% a year, growing 9% a year, about 8% at 90
+  and 20% at 100, `OLD_AGE`, before habits; at the latest 110). The body declines from 50, and
+  only gently more from 65. A child's sudden death is rarer (`SUDDEN_CHANCE`). The
   estate (net worth less 10%, or 2% with a wasiat and hibah made from 55) is shared by the children, and the player may carry on as one of
   them (`continueAs`), the next generation: siblings, both parents (the other parent is the
   husband or wife now, or else the last one, late or divorced) and the share come along. A married heir also brings their spouse and their children.
@@ -1438,10 +1458,11 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   Harian.
 - A life is a round. When it ends, its points (`lifeScore`, `SCORE` in `life.js`) are shown on
   the memorial, part by part, and sent once to the Papan Markah with the player's profile:
-  Umur (10 a year, to 1,200), Pendidikan (20 an SPM A, 300 a degree, 100 a Dean's award, to
+  Umur (12 a year, to 1,200 at 100), Pendidikan (20 an SPM A, 300 a degree, 100 a Dean's award, to
   900), Kerjaya (the best post's monthly pay / 6, to 2,000), Harta (RM4,000 of the estate a
-  point, to 3,000), Keluarga (200 married, 150 a child up to six), Nama baik (karma × 10) and
-  Kebahagiaan (happiness × 5) and Takdir (100 a step of the highest future reached, to 300);
+  point, to 3,000), Keluarga (200 married, 150 a child up to six), Nama baik (karma over 50, 20 a point, to 1,000;
+  karma drifts back towards 50 a little each year, so a good name needs keeping) and
+  Kebahagiaan (happiness over 40, to 500) and Takdir (100 a step of the highest future reached, to 300);
   bankruptcy (−500), a police record (−300), an Ah Long debt (−300) and each step of a dark
   future (−200) cost points, never below 0. Each generation that carries the family on multiplies its
   own life's points: × 1.25 for Generasi 2, × 1.5 for 3, up to × 3 from 9 (`SCORE_MAX`,

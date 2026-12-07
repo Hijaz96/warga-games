@@ -347,7 +347,7 @@ export const LOAN_YEARS = { vehicle: 9, home: 30 };
 export const LOAN_RATE = { bank: 1.35, lppsa: 1.15 };
 
 /** The yearly chance of a sudden death by age (none before 5), and how much worse in poor health. */
-export const SUDDEN_CHANCE = [[0, 0.002], [4, 0.0015], [12, 0.0012], [17, 0.003], [29, 0.003], [59, 0.002], [200, 0.003]];
+export const SUDDEN_CHANCE = [[0, 0.002], [4, 0.0005], [12, 0.0003], [17, 0.0012], [29, 0.003], [59, 0.002], [200, 0.003]];
 export const SUDDEN_FRAIL = 2;
 
 // Ambient: the diary line for a quiet year, when nothing else was written. A plug-in list: a new

@@ -412,11 +412,27 @@ export const ACTIVITIES = [
     },
   },
   {
+    id: 'henti-rokok', group: 'diri', kind: 'sihat', name: 'Program berhenti merokok', hint: 'Sesi kaunseling dan ubat bantuan di klinik', cost: 0, freq: 'Sebulan sekali', min: 18, gives: 'Kesihatan', hide: (s) => !s.smoker,
+    run(h) {
+      if (h.chance(0.35)) {
+        h.smoke(false);
+        h.habit('lung', -10);
+        h.stat('health', 3);
+        h.stat('happy', -3);
+        h.log('Setahun bersama kaunselor klinik. Kini anda *bebas rokok*, dan nafas terasa lebih panjang.', 'baik');
+        return 'Bebas rokok!';
+      }
+      h.habit('lung', -3);
+      h.stat('happy', -2);
+      h.log('Anda bertahan beberapa bulan, kemudian tersungkur semula. Kaunselor kata, cuba lagi tahun depan.');
+    },
+  },
+  {
     id: 'vape', group: 'hiburan', kind: 'risiko', name: 'Sesi vape bersama geng', hint: 'Perisa buah dan santai selepas kerja', cost: 1200, freq: 'Setiap hari', min: 18, gives: 'Kebahagiaan', risk: 'Paru-paru',
     run(h, s) {
       h.stat('happy', 4);
       h.habit('lung', s.smoker ? 18 : 12);
-      if (!s.smoker && h.chance(0.35)) {
+      if (!s.smoker && h.chance(0.15)) {
         h.smoke(true);
         h.log('Asalnya sekadar ikut geng. Kini anda *perokok*: sekotak sehari, vape di poket.', 'sedih');
         return 'Kini perokok.';

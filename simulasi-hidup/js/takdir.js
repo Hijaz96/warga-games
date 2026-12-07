@@ -137,6 +137,9 @@ const govJob = (s) => Boolean(s.job && JOBS.find((j) => j.id === s.job.id)?.gov)
  * A step of a future as an event: its own `when` and what every step asks (the tendency at
  * `at`, STEP_AT by default; the step before; no wait; not in prison).
  */
+/** A step is offered at most this many times (each "not yet" a try); then the chance has passed. */
+export const FATE_TRIES = 3;
+
 function step(id, n, ev) {
   const d = destinyById(id);
   const at = ev.at ?? STEP_AT[n];
@@ -146,7 +149,7 @@ function step(id, n, ev) {
     takdir: id,
     step: n,
     when: (s) => !s.jail && fateOf(s, id) === n - 1 && track(s, d.track) >= at
-      && (s.fateWait?.[id] ?? 0) <= s.age && (!ev.when || ev.when(s)),
+      && (s.fateWait?.[id] ?? 0) <= s.age && (s.fateTries?.[id] ?? 0) < FATE_TRIES && (!ev.when || ev.when(s)),
   };
 }
 
@@ -234,7 +237,7 @@ export const TAKDIR_EVENTS = [
   step('pegawai', 2, {
     min: 35, max: 57, when: govJob,
     title: 'Jawatan Pengarah Jabatan',
-    text: 'Jawatan Pengarah Jabatan di negeri anda kosong. Nama anda disebut dalam mesyuarat lembaga kenaikan pangkat.',
+    text: 'Jawatan Pengarah Jabatan di sebuah negeri lain kosong. Nama anda disebut dalam mesyuarat lembaga kenaikan pangkat.',
     choices: [
       { label: 'Mohon dan hadiri temu duga', do: (h, s) => { if (h.chance(0.4 + track(s, 'tadbir') / 200 + s.stats.smarts / 300 + s.karma / 500)) { h.stat('happy', 10); return rise(h, 'pegawai', 2, 'Anda dilantik sebagai *Pengarah Jabatan*. Bilik besar, tanggungjawab lebih besar.'); } h.stat('happy', -6); return notYet(h, 'pegawai', 3, 'Jawatan itu diberikan kepada pegawai yang lebih senior.'); } },
       { label: 'Minta sokongan kenalan berpengaruh', do: (h) => { h.path('licik', 6); h.karma(-6); if (h.chance(0.55)) { h.stat('happy', 6); return rise(h, 'pegawai', 2, 'Satu panggilan telefon, dan anda dilantik sebagai *Pengarah Jabatan*. Ada yang berbisik di belakang.'); } h.stat('happy', -6); return notYet(h, 'pegawai', 3, '"Orang atas" itu dipindahkan sebelum sempat membantu.'); } },

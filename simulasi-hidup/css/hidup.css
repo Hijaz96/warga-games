@@ -495,7 +495,7 @@ html.from-arked #btn-close-app {
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
-  color: var(--muted);
+  color: var(--ink-2);
 }
 
 .sh-row {
@@ -564,7 +564,7 @@ html.from-arked #btn-close-app {
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--muted);
+  color: var(--ink-2);
   background: color-mix(in srgb, var(--muted) 12%, var(--surface));
 }
 
@@ -588,6 +588,8 @@ html.from-arked #btn-close-app {
 }
 
 .sh-act {
+  min-height: 42px; /* a finger's tap (about 44px with the row gap) */
+  min-width: 64px;
   border: 0;
   border-radius: 999px;
   padding: 7px 14px;
@@ -603,12 +605,16 @@ html.from-arked #btn-close-app {
 .sh-act.dim { opacity: 0.45; }
 .sh-act:active { transform: scale(0.95); }
 
+/* A destructive action waits for a second tap (main.js, CONFIRM): "Pasti?" in red. */
+.sh-act.armed,
+.btn.armed { background: var(--bad); color: var(--surface); }
+
 .sh-row-note {
   max-width: 96px;
   font-size: 0.7rem;
   font-weight: 600;
   text-align: right;
-  color: var(--muted);
+  color: var(--ink-2); /* small and important ("Perlu ijazah"): the stronger grey, for contrast */
 }
 
 .sh-bond {

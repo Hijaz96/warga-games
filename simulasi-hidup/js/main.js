@@ -6,8 +6,8 @@ import {
   newLife, ageUp, choose, pendingChoices, study, club, applyJob, jobBlock, workHard, resign, saveAsb,
   takeAsb, payDebt, buy, sell, findPartner, marry, breakUp, haveBaby, spendTime, giveMoney, activity,
   netWorth, estate, heirs, partner, children, continueAs, legacyWord, jobById, studying, ethnicity,
-  activityCost, PRICE_RISE, priceSteps, activityText, activityBlock, activitiesFor, ACTIVITY_GROUPS, pets, isPet, checkUp, stageLabel, signOf, honorific, tidySaved, eventText, eventTitle, treatCost, checkCost, DIVORCE_COST, WEDDING_COST, diseaseById, treat, tryIvf, adopt,
-  ivfCost, priceOf, ADOPT_COST, hasInfant, ADULT, SAVE_VERSION, takeLicense, buyOnLoan, LICENSE_COST, payAlong, lifeScore,
+  rm, activityCost, PRICE_RISE, priceSteps, activityText, activityBlock, activitiesFor, ACTIVITY_GROUPS, pets, isPet, checkUp, stageLabel, signOf, honorific, tidySaved, eventText, eventTitle, treatCost, checkCost, DIVORCE_COST, WEDDING_COST, diseaseById, treat, tryIvf, adopt,
+  ivfCost, priceOf, buyBlock, ADOPT_COST, hasInfant, ADULT, SAVE_VERSION, takeLicense, buyOnLoan, LICENSE_COST, payAlong, lifeScore,
   DESTINIES, JAILED, STEP_AT, shownTracks, fateLine, honorTitle,
 } from './life.js';
 import { STATES, ETHNICITIES, JOBS, VEHICLES, HOMES, COURSES, UNI_CREDITS, HABITS, LOAN_YEARS } from './data.js';
@@ -38,6 +38,8 @@ let peek = false; // a finished life: the memorial put aside to read the diary
 let lastTap = 0; // when the player last touched the game (play time, below)
 let busy = false; // a result being awaited (suspense, below): no other tap until it is shown
 let holding = false; // the SPM slip or an appeal held back while the result is awaited
+let calmUntil = 0; // taps on choices and rows are ignored until then (a double tap, below)
+let shownDoc = ''; // what the overlay shows now: a new question gets the calm and the focus
 const board = createBoard({ game: GAME_ID }); // Papan Markah (shared/board.js)
 
 // ---------- saving ----------
@@ -67,7 +69,6 @@ function recordProgress() {
 const escapeHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 /** Diary text: escaped, with *stars* made bold. */
 const rich = (t) => escapeHtml(t).replace(/\*([^*]+)\*/g, '<b>$1</b>');
-const rm = (n) => `${n < 0 ? '−' : ''}RM ${Math.abs(Math.round(n)).toLocaleString('en-MY')}`;
 const yearOf = (s, age = s.age) => s.born + age;
 
 let toastTimer = 0;
@@ -105,7 +106,10 @@ function go(path, replace = false) {
 
 function route() {
   const path = location.hash.replace(/^#\/?/, '');
-  if (path === 'hidup' && life) return renderGame();
+  if (path === 'hidup' && life) {
+    endIfDead(); // a death left unscored (the page left during a wait): scored now
+    return renderGame();
+  }
   if (path === 'papan') {
     show('board');
     return board.open(); // shared/board.js: always opens on Hari Ini
@@ -118,21 +122,143 @@ function route() {
 /** A gap longer than this between taps is not counted: the player was away. */
 const IDLE_MS = 60_000;
 
-/** Counts the time since the last tap on the game screen into the life's play time. */
+/**
+ * Counts the time since the last tap on the game screen into the life's play time. After a
+ * death, the time on the memorial (reading it, choosing an heir) is kept apart in `afterMs`: it
+ * goes to the heir's play time, as the family is played on (takeOver).
+ */
 function tick() {
   const now = Date.now();
-  if (life?.alive && lastTap) life.playMs = (life.playMs ?? 0) + Math.min(now - lastTap, IDLE_MS);
+  if (life && lastTap) {
+    const gap = Math.min(now - lastTap, IDLE_MS);
+    if (life.alive) life.playMs = (life.playMs ?? 0) + gap;
+    else life.afterMs = Math.min((life.afterMs ?? 0) + gap, IDLE_MS);
+  }
   lastTap = now;
 }
 
-/** A life that has just ended: its points, kept with it, and sent to the Papan Markah. */
+/** A life that has just ended: its points, kept with it, and queued for the Papan Markah. */
 function endIfDead() {
   if (!life || life.alive || life.score) return false;
   life.score = lifeScore(life);
-  life.submit = { status: 'new' };
+  // The hub takes at most MAX_PER_SEC points a second of play (arked.sql): a life over that (an
+  // heir who dies at the first tap) sends what its time allows, and the memorial says so.
+  const seconds = playSeconds(life);
+  const points = Math.min(life.score.total, seconds * MAX_PER_SEC);
+  const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  queueRound({ id, points, seconds, date: todayKL(), at: Date.now() });
+  life.submit = { status: 'new', id, ...(points < life.score.total ? { capped: points } : {}) };
   save();
-  submitScore();
+  flushRounds();
   return true;
+}
+
+// ---------- rounds not yet sent ----------
+
+// A round waits here until the hub has it: no profile yet, no connection, an error, or the page
+// closed mid-send. It goes on load, after a profile is set, and after each one sent, one every
+// ROUND_GAP (the hub takes one round a player and game each 10 s). Only a success takes it off.
+const UNSENT_KEY = 'hidup.unsent';
+const UNSENT_MAX = 20;
+const ROUND_GAP = 11_000;
+const MAX_PER_SEC = 1000; // arked_games.max_points_per_sec for simulasi-hidup
+/** A life's play time as the hub takes it: 1 s to a day. */
+const playSeconds = (s) => Math.min(86_400, Math.max(1, Math.round((s.playMs ?? 0) / 1000)));
+let flushing = false;
+let flushTimer = 0;
+
+function unsentRounds() {
+  try {
+    const q = JSON.parse(localStorage.getItem(UNSENT_KEY));
+    return Array.isArray(q) ? q.filter((r) => r && r.id && Number.isFinite(r.points)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function keepUnsent(q) {
+  try {
+    localStorage.setItem(UNSENT_KEY, JSON.stringify(q.slice(-UNSENT_MAX)));
+  } catch { /* full or unavailable */ }
+}
+
+function queueRound(round) {
+  const q = unsentRounds();
+  if (!q.some((r) => r.id === round.id)) keepUnsent([...q, round]);
+}
+
+const dropRound = (id) => keepUnsent(unsentRounds().filter((r) => r.id !== id));
+
+/**
+ * The status of round `id` on the memorial: on its own life, and on the life shown while its round
+ * waits behind it (an older one that has no profile, no connection or an error holds up the rest).
+ */
+function markRound(id, status, msg) {
+  const mine = life?.submit?.id === id;
+  const behind = !mine && life?.submit?.id && ['sending', 'profile', 'offline', 'error'].includes(status)
+    && unsentRounds().some((r) => r.id === life.submit.id);
+  if (!mine && !behind) return;
+  life.submit = { ...life.submit, status, ...(msg ? { msg } : { msg: undefined }) };
+  save();
+  renderSubmit();
+}
+
+/** The hub's date rule: a round's day may be yesterday, today or tomorrow; an older one counts today. */
+function roundDate(date) {
+  const day = (d) => Date.parse(`${d}T00:00:00Z`);
+  return date && Math.abs(day(date) - day(todayKL())) <= 86_400_000 ? date : null;
+}
+
+/** Sends the waiting rounds, oldest first, one at a time: never two at once, never one twice. */
+async function flushRounds() {
+  if (flushing) return;
+  flushing = true;
+  clearTimeout(flushTimer);
+  let again = false;
+  try {
+    const round = unsentRounds()[0];
+    if (!round) return;
+    if (!lb.boardsConfigured()) return markRound(round.id, 'offline');
+    const profile = loadProfile();
+    if (!profile) return markRound(round.id, 'profile');
+    markRound(round.id, 'sending');
+    try {
+      await lb.recordRound({ game: GAME_ID, profile, points: round.points, seconds: round.seconds, date: roundDate(round.date) });
+      dropRound(round.id);
+      markRound(round.id, 'done');
+      again = true;
+    } catch (err) {
+      if (err?.code === '54000') {
+        // Too soon after the last round: it waits its turn.
+        markRound(round.id, 'sending');
+        again = true;
+      } else if (err?.code === '22023' && !/profil/i.test(err.message ?? '')) {
+        // A round the hub will never take (its points or its day): sending it again can't help.
+        dropRound(round.id);
+        markRound(round.id, 'refused', err.message);
+        again = true;
+      } else {
+        markRound(round.id, 'error', err?.message ?? '');
+      }
+    }
+  } finally {
+    flushing = false;
+    if (again && unsentRounds().length) flushTimer = setTimeout(flushRounds, ROUND_GAP);
+  }
+}
+
+/**
+ * A life that ended before the queue: its round, if never sent, joins the queue. One left
+ * mid-send may already be on the board; it goes again (the hub has no round id to tell).
+ */
+function queueOldRound(s) {
+  if (!s || s.alive || !s.score || s.score.old || s.submit?.id || s.submit?.status === 'done') return;
+  const seconds = playSeconds(s);
+  const points = Math.min(s.score.total, seconds * MAX_PER_SEC);
+  const id = `old-${s.born}-${s.gen}-${s.age}`;
+  queueRound({ id, points, seconds, date: null, at: Date.now() });
+  s.submit = { status: 'new', id };
+  save();
 }
 
 // ---------- sound ----------
@@ -151,37 +277,18 @@ function hear(before, { died = false, fallback = null } = {}) {
   playSound(cueFor(life?.log.slice(before) ?? [], { died, asks: Boolean(life?.pending) }) ?? fallback);
 }
 
-/** Sends the ended life's points once (arked_record), or says why it can't yet. */
-async function submitScore() {
-  const s = life;
-  if (!s || s.alive || !s.score || s.score.old || ['done', 'sending'].includes(s.submit?.status)) return;
-  const profile = loadProfile();
-  if (!lb.boardsConfigured()) s.submit = { status: 'offline' };
-  else if (!profile) s.submit = { status: 'profile' };
-  else {
-    s.submit = { status: 'sending' };
-    renderSubmit();
-    try {
-      await lb.recordRound({ game: GAME_ID, profile, points: s.score.total, seconds: Math.max(1, Math.round((s.playMs ?? 0) / 1000)), date: todayKL() });
-      s.submit = { status: 'done' };
-    } catch (err) {
-      s.submit = { status: 'error', msg: err.message };
-    }
-  }
-  if (life === s) save(); // an heir may have taken over meanwhile: that life is saved instead
-  renderSubmit();
-}
-
-/** The memorial's line about the Papan Markah. */
+/** The memorial's line about the Papan Markah. An unsent round waits on the phone, never lost. */
 function submitHtml(s) {
   if (s.score?.old) return 'Hidup ini tamat sebelum markah diperkenalkan.';
   const btn = (attr, label) => ` <button type="button" class="btn btn-link" ${attr}>${label}</button>`;
+  const capped = s.submit?.capped != null ? ` (${num(s.submit.capped)} mata, terhad oleh masa bermain)` : '';
   switch (s.submit?.status) {
-    case 'done': return `Direkodkan dalam Papan Markah.${btn('data-board', 'Lihat')}`;
+    case 'done': return `Direkodkan dalam Papan Markah${capped}.${btn('data-board', 'Lihat')}`;
     case 'sending': case 'new': return 'Menghantar ke Papan Markah…';
-    case 'profile': return `Tetapkan profil untuk masuk Papan Markah.${btn('data-profile', 'Tetapkan profil')}`;
+    case 'profile': return `Tetapkan profil untuk masuk Papan Markah. Markah disimpan sehingga dihantar.${btn('data-profile', 'Tetapkan profil')}`;
     case 'offline': return 'Papan Markah tidak tersedia.';
-    case 'error': return `Gagal menghantar: ${escapeHtml(s.submit.msg ?? '')}${btn('data-resend', 'Cuba semula')}`;
+    case 'refused': return `Papan Markah tidak menerima markah ini: ${escapeHtml((s.submit.msg ?? '').replace(/\.$/, ''))}.`;
+    case 'error': return `Gagal menghantar: ${escapeHtml((s.submit.msg ?? '').replace(/\.$/, ''))}. Markah disimpan.${btn('data-resend', 'Cuba semula')}`;
     default: return '';
   }
 }
@@ -275,6 +382,11 @@ function renderTabs() {
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** How long a tap on a choice or a row is ignored after it changed: a double tap, or a repeated Enter. */
+const CALM_MS = 350;
+const settle = () => { calmUntil = performance.now() + CALM_MS; };
+const settling = () => performance.now() < calmUntil;
+
 function renderNext() {
   const s = life;
   const btn = $('#btn-next');
@@ -315,6 +427,7 @@ function renderPanel() {
   const panel = $('#panel');
   panel.dataset.tab = tab;
   panel.innerHTML = { hidup: diaryHtml, kerjaya: careerHtml, aset: assetsHtml, keluarga: familyHtml, aktiviti: activitiesHtml }[tab]();
+  settle(); // the rows have moved: a second tap of a double tap lands on nothing
   if (tab === 'hidup') panel.scrollTop = panel.scrollHeight;
 }
 
@@ -494,15 +607,17 @@ function assetsHtml() {
     const price = priceOf(s, x);
     const down = Math.round(price * 0.1);
     const noLicence = kind === 'vehicle' && !s.license;
+    // Dimmed, with the reason, when the engine would say no (buyBlock in life.js: one rule for both).
+    const cash = buyBlock(s, kind, x.id, 'cash');
+    const loan = buyBlock(s, kind, x.id, 'loan');
     const acts = noLicence ? [{ off: 'Perlu lesen' }] : [
-      // Dimmed when the engine would say no (buy, buyOnLoan in life.js).
-      { label: 'Tunai', do: `buy-${kind}`, kind: s.money >= price && !(kind === 'home' && s.bankrupt) ? 'dark' : 'dark dim' },
-      { label: 'Pinjaman', do: `loan-${kind}`, kind: s.job && !s.blacklist && !s.bankrupt && !s.akpk && s.money >= down ? 'soft' : 'soft dim' },
+      { label: 'Tunai', do: `buy-${kind}`, kind: cash ? 'dark dim' : 'dark', why: cash },
+      { label: 'Pinjaman', do: `loan-${kind}`, kind: loan ? 'soft dim' : 'soft', why: loan },
     ];
     return `<div class="sh-row">
       <span class="sh-row-pic">${iconSvg(pic)}</span>
       <span class="sh-row-text"><strong>${escapeHtml(x.name)}</strong><small><span class="sh-pay">${rm(price)}</span></small><small>Deposit ${rm(down)}, ${LOAN_YEARS[kind]} tahun</small></span>
-      <span class="sh-row-acts">${acts.map((a) => (a.off ? `<span class="sh-row-note">${escapeHtml(a.off)}</span>` : `<button type="button" class="sh-act ${a.kind}" data-do="${a.do}" data-arg="${escapeHtml(x.id)}">${a.label}</button>`)).join('')}</span>
+      <span class="sh-row-acts">${acts.map((a) => (a.off ? `<span class="sh-row-note">${escapeHtml(a.off)}</span>` : `<button type="button" class="sh-act ${a.kind}" data-do="${a.do}" data-arg="${escapeHtml(x.id)}"${a.why ? ` title="${escapeHtml(a.why)}" aria-label="${escapeHtml(`${a.label}: ${a.why}`)}"` : ''}>${a.label}</button>`)).join('')}</span>
     </div>`;
   }).join('');
   html += group('Kenderaan', shop(VEHICLES, 'vehicle', 'kereta'), s.license ? 'Tunai atau pinjaman bank' : 'Perlu lesen memandu');
@@ -686,7 +801,17 @@ function renderOverlay() {
   const doc = $('#doc');
   const open = ((s.alive && s.pending) || (!s.alive && !peek)) && !holding;
   $('#overlay').hidden = !open;
-  if (!open) return;
+  // Open, it is the only thing to reach: Tab and a screen reader stay inside it.
+  for (const el of $('#screen-game').children) if (el.id !== 'overlay' && el.id !== 'suspense') el.inert = open;
+  if (!open) {
+    shownDoc = '';
+    return;
+  }
+  // The same question drawn again (after a tap elsewhere) keeps its place; a new one gets the
+  // calm (no answer from a double tap) and the focus.
+  const key = s.alive ? `${s.age}:${JSON.stringify(s.pending)}:${s.queue?.length ?? 0}` : `mati:${s.gen}:${s.name}`;
+  if (key === shownDoc) return;
+  shownDoc = key;
   if (!s.alive) {
     doc.className = 'sh-doc memorial';
     doc.innerHTML = memorialHtml(s);
@@ -701,6 +826,7 @@ function renderOverlay() {
       <p>${rich(eventText(s, ev))}</p>
       <div class="sh-choices">${pendingChoices(s).map((c, i) => `<button type="button" class="sh-choice" data-choose="${i}">${escapeHtml(c.label)}</button>`).join('')}</div>`;
   }
+  settle();
   requestAnimationFrame(() => doc.querySelector('button')?.focus({ preventScroll: true }));
 }
 
@@ -786,6 +912,33 @@ function memorialHtml(s) {
 
 // ---------- doing things ----------
 
+/** Actions that can't be taken back: the button asks "Pasti?" and waits for a second tap. */
+const CONFIRM = new Set(['resign', 'breakup', 'sell-home', 'sell-vehicle']);
+const CONFIRM_MS = 3000;
+
+/** True on the second tap (after the calm, within CONFIRM_MS); the first arms the button. */
+function confirmed(b) {
+  const at = Number(b.dataset.armed ?? 0);
+  const now = performance.now();
+  if (at && now - at > CALM_MS && now - at < CONFIRM_MS) return true;
+  if (at && now - at <= CALM_MS) return false; // a double tap: still only armed
+  const label = b.dataset.label ?? b.textContent;
+  b.dataset.label = label;
+  b.dataset.armed = String(now);
+  b.textContent = 'Pasti?';
+  b.setAttribute('aria-label', `${label}: ketik sekali lagi untuk sahkan`);
+  b.classList.add('armed');
+  playSound('no');
+  setTimeout(() => {
+    if (b.dataset.armed !== String(now)) return;
+    delete b.dataset.armed;
+    b.textContent = label;
+    b.removeAttribute('aria-label');
+    b.classList.remove('armed');
+  }, CONFIRM_MS);
+  return false;
+}
+
 const ACTIONS = {
   study: () => study(life, rng),
   club: () => club(life, rng),
@@ -847,9 +1000,17 @@ function suspense(text, then) {
   setTimeout(() => {
     $('#suspense').hidden = true;
     busy = false;
+    // Gone back home meanwhile (the back button): the result is saved, and shown on return.
+    if (!onGame()) {
+      holding = false;
+      endIfDead();
+      return;
+    }
     then();
   }, calm() ? 600 : 1400);
 }
+
+const onGame = () => location.hash.replace(/^#\/?/, '') === 'hidup';
 
 /** Health under 20%: the screen beats red (hidup.css), and a heartbeat after each year. */
 const critical = () => Boolean(life?.alive && life.stats.health < 20);
@@ -872,11 +1033,20 @@ function act(name, arg) {
     toast(r.msg);
     hear(before, { died: endIfDead(), fallback: r.ok ? 'ok' : 'no' });
     refresh();
+    refocus(name, arg);
   };
   // A result worth the wait wrote to the diary; a refusal (no money, too young) did not.
   const wait = SUSPENSE[name]?.(arg);
   if (wait && life.log.length > before) suspense(wait, reveal);
   else reveal();
+}
+
+/** After an action, the focus goes back to its button (or the panel): not lost to the page. */
+function refocus(name, arg) {
+  if (!$('#overlay').hidden) return; // a question came: it has the focus
+  const same = [...$('#panel').querySelectorAll('[data-do]')]
+    .find((b) => b.dataset.do === name && (arg == null || b.dataset.arg === String(arg)));
+  (same ?? $('#panel')).focus({ preventScroll: true });
 }
 
 function nextYear() {
@@ -930,6 +1100,8 @@ function answer(i) {
     hear(before, { died: endIfDead(), fallback: 'choose' });
     tab = 'hidup';
     renderGame();
+    // Answered, and no other question: the next step is the next year.
+    if ($('#overlay').hidden) requestAnimationFrame(() => $('#btn-next').focus({ preventScroll: true }));
   };
   if (!appeal) return reveal();
   // A UPU appeal: its answer is awaited too.
@@ -944,9 +1116,12 @@ function takeOver(id) {
   const next = continueAs(life, id, rng, yearOf(life)); // the child's story goes on from the year of the death
   if (!next) return;
   playSound('heir');
+  // The heir's clock starts now, with the time spent on the memorial choosing them (tick): the
+  // family was being played, and a short heir life still has its seconds for the hub.
+  next.playMs = (next.playMs ?? 0) + (life.afterMs ?? 0);
   life = next;
   peek = false;
-  lastTap = 0;
+  lastTap = Date.now();
   tab = 'hidup';
   save();
   recordProgress();
@@ -966,6 +1141,7 @@ function startLife(opts) {
   life = newLife(rng, { ...opts, year: new Date().getFullYear() });
   playSound('birth');
   peek = false;
+  lastTap = Date.now(); // the clock starts with the life, as for an heir
   tab = 'hidup';
   save();
   recordProgress();
@@ -986,8 +1162,9 @@ function init() {
   initFromArked();
   initAppsWarga();
   syncShared([gameKey(GAME_ID)]);
-  initProfile({ changed: () => submitScore() });
+  initProfile({ changed: () => flushRounds() });
   life = load();
+  queueOldRound(life);
   renderSound();
   // Browsers let a page make sound only after a tap or key press.
   for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, unlockSound, true);
@@ -1056,13 +1233,15 @@ function init() {
   }
   $('#panel').addEventListener('click', (e) => {
     const b = e.target.closest('[data-do]');
-    if (b && !b.disabled) act(b.dataset.do, b.dataset.arg);
+    if (!b || b.disabled || settling()) return;
+    if (CONFIRM.has(b.dataset.do) && !confirmed(b)) return;
+    act(b.dataset.do, b.dataset.arg);
   });
   $('#doc').addEventListener('click', (e) => {
     const c = e.target.closest('[data-choose]');
-    if (c) return answer(Number(c.dataset.choose));
+    if (c) return settling() ? undefined : answer(Number(c.dataset.choose));
     const h = e.target.closest('[data-heir]');
-    if (h) return takeOver(h.dataset.heir);
+    if (h) return settling() ? undefined : takeOver(h.dataset.heir);
     if (e.target.closest('[data-peek]')) {
       peek = true;
       tab = 'hidup';
@@ -1070,8 +1249,8 @@ function init() {
     }
     if (e.target.closest('[data-new]')) openNewLife();
     if (e.target.closest('[data-board]')) go('papan');
-    if (e.target.closest('[data-resend]')) submitScore();
-    if (e.target.closest('[data-profile]')) withProfile(submitScore);
+    if (e.target.closest('[data-resend]')) flushRounds();
+    if (e.target.closest('[data-profile]')) withProfile(flushRounds);
   });
 
   if (new URLSearchParams(location.search).has('debug')) {
@@ -1080,9 +1259,10 @@ function init() {
 
   window.addEventListener('hashchange', route);
   route();
-  // A life that ended before its points were sent (closed mid-send, or no connection).
-  if (life && !life.alive && life.submit?.status === 'new') submitScore();
-  else if (life && !life.alive && life.submit?.status === 'sending') { life.submit = { status: 'error', msg: 'terputus' }; save(); }
+  // Rounds not yet on the Papan Markah (no profile, no connection, the page closed mid-send):
+  // now, and again when the connection comes back.
+  flushRounds();
+  window.addEventListener('online', () => flushRounds());
   requestAnimationFrame(() => notifyAppReady());
 }
 

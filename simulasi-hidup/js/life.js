@@ -52,7 +52,8 @@ export const ADULT = 18;
 const pick = (rng, list) => list[Math.floor(rng() * list.length)];
 const int = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
 const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
-const rm = (n) => `RM ${Math.round(n).toLocaleString('en-MY')}`;
+/** Ringgit for the page and the diary: "RM 1,500", a loss "−RM 300". */
+export const rm = (n) => `${n < 0 ? '−' : ''}RM ${Math.abs(Math.round(n)).toLocaleString('en-MY')}`;
 
 export const ethnicity = (id) => ETHNICITIES.find((e) => e.id === id) ?? ETHNICITIES[0];
 export const jobById = (id) => JOBS.find((j) => j.id === id);
@@ -92,6 +93,7 @@ export function tidySaved(s) {
   s.path ??= {};
   s.fate ??= {};
   s.fateWait ??= {};
+  s.fateTries ??= {};
   s.followers ??= 0;
   s.jail ??= 0;
   s.jailed ??= 0;
@@ -100,6 +102,12 @@ export function tidySaved(s) {
   if (!s.alive) s.score ??= { parts: [], base: 0, times: 1, total: 0, old: true };
   s.playMs ??= s.age * 2000;
   // An illness in stages saved before they came in: known, and halfway on.
+  // Content taken out since the save (an event, an illness, a job): dropped, never a crash.
+  const known = (q) => q.kind !== 'event' || Boolean(eventById(q.id));
+  if (s.pending && !known(s.pending)) s.pending = null;
+  s.queue = s.queue.filter(known);
+  s.conditions = s.conditions.filter((c) => diseaseById(c.id));
+  if (s.job && !jobById(s.job.id)) s.job = null;
   for (const c of s.conditions) {
     if (diseaseById(c.id)?.stages) { c.stage ??= 2; c.known ??= true; }
   }
@@ -169,6 +177,21 @@ export function stat(s, key, delta) {
  * a year from 2000 to `year` (this year); a child carrying on was born `inherit.age` years
  * before `year` (the year the parent died).
  */
+/** A small seeded dice from a text (mulberry32 on its hash): the same text, the same rolls. */
+function nameRng(text) {
+  let a = [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 2654435761) >>> 0, 1779033703);
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** How many older brothers and sisters a first life is born to: a pick from this list. */
+const OLDER_SIBLINGS = [0, 0, 1, 1, 1, 2, 2, 3];
+
 export function newLife(rng, opts = {}, inherit = null) {
   const eth = opts.eth ?? pick(rng, ETHNICITIES).id;
   const male = opts.gender ? opts.gender === 'L' : rng() < 0.5;
@@ -253,6 +276,7 @@ export function newLife(rng, opts = {}, inherit = null) {
     path: {},
     fate: {},
     fateWait: {},
+    fateTries: {}, // the "not yet"s on a future's next step: after FATE_TRIES it stops coming
     followers: 0,
     jail: 0,
     jailed: 0,
@@ -265,6 +289,18 @@ export function newLife(rng, opts = {}, inherit = null) {
   for (const sib of inherit?.siblings ?? []) {
     const role = sib.age > s.age ? (sib.gender === 'L' ? 'Abang' : 'Kakak') : 'Adik';
     s.family.push({ id: `p${s.nextId++}`, role, name: sib.name, gender: sib.gender, age: sib.age, alive: true, bond: int(rng, 60, 90), job: '', look: sib.look });
+  }
+  // A first life is often born to older brothers and sisters (an heir brings the parent's children).
+  // Their own dice (from the names), so the life's own rolls stay as they were.
+  if (!inherit && father.name) {
+    const r = nameRng(`${s.name}|${father.name}|${s.born}`);
+    const n = pick(r, OLDER_SIBLINGS);
+    for (let i = 0; i < n; i++) {
+      const male = r() < 0.5;
+      const taken = s.family.map((p) => p.name).concat(s.name);
+      const given = pick(r, (male ? e.male : e.female).filter((x) => !taken.some((n) => n.startsWith(`${x} `))));
+      s.family.push({ id: `p${s.nextId++}`, role: male ? 'Abang' : 'Kakak', name: childName(eth, given, male, father.name), gender: male ? 'L' : 'P', age: int(r, 2 + i * 2, 4 + i * 3), alive: true, bond: int(r, 60, 90), job: '', look: newLook(r, eth, male) });
+    }
   }
   // The family's pets: the parent's, carried on; or, for a baby, sometimes one already at home.
   for (const pet of inherit?.pets ?? []) s.family.push({ ...pet, id: `p${s.nextId++}` });
@@ -376,34 +412,52 @@ const PRA_COURSES = ['dpp', 'dsk'];
 
 // ---------- the year ----------
 
+/** A year's pay rise in a job: none for gig or part-time work. */
+export const RAISE = 0.025;
+/** The base cost of living a year (priced: it rises with the years): working, without work
+ * (nothing at home with a parent under 25), retired, and each child under 18. A student, or one
+ * working part-time, lives as one without a full-time job. */
+export const LIVING = { working: 12000, alone: 5000, retired: 8000, perChild: 4800, lifestyle: 0.5 };
+
+/** What living costs this life this year, today's prices. */
+export function livingCost(s, kids = s.family.filter((p) => p.role.startsWith('Anak') && p.alive && p.age < ADULT).length) {
+  if (s.jail || s.age < ADULT) return 0;
+  const post = s.job ? jobById(s.job.id) : null;
+  const fullTime = post && !post.partTime;
+  const student = s.edu.stage === 'universiti';
+  const atHome = !s.retired && s.age < 25 && s.family.some((p) => (p.id === 'bapa' || p.id === 'ibu') && p.alive);
+  const base = fullTime ? LIVING.working : student || atHome ? 0 : s.retired ? LIVING.retired : LIVING.alone;
+  // A bigger pay brings a bigger life (a car, a house nearer town, eating out): half of it, at least.
+  const lifestyle = fullTime && !post.crime ? Math.round(s.job.salary * 12 * 0.8 * LIVING.lifestyle) : 0;
+  return Math.max(priced(s, base), lifestyle) + priced(s, kids * LIVING.perChild);
+}
+
 /** Money in and out over a year, with what is worth a line in the diary. */
 function yearMoney(s) {
-  const kids = s.family.filter((p) => p.role.startsWith('Anak') && p.alive && p.age < ADULT).length;
+  s.money -= livingCost(s);
   if (s.job) {
     const gross = s.job.salary * 12;
     const post = jobById(s.job.id);
     if (!post?.crime) s.kwsp += Math.round(gross * 0.24); // the worker's 11% and the employer's 13%
     jobPath(s, post);
-    s.money += Math.round(gross * 0.8) - (12000 + kids * 4800); // after KWSP and tax, then living
+    s.money += Math.round(gross * 0.8); // after KWSP and tax
     s.job.years += 1;
-    s.job.salary = Math.round(s.job.salary * 1.04);
-    if (s.debt > 0) {
+    if (!post?.gig && !post?.partTime) s.job.salary = Math.round(s.job.salary * (1 + RAISE));
+    if (s.debt > 0 && s.edu.stage !== 'universiti') { // PTPTN is repaid after the studies
       const pay = Math.min(s.debt, 2400);
       s.debt -= pay;
       s.money -= pay;
       if (s.debt === 0) addLog(s, 'Hutang PTPTN anda *selesai dibayar*!', 'wang');
     }
-  } else if (s.edu.stage === 'universiti') {
+  }
+  // A student is paid for as a student, a part-time job or not.
+  if (s.edu.stage === 'universiti') {
     if (s.edu.scholar) s.money += 3000;
     else if (s.edu.private && s.cls === 'T20') s.money += 1500; // the family pays the fees
     else {
       s.debt += s.edu.private ? PRIVATE_LOAN : PUBLIC_LOAN;
       s.money += 1500;
     }
-  } else if (s.age >= ADULT && !s.jail) {
-    // Young and without work, with a parent still there: living at home costs nothing.
-    const atHome = !s.retired && s.age < 25 && s.family.some((p) => (p.id === 'bapa' || p.id === 'ibu') && p.alive);
-    s.money -= (atHome ? 0 : s.retired ? 8000 : 5000) + kids * 4800;
   }
 
   if (s.loan > 0) {
@@ -467,7 +521,7 @@ function yearSchool(s, rng) {
   } else if (a === 12) {
     addLog(s, `Tamat Darjah 6 di ${e.school}. Cikgu puji semangat anda.`);
   } else if (a === 13) {
-    const smart = s.stats.smarts >= 78;
+    const smart = s.stats.smarts >= 78 && !e.mrsmNo; // turned down at 12 (tolak-mrsm): no offer now
     Object.assign(e, { stage: 'menengah', school: smart ? `Sekolah berasrama penuh, ${s.state}` : `SMK ${s.state}` });
     addLog(s, smart ? `Tawaran ke *${e.school}*! Mula hidup di asrama.` : `Masuk Tingkatan 1 di *${e.school}*.`, 'baik');
   } else if (a === 17) {
@@ -526,6 +580,9 @@ function publicUni(s, rng) {
  * `privateWhy`). A Bumiputera with weak results but PRA_CREDITS credits may also
  * get UiTM's Pra-Diploma (a year, then a diploma). Any of the three may be null.
  */
+/** How often a student who qualifies for a course of the stream's own is offered it. */
+export const OWN_STREAM = 0.7;
+
 export function spmOffer(s, rng) {
   const e = s.edu;
   const score = e.spmScore ?? s.stats.smarts;
@@ -534,7 +591,9 @@ export function spmOffer(s, rng) {
   const offered = COURSES.filter((c) => !c.stream || c.stream === e.stream);
   const fits = open ? offered.filter((c) => c.minSmarts <= score) : [];
   const easier = open ? offered.filter((c) => c.minSmarts - PRIVATE_EASIER <= score) : [];
-  const course = fits.length ? pick(rng, fits) : null;
+  // A course of the stream's own (medicine for Sains Tulen) comes first, most of the time.
+  const own = fits.filter((c) => c.stream);
+  const course = own.length && rng() < OWN_STREAM ? pick(rng, own) : fits.length ? pick(rng, fits) : null;
   const upu = course ? chanceOf('upu', s, course) : null;
   const priv = easier.length ? pick(rng, easier) : null;
   const swasta = priv ? chanceOf('swasta', s, priv) : null;
@@ -565,8 +624,10 @@ function yearBody(s, rng) {
   if (a >= 40) stat(s, 'looks', -int(rng, 0, 2));
   // The body's decline with age (an active one gets some back: KESAN, badan-cergas).
   if (a >= 50) stat(s, 'health', -int(rng, 1, 4));
-  if (a >= 65) stat(s, 'health', -int(rng, 1, 4));
+  if (a >= 65) stat(s, 'health', -int(rng, 0, 2)); // gentler: old age is mostly OLD_AGE below
   if (a >= 75) stat(s, 'smarts', -int(rng, 0, 2));
+  // A good name fades without good deeds to keep it: karma drifts back towards the middle too.
+  s.karma = clamp(s.karma + Math.round((50 - s.karma) * 0.05));
   // Happiness drifts back towards the middle.
   stat(s, 'happy', Math.round((65 - s.stats.happy) * 0.12));
   yearKesan(s, rng);
@@ -639,16 +700,10 @@ export function takeLicense(s, rng, fromEvent = false) {
 export function buyOnLoan(s, kind, id) {
   const item = kind === 'vehicle' ? vehicleById(id) : homeById(id);
   if (!item) return fail('');
-  if (s.jail) return fail(`${JAILED}.`);
-  if (s.age < ADULT) return fail('Perlu berumur 18 tahun.');
-  if (kind === 'vehicle' && !s.license) return fail('Perlu lesen memandu.');
-  if (!s.job) return fail('Bank perlukan slip gaji.');
-  if (s.bankrupt) return fail('Muflis: tidak boleh meminjam.');
-  if (s.akpk) return fail('Dalam program AKPK: tiada pinjaman baharu.');
-  if (s.blacklist) return fail('Ditolak: nama dalam CTOS/CCRIS.');
+  const block = buyBlock(s, kind, id, 'loan');
+  if (block) return fail(`${block}.`);
   const price = priceOf(s, item);
   const down = Math.round(price * 0.1);
-  if (s.money < down) return fail(`Perlu deposit ${rm(down)}.`);
   const lppsa = kind === 'home' && Boolean(jobById(s.job.id)?.gov);
   // The loan is what the contract adds up to, profit included: it is paid off in LOAN_YEARS.
   const owed = Math.round((price - down) * (lppsa ? LOAN_RATE.lppsa : LOAN_RATE.bank));
@@ -968,24 +1023,22 @@ function retire(s) {
 
 /** Whether this year ends the life, and how. */
 function deathCause(s, rng) {
-  // A rule or an event this year that cost the life (h.fatal).
-  if (s.doom) {
-    const doom = s.doom;
-    delete s.doom;
-    return doom;
-  }
   const ill = illnessDeath(s, rng);
   if (s.stats.health <= 0) return worstCause(s, rng) || (s.age >= 60 ? oldAgeCause(s.gender, rng) : 'Kesihatan merosot teruk.');
   if (ill) return ill;
   if (s.age >= 110) return 'Meninggal dunia dengan tenang pada usia yang sangat lanjut.';
   // Old age, from 70, changed by how the life was lived (PANJANG_UMUR in kesan.js).
-  let old = s.age >= 70 ? (s.age - 68) * 0.03 : 0;
+  let old = s.age >= 70 ? OLD_AGE.base * OLD_AGE.grow ** (s.age - 70) : 0;
   if (old) for (const m of PANJANG_UMUR) if (m.when(s)) old = old * (m.times ?? 1) + (m.plus ?? 0);
   const frail = s.stats.health < 25 ? (25 - s.stats.health) * 0.01 : 0;
   // Old age: a serious illness is the cause half the time, else one of the leading causes.
   if (rng() < old + frail) return (rng() < 0.5 && worstCause(s, rng, 0.01)) || oldAgeCause(s.gender, rng);
   return suddenDeath(s.age, s.state, s.stats.health, rng);
 }
+
+/** Dying of old age, from 70: base, and growing by `grow` times a year (1.5% at 70, 3.5% at 80,
+ * 8% at 90, 20% at 100), before how the life was lived (PANJANG_UMUR). */
+export const OLD_AGE = { base: 0.015, grow: 1.09 };
 
 /** The yearly chance of a sudden death at this age and health. */
 export function suddenChance(age, health = 100) {
@@ -1119,11 +1172,7 @@ export function ageUp(s, rng) {
   retire(s);
 
   // A rule that cost the life (a gang fight: kesan.js, takdir.js).
-  if (s.doom) {
-    const doom = s.doom;
-    delete s.doom;
-    return die(s, doom);
-  }
+  if (settleDoom(s)) return s;
   const cause = deathCause(s, rng);
   if (cause) return die(s, cause);
 
@@ -1136,7 +1185,7 @@ export function ageUp(s, rng) {
   const fate = fateEvent(s, rng);
   for (const ev of [sure, rolled, fate].filter(Boolean)) {
     ask(s, { kind: 'event', id: ev.id });
-    s.seen = [...s.seen, ev.id].slice(-8);
+    s.seen = [...s.seen, ev.id].slice(-SEEN_KEPT);
   }
   if (sure) {
     s.marks.push(`event:${sure.id}`);
@@ -1153,6 +1202,8 @@ export const JAILED = 'Dalam penjara';
 export const FATE_CHANCE = 0.5;
 /** The years between a step reached and the next. */
 const FATE_GAP = 2;
+/** How many past events are kept, so none comes back soon after (s.seen). */
+const SEEN_KEPT = 25;
 /** The tendency an heir starts with on the parent's strongest one. */
 export const HEIR_PATH = 15;
 
@@ -1164,9 +1215,10 @@ function addPath(s, key, d) {
 /** What a year in a post does to the tendencies: the civil service, a business, research. */
 function jobPath(s, post) {
   if (!post) return;
-  if (post.gov) addPath(s, 'tadbir', 3);
-  if (post.capital || post.company) addPath(s, 'niaga', 4);
-  if (['pensyarah', 'prof', 'dev', 'jurutera'].includes(post.id)) addPath(s, 'cipta', 3);
+  // A year at work leans a life a little: the steps themselves take choosing (takdir.js).
+  if (post.gov) addPath(s, 'tadbir', 1);
+  if (post.capital || post.company) addPath(s, 'niaga', 2);
+  if (['pensyarah', 'prof', 'dev', 'jurutera'].includes(post.id)) addPath(s, 'cipta', 1);
   if (post.destiny) addPath(s, destinyById(post.destiny).track, 2);
 }
 
@@ -1185,6 +1237,7 @@ function reachFate(s, id, step) {
   if (!d) return;
   s.fate = { ...s.fate, [id]: Math.max(step, s.fate?.[id] ?? 0) };
   s.fateWait = { ...s.fateWait, [id]: s.age + FATE_GAP };
+  s.fateTries = { ...s.fateTries, [id]: 0 }; // a new step: its own tries
   addPath(s, d.track, 10);
   if (d.jobs[step - 1]) takePost(s, d.jobs[step - 1]);
   // Written after the event's own line (choose).
@@ -1340,7 +1393,10 @@ export function helpers(s, rng) {
     // post, a police record and half the cash go); a post taken outside the steps (a coach).
     path: (key, d) => addPath(s, key, d),
     fate: (id, step) => reachFate(s, id, step),
-    later: (id, years) => { s.fateWait = { ...s.fateWait, [id]: s.age + years }; },
+    later: (id, years) => {
+      s.fateWait = { ...s.fateWait, [id]: s.age + years };
+      s.fateTries = { ...s.fateTries, [id]: (s.fateTries?.[id] ?? 0) + 1 };
+    },
     follow: (n) => { s.followers = Math.max(0, Math.round((s.followers ?? 0) + n)); },
     jail: (years) => goJail(s, years),
     post: (id) => takePost(s, id),
@@ -1389,11 +1445,7 @@ export function choose(s, i, rng) {
       addLog(s, s.fateNote, 'takdir');
       delete s.fateNote;
     }
-    if (s.doom) {
-      const cause = s.doom;
-      delete s.doom;
-      return die(s, cause);
-    }
+    if (settleDoom(s)) return s;
   } else {
     const id = pendingChoices({ ...s, pending: p })[i]?.id ?? 'kerja';
     const priv = id === 'swasta';
@@ -1446,25 +1498,28 @@ const ok = (msg) => ({ ok: true, msg });
 export const studying = (s) => ['rendah', 'menengah', 'universiti'].includes(s.edu.stage);
 
 export function study(s, rng) {
+  if (busyBlock(s)) return fail(`${busyBlock(s)}.`); // dead, a question waiting, or prison
   if (!studying(s)) return fail('Anda tidak sedang belajar.');
   if (!once(s, 'study')) return fail('Sudah rajin belajar tahun ini.');
-  stat(s, 'smarts', int(rng, 4, 8));
+  // The more one knows, the less a year of study adds: a lot from 30, next to nothing near 100.
+  stat(s, 'smarts', Math.round(((100 - s.stats.smarts) / 10) * (0.5 + rng() / 2)));
   stat(s, 'happy', -2);
-  addPath(s, 'tadbir', 2);
-  if (s.edu.stream === 'sains') { addPath(s, 'rawat', 2); addPath(s, 'cipta', 2); }
-  if (s.edu.stream === 'sastera') addPath(s, 'tulis', 3);
+  addPath(s, 'tadbir', 1);
+  if (s.edu.stream === 'sains') { addPath(s, 'rawat', 1); addPath(s, 'cipta', 1); }
+  if (s.edu.stream === 'sastera') addPath(s, 'tulis', 2);
   addLog(s, 'Anda ulang kaji di perpustakaan sampai lewat malam.');
   return ok('Kepintaran meningkat!');
 }
 
 export function club(s, rng) {
+  if (busyBlock(s)) return fail(`${busyBlock(s)}.`); // dead, a question waiting, or prison
   if (!studying(s)) return fail('Anda tidak sedang belajar.');
   if (!once(s, 'club')) return fail('Sudah aktif berpersatuan tahun ini.');
   stat(s, 'happy', 6);
   stat(s, 'looks', 2);
   s.karma = clamp(s.karma + 2);
   habit(s, 'fitness', 3); // clubs and uniformed units: mostly sport and drills
-  addPath(s, 'pimpin', 3);
+  addPath(s, 'pimpin', 1);
   if (s.edu.stage === 'menengah') s.edu.koko = (s.edu.koko ?? 0) + 1; // UPU's co-curriculum merit
   addLog(s, s.edu.stage === 'universiti' ? 'Anda aktif dalam persatuan pelajar. Ramai kenalan baharu!' : 'Anda sertai kelab dan unit beruniform sekolah.');
   return ok('Kebahagiaan meningkat!');
@@ -1491,6 +1546,7 @@ export function jobBlock(s, job) {
 }
 
 export function applyJob(s, id, rng) {
+  if (busyBlock(s)) return fail(`${busyBlock(s)}.`); // dead, a question waiting, or prison
   const job = jobById(id);
   if (!job || s.job?.id === id) return fail('');
   const block = jobBlock(s, job);
@@ -1518,6 +1574,7 @@ export function applyJob(s, id, rng) {
 }
 
 export function workHard(s, rng) {
+  if (busyBlock(s)) return fail(`${busyBlock(s)}.`); // dead, a question waiting, or prison
   if (!s.job) return fail('Anda belum bekerja.');
   if (!once(s, 'work')) return fail('Sudah bekerja keras tahun ini.');
   stat(s, 'happy', -3);
@@ -1558,6 +1615,7 @@ export function saveAsb(s) {
 }
 
 export function takeAsb(s) {
+  if (busyBlock(s)) return fail(`${busyBlock(s)}.`); // dead, a question waiting, or prison
   if (s.asb <= 0) return fail('');
   s.money += s.asb;
   habit(s, 'saving', -10);
@@ -1631,6 +1689,7 @@ export function payAlong(s) {
 }
 
 export function payDebt(s) {
+  if (busyBlock(s)) return fail(`${busyBlock(s)}.`); // dead, a question waiting, or prison
   if (s.debt <= 0) return fail('');
   const pay = Math.min(1000, s.debt);
   if (s.money < pay) return fail('Baki tidak cukup.');
@@ -1642,14 +1701,39 @@ export function payDebt(s) {
   return ok(s.debt ? 'Bayaran diterima' : 'Hutang PTPTN selesai!');
 }
 
+/** Why nothing can be done now: the life is over, a question waits, or prison. '' if free. */
+export const busyBlock = (s) => (!s.alive ? 'Hidup ini sudah berakhir' : s.pending ? 'Jawab soalan dahulu' : s.jail ? JAILED : '');
+
+/**
+ * Why a car or a house can't be bought now, or '': `how` is 'cash' or 'loan' (10% down, the
+ * bank's or LPPSA). The one rule for the engine and the shop's buttons.
+ */
+export function buyBlock(s, kind, id, how = 'cash') {
+  const item = kind === 'vehicle' ? vehicleById(id) : homeById(id);
+  if (!item) return 'Tidak tersedia';
+  const busy = busyBlock(s);
+  if (busy) return busy;
+  if (s.age < ADULT) return 'Perlu berumur 18 tahun';
+  if (kind === 'vehicle' && !s.license) return 'Perlu lesen memandu';
+  const price = priceOf(s, item);
+  if (how === 'cash') {
+    if (kind === 'home' && s.bankrupt) return 'Muflis: tidak boleh membeli hartanah';
+    return s.money < price ? 'Wang tidak cukup untuk beli tunai' : '';
+  }
+  if (!s.job) return 'Bank perlukan slip gaji';
+  if (s.bankrupt) return 'Muflis: tidak boleh meminjam';
+  if (s.akpk) return 'Dalam program AKPK: tiada pinjaman baharu';
+  if (s.blacklist) return 'Ditolak: nama dalam CTOS/CCRIS';
+  const down = Math.round(price * 0.1);
+  return s.money < down ? `Perlu deposit ${rm(down)}` : '';
+}
+
 export function buy(s, kind, id) {
   const item = kind === 'vehicle' ? vehicleById(id) : homeById(id);
   if (!item) return fail('');
-  if (s.age < ADULT) return fail('Perlu berumur 18 tahun.');
-  if (kind === 'vehicle' && !s.license) return fail('Perlu lesen memandu.');
-  if (kind === 'home' && s.bankrupt) return fail('Muflis: tidak boleh membeli hartanah.');
+  const block = buyBlock(s, kind, id, 'cash');
+  if (block) return fail(`${block}.`);
   const price = priceOf(s, item);
-  if (s.money < price) return fail('Wang tidak cukup untuk beli tunai.');
   s.money -= price;
   const list = kind === 'vehicle' ? s.owned.vehicles : s.owned.homes;
   list.push({ id: item.id, name: item.name, value: price, upkeep: item.upkeep });
@@ -1666,6 +1750,8 @@ export function sell(s, kind, i) {
   const list = kind === 'vehicle' ? s.owned.vehicles : s.owned.homes;
   const thing = list[i];
   if (!thing) return fail('');
+  const busy = busyBlock(s);
+  if (busy) return fail(`${busy}.`);
   list.splice(i, 1);
   s.money += thing.value;
   // A thing bought on a loan pays the bank first, out of the price it sold for.
@@ -1706,6 +1792,7 @@ export function meetPartner(s, rng) {
 }
 
 export function findPartner(s, rng) {
+  if (busyBlock(s)) return fail(`${busyBlock(s)}.`); // dead, a question waiting, or prison
   if (s.jail) return fail(`${JAILED}.`);
   if (s.age < ADULT) return fail('Perlu berumur 18 tahun.');
   if (partner(s)) return fail('');
@@ -1744,6 +1831,7 @@ function wed(s, cost) {
 /** A simple wedding when a proposal is accepted (the Keluarga tab's button). */
 export const WEDDING_COST = 8000;
 export function marry(s, rng) {
+  if (busyBlock(s)) return fail(`${busyBlock(s)}.`); // dead, a question waiting, or prison
   const p = partner(s);
   if (!p || p.married) return fail('');
   if (s.jail) return fail(`${JAILED}.`);
@@ -1796,6 +1884,7 @@ function reunite(s) {
 }
 
 export function breakUp(s) {
+  if (busyBlock(s)) return fail(`${busyBlock(s)}.`); // dead, a question waiting, or prison
   const p = partner(s);
   if (!p) return fail('');
   addLog(s, split(s, 'anda'), 'sedih');
@@ -1878,6 +1967,7 @@ function noChildYet(s, p) {
 }
 
 export function haveBaby(s, rng) {
+  if (busyBlock(s)) return fail(`${busyBlock(s)}.`); // dead, a question waiting, or prison
   const p = partner(s);
   if (!p?.married) return fail('');
   if (s.jail) return fail(`${JAILED}.`);
@@ -1901,6 +1991,7 @@ export function haveBaby(s, rng) {
 
 /** IVF: costly, once a year (in place of trying), with a chance that falls with age. */
 export function tryIvf(s, rng) {
+  if (busyBlock(s)) return fail(`${busyBlock(s)}.`); // dead, a question waiting, or prison
   const p = partner(s);
   if (!p?.married || !p.diagnosed) return fail('');
   const mother = motherAge(s, p);
@@ -1924,6 +2015,7 @@ export function tryIvf(s, rng) {
 
 /** Adopting a small child through the Jabatan Kebajikan Masyarakat, once a year. */
 export function adopt(s, rng) {
+  if (busyBlock(s)) return fail(`${busyBlock(s)}.`); // dead, a question waiting, or prison
   const p = partner(s);
   if (!p?.married || !p.diagnosed) return fail('');
   if (s.age > 60) return fail('Had umur untuk mengambil anak angkat.');
@@ -1942,6 +2034,7 @@ export function adopt(s, rng) {
 }
 
 export function spendTime(s, id, rng) {
+  if (busyBlock(s)) return fail(`${busyBlock(s)}.`); // dead, a question waiting, or prison
   const p = s.family.find((x) => x.id === id && x.alive);
   if (!p) return fail('');
   if (!once(s, `masa:${id}`)) return fail(`Sudah luang masa dengan ${givenName(p.name)} tahun ini.`);
@@ -1974,6 +2067,7 @@ function timeText(s, p) {
 }
 
 export function giveMoney(s, id) {
+  if (busyBlock(s)) return fail(`${busyBlock(s)}.`); // dead, a question waiting, or prison
   const p = s.family.find((x) => x.id === id && x.alive);
   if (!p) return fail('');
   if (s.age < ADULT) return fail('Perlu berumur 18 tahun.');
@@ -1996,32 +2090,34 @@ export const activityText = (s, a) => (s.eth === 'melayu' && a.melayu ? a.melayu
 export const activitiesFor = (s) => ACTIVITIES.filter((a) => !a.hide?.(s));
 /** What an activity costs the player: nothing under 18, as the family pays. */
 export const activityCost = (s, a) => (s.age < ADULT ? 0 : priced(s, a.cost));
+/** What a family can spend on a child's activities in a year, by class (the price, base). */
+export const KIDS_BUDGET = { B40: 2500, M40: 6000, T20: 15000 };
+/** What is left of it this year. */
+export const kidsLeft = (s) => (KIDS_BUDGET[s.cls] ?? KIDS_BUDGET.M40) - (s.kidSpent?.age === s.age ? s.kidSpent.rm : 0);
 /** Why an activity is out of reach at this age or without a thing it needs, or ''. */
 export function activityBlock(s, a) {
-  if (s.jail) return JAILED;
+  const busy = busyBlock(s);
+  if (busy) return busy;
   if (s.age < a.min) return `Umur ${a.min}+`;
   if (a.max && s.age > a.max) return `Hingga ${a.max} tahun`;
+  if (s.age < ADULT && a.cost > kidsLeft(s)) return kidsLeft(s) > 0 ? `Bajet keluarga: baki ${rm(kidsLeft(s))}` : 'Bajet keluarga habis';
   return a.need?.(s) ?? '';
 }
 
 export function activity(s, id, rng) {
   const a = activitiesFor(s).find((x) => x.id === id);
   if (!a) return fail('');
-  if (s.age < a.min) return fail(`Dari umur ${a.min} tahun.`);
   const block = activityBlock(s, a);
   if (block) return fail(`${block}.`);
   const cost = activityCost(s, a);
   if (s.money < cost) return fail(`Perlu ${rm(cost)}.`);
   if (!once(s, `aktiviti:${id}`)) return fail('Sudah dibuat tahun ini.');
   s.money -= cost;
+  if (s.age < ADULT && a.cost) s.kidSpent = { age: s.age, rm: (s.kidSpent?.age === s.age ? s.kidSpent.rm : 0) + a.cost };
   s.tally = { ...s.tally, [id]: (s.tally?.[id] ?? 0) + 1 };
   for (const [key, d] of a.path ?? []) addPath(s, key, d); // the tendencies it builds (takdir.js)
   const msg = a.run(helpers(s, rng), s);
-  if (s.doom) {
-    const cause = s.doom;
-    delete s.doom;
-    die(s, cause);
-  }
+  settleDoom(s);
   // No word on what it did: the player reads the diary and the stats.
   return ok(msg ?? `${activityText(s, a).name}: selesai`);
 }
@@ -2040,6 +2136,15 @@ export function netWorth(s) {
  * a wasiat or hibah, 10% without (a frozen estate, years in court or by faraid alone).
  */
 export const estate = (s) => Math.max(0, Math.round(netWorth(s) * (s.will ? 0.98 : 0.9)));
+
+/** A life a rule, an event or an activity cost this year (h.fatal) ends now: true if it did. */
+function settleDoom(s) {
+  if (!s.doom) return false;
+  const cause = s.doom;
+  delete s.doom;
+  die(s, cause);
+  return true;
+}
 
 export function die(s, cause) {
   s.alive = false;
@@ -2210,19 +2315,24 @@ export function continueAs(s, id, rng, year) {
  * points (`genStep` more each, up to `genMax`): the longest legacy scores the most.
  */
 export const SCORE = {
-  perYear: 10, yearsMax: 1200, // Umur
+  perYear: 12, yearsMax: 1200, // Umur: full at 100
   perA: 20, degree: 300, perDekan: 100, eduMax: 900, // Pendidikan
   salaryDiv: 6, careerMax: 2000, // Kerjaya: the best post's monthly pay / 6
   estateDiv: 4000, estateMax: 3000, // Harta: RM4,000 a point (a typical estate is RM1-6 million)
   married: 200, perChild: 150, childrenMax: 6, // Keluarga
-  perKarma: 10, perHappy: 5, // Nama baik, Kebahagiaan (0 to 100 each)
+  // Nama baik and Kebahagiaan count only above the middle, so they set lives apart: karma
+  // over 50 (20 a point, to 1,000), happiness over 40 (to 500).
+  karmaFrom: 50, karmaMax: 1000, happyFrom: 40, happyMax: 500,
   bankrupt: 500, record: 300, along: 300, // Padah
   perFate: 100, fateMax: 300, fateCrime: 200, // Takdir: each step of the highest future (a dark one costs)
   genStep: 0.25, genMax: 3,
 };
 /** The most a life can score: the hub's max_points for this game must be at least this. */
 export const SCORE_MAX = Math.round((SCORE.yearsMax + SCORE.eduMax + SCORE.careerMax + SCORE.estateMax
-  + SCORE.married + SCORE.perChild * SCORE.childrenMax + SCORE.perKarma * 100 + SCORE.perHappy * 100 + SCORE.fateMax) * SCORE.genMax);
+  + SCORE.married + SCORE.perChild * SCORE.childrenMax + SCORE.karmaMax + SCORE.happyMax + SCORE.fateMax) * SCORE.genMax);
+
+/** Points for a 0-100 value above `from`, rising evenly to `max` at 100. */
+const above = (v, from, max) => Math.round((Math.max(0, clamp(v) - from) / (100 - from)) * max);
 
 /** A life's points: { parts: [[name, points]], base, times, total }. */
 export function lifeScore(s) {
@@ -2237,8 +2347,8 @@ export function lifeScore(s) {
     ['Kerjaya', Math.min(S.careerMax, Math.round(pay / S.salaryDiv))],
     ['Harta', Math.min(S.estateMax, Math.round(estate(s) / S.estateDiv))],
     ['Keluarga', (wed ? S.married : 0) + Math.min(S.childrenMax, children(s).length) * S.perChild],
-    ['Nama baik', Math.round(clamp(s.karma) * S.perKarma)],
-    ['Kebahagiaan', Math.round(clamp(s.stats.happy) * S.perHappy)],
+    ['Nama baik', above(s.karma, S.karmaFrom, S.karmaMax)],
+    ['Kebahagiaan', above(s.stats.happy, S.happyFrom, S.happyMax)],
     ['Takdir', Math.min(S.fateMax, fateStep(s, false) * S.perFate)],
   ];
   if (padah) parts.push(['Padah', -padah]);
