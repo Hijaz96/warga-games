@@ -20,6 +20,7 @@
 // bankruptcy) are in DEBT (data.js).
 
 import { DEBT } from './data.js';
+import { TAKDIR_KESAN } from './takdir.js';
 
 const hb = (s, key) => s.habits?.[key] ?? 0;
 const unsecured = (s) => Math.max(0, -s.money) + (s.along?.owed ?? 0);
@@ -222,6 +223,8 @@ export const KESAN = [
       h.log('*Seabad!* Anda menyambut ulang tahun ke-100. Wakil kerajaan negeri datang menyampaikan penghargaan.', 'baik');
     },
   },
+  // ---------- takdir: the risks of each future (takdir.js) ----------
+  ...TAKDIR_KESAN,
 ];
 
 export const PANJANG_UMUR = [

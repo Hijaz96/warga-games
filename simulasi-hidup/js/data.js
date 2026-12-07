@@ -122,6 +122,8 @@ export const COURSES = [
   { id: 'snb', name: 'Ijazah Seni Bina', field: 'Seni Bina', years: 4, minSmarts: 64 },
   { id: 'law', name: 'Ijazah Undang-Undang', field: 'Undang-Undang', years: 4, minSmarts: 76 },
   { id: 'tesl', name: 'Ijazah Pendidikan (TESL)', field: 'Pendidikan', years: 4, minSmarts: 66 },
+  // Medicine: only for the Sains Tulen stream (`stream`), and only from SPM (not an heir's).
+  { id: 'mbbs', name: 'Ijazah Perubatan', field: 'Perubatan', years: 5, minSmarts: 85, stream: 'sains' },
 ];
 
 /**
@@ -157,6 +159,39 @@ export const JOBS = [
   { id: 'pt-acara', title: 'Krew Acara (Sambilan)', org: 'Syarikat pengurusan acara', salary: 700, degree: false, minSmarts: 10, partTime: true },
   { id: 'pt-promoter', title: 'Promoter Pasar Raya (Sambilan)', org: 'Pasar raya', salary: 900, degree: false, minSmarts: 15, partTime: true, front: true },
   { id: 'pt-tuisyen', title: 'Guru Tuisyen (Sambilan)', org: 'Pusat tuisyen', salary: 1000, degree: false, minSmarts: 55, partTime: true },
+  // The posts of a future (`destiny`, takdir.js): never on the vacancy list, reached only by a
+  // step of that future (or, a coach, after it). `crime`: not a career (no KWSP, never the best post).
+  { id: 'usahawan', title: 'Usahawan PKS', org: 'Syarikat sendiri', salary: 8000, degree: false, minSmarts: 40, destiny: 'usahawan' },
+  { id: 'tauke', title: 'Pengarah Urusan', org: 'Kumpulan syarikat sendiri', salary: 30000, degree: false, minSmarts: 50, destiny: 'usahawan' },
+  { id: 'adun', title: 'Ahli Dewan Undangan Negeri', org: 'Dewan Undangan Negeri', salary: 11000, degree: false, minSmarts: 50, destiny: 'pemimpin' },
+  { id: 'menteri', title: 'Menteri', org: 'Kabinet Malaysia', salary: 24000, degree: false, minSmarts: 60, destiny: 'pemimpin' },
+  { id: 'pengarah', title: 'Pengarah Jabatan', org: 'Perkhidmatan awam', salary: 14000, degree: true, minSmarts: 75, gov: true, destiny: 'pegawai' },
+  { id: 'ksu', title: 'Ketua Setiausaha Kementerian', org: 'Perkhidmatan awam (JUSA)', salary: 22000, degree: true, minSmarts: 80, gov: true, destiny: 'pegawai' },
+  { id: 'penyanyi', title: 'Penyanyi Profesional', org: 'Syarikat rakaman', salary: 6000, degree: false, minSmarts: 20, destiny: 'popstar' },
+  { id: 'popstar', title: 'Popstar Negara', org: 'Pentas seluruh negara', salary: 25000, degree: false, minSmarts: 25, destiny: 'popstar' },
+  { id: 'pempengaruh', title: 'Pempengaruh Media Sosial', org: 'Media sosial', salary: 7000, degree: false, minSmarts: 20, destiny: 'pempengaruh' },
+  { id: 'selebriti', title: 'Pempengaruh Ternama', org: 'Sejuta pengikut', salary: 20000, degree: false, minSmarts: 25, destiny: 'pempengaruh' },
+  { id: 'scammer', title: 'Ahli Sindiket Penipuan', org: 'Sindiket dalam talian', salary: 9000, degree: false, minSmarts: 30, destiny: 'scammer', crime: true },
+  { id: 'ketua-sindiket', title: 'Ketua Sindiket Penipuan', org: 'Sindiket rentas negara', salary: 40000, degree: false, minSmarts: 45, destiny: 'scammer', crime: true },
+  { id: 'atlet', title: 'Atlet Kebangsaan', org: 'Majlis Sukan Negara', salary: 5000, degree: false, minSmarts: 20, destiny: 'atlet' },
+  { id: 'olimpian', title: 'Atlet Pemenang Pingat Antarabangsa', org: 'Majlis Sukan Negara', salary: 15000, degree: false, minSmarts: 25, destiny: 'atlet' },
+  { id: 'jurulatih', title: 'Jurulatih Kebangsaan', org: 'Majlis Sukan Negara', salary: 7000, degree: false, minSmarts: 30, destiny: 'atlet' },
+  { id: 'pendakwah', title: 'Pendakwah Televisyen', org: 'Stesen televisyen', salary: 8000, degree: false, minSmarts: 50, destiny: 'pendakwah' },
+  { id: 'tokoh', title: 'Tokoh Agama Negara', org: 'Majlis agama', salary: 18000, degree: false, minSmarts: 60, destiny: 'pendakwah' },
+  { id: 'houseman', title: 'Pegawai Perubatan Siswazah', org: 'Hospital kerajaan', salary: 4500, degree: true, minSmarts: 80, gov: true, destiny: 'doktor' },
+  { id: 'doktor', title: 'Pegawai Perubatan', org: 'Hospital kerajaan', salary: 7000, degree: true, minSmarts: 82, gov: true, destiny: 'doktor' },
+  { id: 'pakar', title: 'Doktor Pakar', org: 'Hospital pakar', salary: 20000, degree: true, minSmarts: 85, destiny: 'doktor' },
+  { id: 'samseng', title: 'Ahli Kongsi Gelap', org: 'Kongsi gelap', salary: 6000, degree: false, minSmarts: 10, destiny: 'samseng', crime: true },
+  { id: 'tauke-geng', title: 'Tauke Kongsi Gelap', org: 'Kongsi gelap', salary: 30000, degree: false, minSmarts: 30, destiny: 'samseng', crime: true },
+  { id: 'penulis', title: 'Penulis Sepenuh Masa', org: 'Rumah penerbitan', salary: 3500, degree: false, minSmarts: 55, destiny: 'sasterawan' },
+  { id: 'sasterawan', title: 'Sasterawan Negara', org: 'Dewan Bahasa dan Pustaka', salary: 9000, degree: false, minSmarts: 70, destiny: 'sasterawan' },
+  { id: 'tukang-masak', title: 'Pemilik Kedai Makan', org: 'Kedai makan sendiri', salary: 3000, degree: false, minSmarts: 15, destiny: 'chef' },
+  { id: 'chef', title: 'Chef Restoran', org: 'Restoran terkenal', salary: 6000, degree: false, minSmarts: 25, destiny: 'chef' },
+  { id: 'chef-tv', title: 'Chef Selebriti', org: 'Rancangan masakan televisyen', salary: 18000, degree: false, minSmarts: 30, destiny: 'chef' },
+  { id: 'penyelidik', title: 'Penyelidik Kanan', org: 'Institut penyelidikan', salary: 9000, degree: true, minSmarts: 78, destiny: 'saintis' },
+  { id: 'saintis', title: 'Saintis Terbilang', org: 'Institut penyelidikan', salary: 16000, degree: true, minSmarts: 85, destiny: 'saintis' },
+  { id: 'pro-gamer', title: 'Pemain E-sukan Profesional', org: 'Pasukan e-sukan', salary: 5000, degree: false, minSmarts: 30, destiny: 'esukan' },
+  { id: 'juara-esukan', title: 'Juara Dunia E-sukan', org: 'Pasukan e-sukan', salary: 15000, degree: false, minSmarts: 35, destiny: 'esukan' },
 ];
 
 /** Things to buy: `price` RM, yearly `upkeep` RM, and what owning it does to the stats. */

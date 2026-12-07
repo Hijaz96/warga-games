@@ -149,7 +149,7 @@ export function play(name) {
 }
 
 /** The diary's tones (life.js addLog), strongest first, and the sound each one plays. */
-const TONES = [['sedih', 'sad'], ['baik', 'good'], ['wang', 'money'], ['peristiwa', 'news']];
+const TONES = [['sedih', 'sad'], ['takdir', 'heir'], ['baik', 'good'], ['wang', 'money'], ['peristiwa', 'news']];
 
 /**
  * The one sound for what just happened: the diary lines it wrote (`entries`), whether the life

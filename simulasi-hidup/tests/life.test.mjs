@@ -3,19 +3,21 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mulberry32 } from '../../shared/rng.js';
 import {
-  newLife, ageUp, choose, pendingChoices, study, applyJob, jobBlock, jobById, buy, sell, findPartner,
+  newLife, splitPatronymic, ageUp, choose, pendingChoices, study, applyJob, jobBlock, jobById, buy, sell, findPartner,
   marry, haveBaby, spendTime, activity, continueAs, heirs, estate, netWorth, childName, givenName,
   sitSpm, uniOpen, publicChance, praEligible, suddenDeath, suddenChance, pickDisease, illChance,
   treat, oldAgeCause, meetPartner, breakUp, DIVORCE_COST, LEAVE_BOND, honorific, tidySaved, partner,
   children, saveAsb, payDebt, workHard, spmOffer, uitmEligible, ACTIVITIES, pets, addPet, petKinds,
-  SSPN_SAVED, PRIVATE_LOAN, tryIvf, adopt, hasInfant, cucuWant, NEAR_MISS, conceiveChance, INFERTILE, IVF_COST, ADOPT_COST,
+  SSPN_SAVED, PRIVATE_LOAN, tryIvf, adopt, hasInfant, cucuWant, NEAR_MISS, conceiveChance, INFERTILE, IVF_COST, ivfCost, priceOf, ADOPT_COST, BIRTH, birthAt, PRICE_RISE, priced, priceSteps, activityCost,
   takeLicense, buyOnLoan, LICENSE_COST, activitiesFor, activityBlock, activityText, checkUp, stageLabel,
   signOf, helpers, KESAN, PANJANG_UMUR, legacyWord, LEGACY_TRAITS, ACTIVITY_KINDS, ACTIVITY_GROUPS, payAlong, unsecuredDebt,
   chanceOf, PELUANG, ambient, parentsAlive, eventText, eventTitle, lifeScore, SCORE, SCORE_MAX, treatCost, checkCost,
+  TRACKS, DESTINIES, trackById, JAILED, HEIR_PATH, topFate, fateLine, honorTitle, shownTracks,
 } from '../js/life.js';
+import { TAKDIR_EVENTS, PRISON, TAKDIR_KESAN, CRIME_JOBS, MBBS } from '../js/takdir.js';
 import { EVENTS, eventById, CRISIS } from '../js/events.js';
 import {
-  JOBS, UITM_CAMPUSES, PUBLIC_UNIS, PRIVATE_UNIS, SUDDEN_DEATHS, DISEASES, OLD_AGE_CAUSES, HOMES, COURSES,
+  JOBS, UITM_CAMPUSES, PUBLIC_UNIS, PRIVATE_UNIS, SUDDEN_DEATHS, DISEASES, OLD_AGE_CAUSES, HOMES, VEHICLES, COURSES,
   LOAN_YEARS, LOAN_RATE, STAGE, HABITS, DEBT, AMBIENT, AMBIENT_MEMORY, TREATMENT,
 } from '../js/data.js';
 import { ETHNICITIES as CHOICES_ETH, GOV_ENTRY_MAX } from '../js/data.js';
@@ -58,6 +60,26 @@ test('a new life: a baby with two parents, stats in range, money by class', () =
 test('a chosen name is kept, without markup', () => {
   const s = newLife(rngOf(2), { name: '  Ali *bold* <b>x</b> ' });
   assert.equal(s.name, 'Ali bold bx/b');
+});
+
+test("a typed name's bin/binti names the father (no father of another name)", () => {
+  const s = newLife(rngOf(7), { name: 'Ahmad Adam bin Abdul Aziz', gender: 'L', eth: 'melayu', year: 2026 });
+  assert.equal(s.name, 'Ahmad Adam bin Abdul Aziz');
+  const bapa = s.family.find((p) => p.id === 'bapa');
+  assert.match(bapa.name, /^Abdul Aziz bin \S/);
+  // binti typed for a boy (or bin for a girl) takes the gender's word.
+  assert.equal(newLife(rngOf(8), { name: 'Nur Aisyah bin Razak', gender: 'P', eth: 'melayu' }).name, 'Nur Aisyah binti Razak');
+  const india = newLife(rngOf(9), { name: 'Arvind a/l Suresh', gender: 'L', eth: 'india' });
+  assert.match(india.family.find((p) => p.id === 'bapa').name, /^Suresh a\/l /);
+  // Without bin/binti, kept as typed.
+  assert.equal(newLife(rngOf(10), { name: 'Ahmad Adam', gender: 'L', eth: 'melayu' }).name, 'Ahmad Adam');
+});
+
+test('splitPatronymic', () => {
+  assert.deepEqual(splitPatronymic('Ahmad Adam bin Abdul Aziz'), { given: 'Ahmad Adam', father: 'Abdul Aziz' });
+  assert.deepEqual(splitPatronymic('Siti BINTI Ali'), { given: 'Siti', father: 'Ali' });
+  assert.deepEqual(splitPatronymic('Arvind a/l Suresh'), { given: 'Arvind', father: 'Suresh' });
+  assert.deepEqual(splitPatronymic('Robin Tan'), { given: 'Robin Tan', father: null });
 });
 
 test('names: patronymic or surname', () => {
@@ -173,13 +195,17 @@ test('buying and selling: a car loses value, a house gains', () => {
   s.license = true;
   assert.ok(buy(s, 'vehicle', 'hatch').ok);
   assert.ok(buy(s, 'home', 'flat').ok);
-  assert.equal(s.money, 200000 - 52000 - 95000);
+  // At 25 prices have risen once (priced): the car and the house cost today's price.
+  const car = priceOf(s, VEHICLES.find((v) => v.id === 'hatch'));
+  const flat = priceOf(s, HOMES.find((h) => h.id === 'flat'));
+  assert.equal(car, Math.round((52000 * (1 + PRICE_RISE.by)) / 10) * 10);
+  assert.equal(s.money, 200000 - car - flat);
   ageUp(s, rng);
-  assert.equal(s.owned.vehicles[0].value, Math.round(52000 * 0.92));
-  assert.equal(s.owned.homes[0].value, Math.round(95000 * 1.03));
+  assert.equal(s.owned.vehicles[0].value, Math.round(car * 0.92));
+  assert.equal(s.owned.homes[0].value, Math.round(flat * 1.03));
   const before = s.money;
   assert.ok(sell(s, 'vehicle', 0).ok);
-  assert.equal(s.money, before + Math.round(52000 * 0.92));
+  assert.equal(s.money, before + Math.round(car * 0.92));
   assert.equal(buy(s, 'home', 'banglo').ok, false);
 });
 
@@ -1028,6 +1054,51 @@ test('planning a child: some couples never conceive; age lowers the chance', () 
   assert.ok(never / 400 > INFERTILE - 0.05 && never / 400 < INFERTILE + 0.08, `${never} of 400`);
 });
 
+test('prices rise by steps from 18 (or from where an heir starts), and the diary says so', () => {
+  const s = newLife(rngOf(3), {});
+  const gim = ACTIVITIES.find((a) => a.id === 'gim');
+  Object.assign(s, { age: 18, money: 1e6 });
+  assert.equal(activityCost(s, gim), gim.cost);
+  s.age = 18 + PRICE_RISE.every - 1;
+  assert.equal(activityCost(s, gim), gim.cost);
+  s.edu.stage = 'tamat';
+  ageUp(s, rngOf(4));
+  assert.equal(priceSteps(s), 1);
+  assert.equal(activityCost(s, gim), Math.round((gim.cost * (1 + PRICE_RISE.by)) / 10) * 10);
+  assert.ok(s.log.some((l) => /Kos sara hidup meningkat/.test(l.text)));
+  s.age = 70;
+  assert.ok(activityCost(s, gim) > gim.cost * 2 && activityCost(s, gim) < gim.cost * 3);
+  // Cars, houses and IVF rise the same way.
+  const teres = HOMES.find((h) => h.id === 'teres');
+  assert.equal(priceOf(s, teres), priced(s, teres.price));
+  assert.ok(priceOf(s, teres) > teres.price * 2);
+  assert.ok(ivfCost(s) > IVF_COST * 2);
+  // An old save starts rising from where it is, with no sudden jump.
+  const old = { ...s, priceFrom: undefined };
+  delete old.priceFrom;
+  tidySaved(old);
+  assert.equal(activityCost(old, gim), gim.cost);
+});
+
+test('trying for a child is free; the birth is paid, even in debt', () => {
+  for (const [cash, where] of [[-3000, 'kerajaan'], [0, 'kerajaan'], [BIRTH.swasta * 5, 'swasta']]) {
+    for (let seed = 1; seed <= 40; seed++) {
+      const { s, rng } = couple(seed, { age: 26 });
+      partner(s).fertile = true;
+      s.money = cash;
+      const r = haveBaby(s, rng);
+      if (!r.ok) {
+        assert.equal(s.money, cash); // no baby, no bill
+        continue;
+      }
+      assert.equal(birthAt({ ...s, money: cash }), where);
+      assert.equal(s.money, cash - priced(s, BIRTH[where]));
+      assert.match(s.log.at(-1).text, new RegExp(`hospital ${where}`));
+      break;
+    }
+  }
+});
+
 test('without a child: IVF (costly, may fail) or adoption through JKM', () => {
   let ivfBabies = 0;
   for (let seed = 1; seed <= 200; seed++) {
@@ -1043,8 +1114,10 @@ test('without a child: IVF (costly, may fail) or adoption through JKM', () => {
     assert.match(s.log.at(-1).text, /sukar mendapat zuriat/);
     s.done = [];
     const money = s.money;
-    if (tryIvf(s, rng).ok) ivfBabies++;
-    assert.equal(s.money, money - IVF_COST);
+    const born = tryIvf(s, rng).ok;
+    if (born) ivfBabies++;
+    const fee = ivfCost(s);
+    assert.equal(s.money, money - fee - (born ? priced(s, BIRTH[birthAt({ ...s, money: money - fee })]) : 0));
     assert.match(tryIvf(s, rng).msg, /Sudah merancang/); // once a year
   }
   assert.ok(ivfBabies > 50 && ivfBabies < 110, `${ivfBabies} IVF babies of 200`);
@@ -1234,7 +1307,7 @@ test('weather and the road are a gamble: a tree on the car, on you, or nothing',
     assert.ok(t.alive); // the car takes it, not you
     const car = t.owned.vehicles[0];
     if (!car) seen.wrecked++;
-    else if (car.value < 52000) seen.dented++;
+    else if (car.value < priceOf(t, VEHICLES.find((v) => v.id === 'hatch'))) seen.dented++;
     else seen.fine++;
   }
   assert.ok(seen.wrecked > 15 && seen.dented > 30 && seen.fine > 150, JSON.stringify(seen));
@@ -1250,7 +1323,7 @@ test('weather and the road are a gamble: a tree on the car, on you, or nothing',
     const health = t.stats.health;
     t.pending = { kind: 'event', id: 'ribut-pokok-kereta' };
     choose(t, 0, r);
-    assert.equal(t.owned.vehicles[0].value, 52000);
+    assert.equal(t.owned.vehicles[0].value, priceOf(t, VEHICLES.find((v) => v.id === 'hatch')));
     if (!t.alive || t.stats.health < health) hurt++;
   }
   assert.ok(hurt > 10 && hurt < 60, `${hurt} hurt`);
@@ -1366,9 +1439,10 @@ test('a loan: 10% down, the rest with profit over the years, cheaper on LPPSA fo
   const bank = worker(8, 30).s;
   const money = bank.money;
   assert.equal(buyOnLoan(bank, 'home', 'teres').ok, true);
-  const down = Math.round(home.price * 0.1);
+  const price = priceOf(bank, home);
+  const down = Math.round(price * 0.1);
   assert.equal(bank.money, money - down);
-  assert.equal(bank.loan, Math.round((home.price - down) * LOAN_RATE.bank));
+  assert.equal(bank.loan, Math.round((price - down) * LOAN_RATE.bank));
   assert.equal(bank.loanPay, Math.round(bank.loan / LOAN_YEARS.home));
   assert.equal(bank.owned.homes.length, 1);
   const civil = worker(8, 30, true).s;
@@ -1376,11 +1450,11 @@ test('a loan: 10% down, the rest with profit over the years, cheaper on LPPSA fo
   assert.ok(civil.loan < bank.loan);
   assert.ok(civil.log.at(-1).text.includes('LPPSA'));
   // The net worth counts the loan; selling pays the bank first.
-  assert.equal(netWorth(bank), bank.money + bank.asb + bank.kwsp - bank.debt - bank.loan + home.price);
+  assert.equal(netWorth(bank), bank.money + bank.asb + bank.kwsp - bank.debt - bank.loan + price);
   const before = bank.money;
   sell(bank, 'home', 0);
-  assert.equal(bank.money, before + home.price - Math.min(home.price, Math.round((home.price - down) * LOAN_RATE.bank)));
-  assert.equal(bank.loan, Math.max(0, Math.round((home.price - down) * LOAN_RATE.bank) - home.price));
+  assert.equal(bank.money, before + price - Math.min(price, Math.round((price - down) * LOAN_RATE.bank)));
+  assert.equal(bank.loan, Math.max(0, Math.round((price - down) * LOAN_RATE.bank) - price));
 });
 
 test('a loan needs a job and a deposit, and the yearly instalments clear it in LOAN_YEARS', () => {
@@ -1630,7 +1704,7 @@ test('plug-ins: ids are unique in every list', () => {
 test('plug-ins: every h.<helper> that events, activities and rules call exists', () => {
   const { s, rng } = worker(40, 30);
   const h = helpers(s, rng);
-  for (const file of ['events.js', 'aktiviti.js', 'kesan.js']) {
+  for (const file of ['events.js', 'aktiviti.js', 'kesan.js', 'takdir.js']) {
     const src = readFileSync(new URL(`../js/${file}`, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '');
     for (const [, name] of src.matchAll(/\bh\.([a-zA-Z]+)\(/g)) assert.equal(typeof h[name], 'function', `${file}: h.${name}`);
   }
@@ -1649,7 +1723,7 @@ const RULE_SETUPS = [
   },
   (s) => {
     s.license = true;
-    s.money = 100000;
+    s.money = 300000; // the deposits at today's prices, up to 70
     buyOnLoan(s, 'vehicle', 'kecil');
     buyOnLoan(s, 'home', 'teres');
     Object.assign(s, { money: -150000, arrears: 3, redYears: 4, along: { owed: 20000 } });
@@ -1663,6 +1737,13 @@ const RULE_SETUPS = [
     s.blacklist = true;
     s.habits.debt = 0;
   },
+  // Takdir (takdir.js): a life in each future's post, every tendency strong, a doubtful name.
+  ...JOBS.filter((j) => j.destiny).map((j) => (s) => {
+    s.job = { id: j.id, title: j.title, org: j.org, salary: j.salary, years: 4, promoted: false };
+    s.path = Object.fromEntries(TRACKS.map((x) => [x.id, 80]));
+    Object.assign(s, { followers: 100000, karma: 20 });
+    s.stats.smarts = 50;
+  }),
 ];
 
 test('plug-ins: every kesan-akibat rule has its shape, and runs on a life it fits', () => {
@@ -1725,6 +1806,7 @@ test('plug-ins: every activity belongs to a group, and every group has one', () 
     assert.ok(kinds.includes(a.kind), a.id);
     assert.equal(typeof a.run, 'function', a.id);
     assert.ok(a.name && a.hint && a.gives && a.cost >= 0 && a.min >= 0, a.id);
+    assert.match(a.freq ?? '', /^(Setiap |Sebulan |Hujung |Sepanjang |\d× se)/, a.id); // how often in the year, beside the price
   }
   for (const k of ACTIVITY_KINDS) assert.ok(ACTIVITIES.some((a) => a.kind === k.id), k.id);
   // The tab's groups say what an activity is, not what it does, and so do the hints.
@@ -2728,37 +2810,35 @@ test('a proposal at 19 to 29: a man asks a woman, a woman asks a man, and yes is
   assert.equal(partner(s).eth, 'melayu');
 });
 
-test('Dikenang sebagai: told from how the life was lived, not a fixed line', () => {
+test('Dikenang sebagai: one short phrase from how the life was lived, not a fixed line', () => {
   const base = () => {
     const s = newLife(rngOf(12), { gender: 'L', eth: 'melayu' });
     Object.assign(s, { age: 72, alive: false, karma: 85, retired: true });
     s.job = { id: 'guru', title: 'Guru', org: 'x', salary: 4000, years: 30, promoted: false };
     return s;
   };
-  // A life at the gym and the masjid, and one at the mamak and the slot machine.
+  // Who they were and the strongest mark only: the gym beats the masjid, the slot machine the mamak.
   const fit = base();
   fit.tally = { gim: 20, futsal: 6, ibadat: 15 };
-  const w1 = legacyWord(fit);
-  assert.match(w1, /^Pesara Guru, /);
-  assert.match(w1, /kuat bersukan hingga ke tua/);
-  assert.match(w1, /kuat beribadat/);
-  assert.match(w1, /insan mulia/);
+  assert.equal(legacyWord(fit), 'Pesara Guru, kuat bersukan hingga ke tua');
   const idle = base();
   Object.assign(idle, { karma: 30, retired: false });
-  idle.tally = { mamak: 25, judi: 8 };
-  const w2 = legacyWord(idle);
-  assert.match(w2, /^Guru, /);
-  assert.match(w2, /kaki judi/);
-  assert.match(w2, /kaki lepak mamak/);
-  assert.match(w2, /terasa hati/);
-  assert.notEqual(w1, w2);
-  // The same life always reads the same; two marks are joined by one "dan".
-  assert.equal(legacyWord(fit), w1);
+  idle.tally = { mamak: 25, judi: 30 };
+  assert.equal(legacyWord(idle), 'Guru, kaki judi yang selalu berharap menang besar');
+  // No mark: who they were, and what others felt.
+  const plain = base();
+  assert.equal(legacyWord(plain), 'Pesara Guru yang disenangi semua');
+  plain.karma = 10;
+  assert.equal(legacyWord(plain), 'Pesara Guru yang ramai tak suka');
+  // A future reached says it all.
+  plain.fate = { atlet: 3 };
+  assert.equal(legacyWord(plain), 'Wira sukan yang membawa pulang pingat');
+  assert.equal(legacyWord(fit), legacyWord(fit)); // the same life always reads the same
   for (const t of LEGACY_TRAITS) assert.ok(!/ dan /.test(t.words(fit)) && !/ dan /.test(t.words(idle)), t.id);
-  // A life too short for any habit still has words; an old save starts its tally empty.
+  // A child: who they were, no more; an old save starts its tally empty.
   const child = newLife(rngOf(3), {});
   child.age = 9;
-  assert.match(legacyWord(child), /^Anak kecil yang pergi terlalu awal; /);
+  assert.equal(legacyWord(child), 'Anak kecil yang pergi terlalu awal');
   delete child.tally;
   tidySaved(child);
   assert.deepEqual(child.tally, {});
@@ -2772,4 +2852,273 @@ test('an activity done is counted for the life (s.tally)', () => {
   assert.equal(s.tally.gim, 1);
   assert.equal(activity(s, 'gim', rngOf(1)).ok, false); // once a year
   assert.equal(s.tally.gim, 1);
+});
+
+// ---------- takdir: the futures a life grows into (takdir.js) ----------
+
+test('takdir: every future has its tendency, three steps, the posts it names and three milestone events', () => {
+  unique(TRACKS, 'TRACKS');
+  unique(DESTINIES, 'DESTINIES');
+  for (const d of DESTINIES) {
+    assert.ok(trackById(d.track), d.id);
+    assert.equal(d.steps.length, 3, d.id);
+    assert.equal(d.legacy.length, 3, d.id);
+    for (const w of d.legacy) assert.ok(!/ dan /.test(w), `${d.id}: ${w}`);
+    for (const id of d.jobs.filter(Boolean)) assert.equal(jobById(id)?.destiny, d.id, `${d.id}: ${id}`);
+    for (let n = 1; n <= 3; n++) {
+      const ev = eventById(`${d.id}-${n}`);
+      assert.ok(ev && ev.takdir === d.id && ev.step === n, `${d.id}-${n}`);
+    }
+    // Only a dark future has a crime post, and every crime post belongs to one.
+    for (const id of d.jobs.filter(Boolean)) assert.equal(Boolean(jobById(id).crime), Boolean(d.crime), id);
+  }
+  assert.deepEqual(JOBS.filter((j) => j.crime).map((j) => j.id).sort(), [...CRIME_JOBS].sort());
+  for (const j of JOBS.filter((x) => x.destiny)) assert.ok(DESTINIES.some((d) => d.id === j.destiny), j.id);
+  assert.equal(TAKDIR_EVENTS.length, DESTINIES.length * 3);
+});
+
+test('takdir: a future\'s post is never on the vacancy list, and no one applies for it', () => {
+  const { s, rng } = worker(5, 30);
+  s.edu.degree = true;
+  for (const j of JOBS.filter((x) => x.destiny)) {
+    assert.equal(jobBlock(s, j), 'Takdir', j.id);
+    assert.equal(applyJob(s, j.id, rng).ok, false, j.id);
+  }
+});
+
+test('takdir: a tendency stays 0 to 100; activities build it; an old save gets the takdir fields', () => {
+  const { s, rng } = worker(6, 30);
+  const h = helpers(s, rng);
+  h.path('seni', 150);
+  assert.equal(s.path.seni, 100);
+  h.path('seni', -300);
+  assert.equal(s.path.seni, 0);
+  assert.ok(activity(s, 'muzik', rng).ok);
+  assert.ok(s.path.seni > 0);
+  const old = newLife(rngOf(7), {});
+  for (const k of ['path', 'fate', 'fateWait', 'followers', 'jail', 'jailed']) delete old[k];
+  tidySaved(old);
+  assert.deepEqual([old.path, old.fate, old.fateWait, old.followers, old.jail, old.jailed], [{}, {}, {}, 0, 0, 0]);
+  // Only the tendencies from 15 show, strongest first, with their level in words.
+  s.path = { niaga: 72, seni: 20, licik: 5 };
+  assert.deepEqual(shownTracks(s).map((x) => [x.track.id, x.level]), [['niaga', 'Menonjol'], ['seni', 'Berputik']]);
+});
+
+test('takdir: a step comes only with the tendency, after the step before, never while waiting or in prison', () => {
+  const { s } = worker(8, 30);
+  const ev = eventById('usahawan-2');
+  s.path = { niaga: 60 };
+  assert.equal(ev.when(s), false); // step 1 first
+  s.fate = { usahawan: 1 };
+  assert.equal(ev.when(s), true);
+  s.path.niaga = 40;
+  assert.equal(ev.when(s), false); // too weak a tendency (STEP_AT[2] = 50)
+  s.path.niaga = 60;
+  s.fateWait = { usahawan: s.age + 1 };
+  assert.equal(ev.when(s), false); // put off
+  s.fateWait = {};
+  s.jail = 2;
+  assert.equal(ev.when(s), false);
+  s.jail = 0;
+  s.fate.usahawan = 2;
+  assert.equal(ev.when(s), false); // done
+  // The random draw never offers a step: life.js asks them on their own (fateEvent).
+  assert.ok(TAKDIR_EVENTS.every((e) => !e.sure && e.takdir));
+});
+
+/** Takes `d` up its three steps with the first choice each time; whether it got to the top. */
+function climb(d, seed) {
+  const rng = rngOf(seed);
+  const s = newLife(rng, { eth: 'melayu', gender: 'L' });
+  Object.assign(s, { karma: 90, money: 500000, followers: 2000000 });
+  Object.assign(s.stats, { health: 95, smarts: 95, looks: 95, happy: 80 });
+  Object.assign(s.edu, { stage: 'tamat', degree: true, course: MBBS });
+  s.path = { [d.track]: 100 };
+  s.job = { id: 'ptd', title: 'x', org: 'x', salary: 5500, years: 10, promoted: false };
+  for (let n = 1; n <= 3; n++) {
+    const ev = eventById(`${d.id}-${n}`);
+    for (let tries = 0; tries < 30 && (s.fate[d.id] ?? 0) < n; tries++) {
+      s.age = Math.min(ev.max, Math.max(ev.min, 25 + n * 5));
+      s.fateWait = {};
+      s.path[d.track] = 100;
+      if (!ev.when(s)) return false;
+      s.pending = { kind: 'event', id: ev.id };
+      choose(s, 0, rng);
+      if (!s.alive || s.jail) return false;
+    }
+    if (s.job) s.job.years = 10;
+  }
+  return s.fate[d.id] === 3 && s.job?.id === d.jobs[2] && s.log.at(-1).tone === 'takdir';
+}
+
+test('takdir: every future can be climbed to the top, and its post comes with it', () => {
+  for (const d of DESTINIES) {
+    assert.ok([1, 2, 3, 4, 5, 6, 7, 8].some((seed) => climb(d, seed)), d.id);
+  }
+});
+
+test('takdir: a career post is the best post; a crime post never is, and costs points', () => {
+  const { s, rng } = worker(9, 40);
+  s.best = 'jurujual';
+  const h = helpers(s, rng);
+  h.fate('scammer', 2);
+  assert.equal(s.job.id, 'scammer');
+  assert.equal(s.best, 'jurujual');
+  const scored = lifeScore(s);
+  assert.equal(scored.parts.find(([k]) => k === 'Takdir')[1], 0);
+  assert.equal(scored.parts.find(([k]) => k === 'Padah')[1], -2 * SCORE.fateCrime);
+  h.fate('usahawan', 3);
+  assert.equal(s.best, 'tauke');
+  assert.equal(lifeScore(s).parts.find(([k]) => k === 'Takdir')[1], SCORE.fateMax);
+  // KWSP is a career's: a syndicate pays none.
+  const kwsp = s.kwsp;
+  h.post('scammer');
+  ageUp(s, rng);
+  if (!s.jail) assert.equal(s.kwsp, kwsp);
+});
+
+test('takdir: prison takes the post, half the cash and the name; nothing to do inside; then out', () => {
+  const { s, rng } = worker(10, 30);
+  s.money = 10000;
+  s.path = { licik: 60 };
+  helpers(s, rng).jail(3);
+  assert.equal(s.job, null);
+  assert.equal(s.record, true);
+  assert.equal(s.money, 5000);
+  assert.equal(activityBlock(s, ACTIVITIES[0]), JAILED);
+  assert.equal(jobBlock(s, jobById('rider')), JAILED);
+  assert.equal(findPartner(s, rng).ok, false);
+  const inside = new Set(PRISON.map((e) => e.id));
+  for (let i = 0; i < 3; i++) {
+    if (s.pending) choose(s, 0, rng);
+    ageUp(s, rng);
+    if (s.jail && s.pending?.kind === 'event') assert.ok(inside.has(s.pending.id), s.pending.id);
+  }
+  assert.equal(s.jail, 0);
+  assert.equal(s.jailed, 3);
+  assert.equal(s.path.licik, 40);
+  assert.ok(s.log.some((l) => /Bebas!/.test(l.text)));
+  assert.equal(activityBlock(s, ACTIVITIES[0]), '');
+  // A prison event comes only to a life inside.
+  for (const e of PRISON) assert.equal(e.when({ ...s, jail: 0 }), false, e.id);
+});
+
+test('takdir: the dark paths end in prison more often than not within ten years', () => {
+  for (const id of ['scammer', 'samseng']) {
+    const caught = rate(120, (seed) => {
+      const { s } = worker(seed, 25);
+      s.path = { [id === 'scammer' ? 'licik' : 'samseng']: 60 };
+      s.fate = { [id]: 2 };
+      s.job = { id, title: 'x', org: 'x', salary: 6000, years: 0, promoted: false };
+      return s;
+    }, (s, rng) => {
+      for (let i = 0; i < 10 && s.alive; i++) {
+        if (s.pending) choose(s, 0, rng);
+        else ageUp(s, rng);
+      }
+      return s.jailed > 0 || !s.alive;
+    });
+    assert.ok(caught > 120 * 0.5, `${id}: ${caught} of 120`);
+  }
+});
+
+test('takdir: in lives played without a plan, a future is rare; keeping at one thing opens it', () => {
+  const top = Object.fromEntries(DESTINIES.map((d) => [d.id, 0]));
+  for (let seed = 1; seed <= 150; seed++) {
+    const rng = rngOf(seed * 13);
+    const s = liveOut(newLife(rng, {}), rng, (x) => (seed % pendingChoices(x).length));
+    for (const d of DESTINIES) if (s.fate[d.id] === 3) top[d.id]++;
+  }
+  for (const [id, n] of Object.entries(top)) assert.ok(n < 15, `${id}: the top in ${n} of 150`);
+  // Music every year from 7: a singer's future opens for most.
+  const sings = rate(40, (seed) => newLife(rngOf(seed * 17), {}), (s, rng) => {
+    liveOut(s, rng, () => 0, (x) => { if (x.alive && !x.pending && x.age < 30) activity(x, 'muzik', rng); });
+    return (s.fate.popstar ?? 0) >= 1;
+  });
+  assert.ok(sings > 40 * 0.4, `${sings} of 40`);
+});
+
+test('takdir: medicine is offered only to the Sains Tulen stream', () => {
+  const offered = (stream) => {
+    let n = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const rng = rngOf(seed);
+      const s = newLife(rng, {});
+      s.edu.stream = stream;
+      results(s, rng, 9, 95);
+      if (s.pending.course === 'mbbs' || s.pending.private?.course === 'mbbs') n++;
+    }
+    return n;
+  };
+  assert.equal(offered('sastera'), 0);
+  assert.equal(offered(undefined), 0);
+  assert.ok(offered('sains') > 0);
+});
+
+test('takdir: the heir starts on the parent\'s strongest tendency; a parent in prison costs the name', () => {
+  const rng = rngOf(11);
+  const s = newLife(rng, { gender: 'L' });
+  s.age = 50;
+  s.family.push({ id: 'k1', role: 'Anak lelaki', name: 'Ali', gender: 'L', age: 20, alive: true, bond: 80, job: '' });
+  Object.assign(s, { alive: false, path: { niaga: 80, licik: 90, seni: 40 }, jailed: 2 });
+  const next = continueAs(s, 'k1', rng, 2060);
+  assert.deepEqual(next.path, { niaga: HEIR_PATH }); // never the dark one
+  assert.equal(next.karma, 40);
+  assert.ok(next.log.some((l) => /pernah dipenjara/.test(l.text)));
+});
+
+test('takdir: the memorial tells the future reached, its title, and how the life is remembered', () => {
+  const { s, rng } = worker(12, 60);
+  assert.equal(fateLine(s), '');
+  assert.equal(topFate(s), null);
+  const h = helpers(s, rng);
+  h.fate('pemimpin', 1);
+  h.fate('pemimpin', 2);
+  h.fate('pemimpin', 3);
+  assert.equal(fateLine(s), 'Menteri (puncak)');
+  assert.equal(honorTitle(s), 'Tan Sri');
+  assert.equal(legacyWord(s), 'Pemimpin negara yang duduk di Kabinet');
+  // A summit and a crime at once: the career is told first, prison takes the title.
+  h.fate('scammer', 3);
+  h.jail(4);
+  assert.equal(fateLine(s), 'Menteri (puncak), dipenjara 4 tahun');
+  assert.equal(honorTitle(s), '');
+  for (const t of LEGACY_TRAITS) if (t.score(s) > 0) assert.ok(!/ dan /.test(t.words(s)), t.id);
+});
+
+test('takdir: the yearly risks have their shape and only fit a life on that path', () => {
+  const plain = worker(13, 40).s;
+  for (const r of TAKDIR_KESAN) {
+    assert.ok(KESAN.includes(r), r.id);
+    if (r.id === 'pengikut-bertambah') continue;
+    assert.equal(r.when(plain, helpers(plain, rngOf(1))), false, `${r.id} fits a plain life`);
+  }
+});
+
+test('takdir: a future\'s post gets none of an office worker\'s events (overtime, a layoff, the company bonus)', () => {
+  const OFFICE = ['kerja-lebih-masa', 'diberhentikan', 'bonus'];
+  for (const j of JOBS.filter((x) => x.destiny)) {
+    const { s } = worker(14, 30);
+    s.job = { id: j.id, title: j.title, org: j.org, salary: j.salary, years: 3, promoted: false };
+    for (const id of OFFICE) assert.equal(eventById(id).when(s), false, `${id} for ${j.id}`);
+  }
+  const { s } = worker(14, 30); // a car salesman still has a boss
+  for (const id of OFFICE) assert.equal(eventById(id).when(s), true, id);
+});
+
+test('a boss and an office only for a job that has them: not a founder, nor a future\'s post', () => {
+  for (const id of ['startup', 'burger', 'tauke', 'menteri', 'atlet', 'scammer']) {
+    const { s, rng } = worker(15, 35);
+    const j = jobById(id);
+    s.job = { id, title: j.title, org: j.org, salary: j.salary, years: 3, promoted: false };
+    assert.equal(eventById('kerja-lebih-masa').when(s), false, id);
+    assert.doesNotMatch(eventText(s, eventById('yang-ditolong')), /pejabat/, id);
+    for (let seed = 1; seed <= 40; seed++) {
+      s.done = [];
+      activity(s, 'kursus', rngOf(seed));
+    }
+    assert.ok(!s.log.some((l) => /dipuji bos/.test(l.text)), id);
+  }
+  const { s } = worker(15, 35); // a car salesman has both
+  assert.match(eventText(s, eventById('yang-ditolong')), /pejabat/);
 });

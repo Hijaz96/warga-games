@@ -17,6 +17,7 @@
 // life.js; the same helpers serve aktiviti.js and kesan.js). Text marks bold with *stars*.
 
 import { JOBS } from './data.js';
+import { TAKDIR_EVENTS, PRISON } from './takdir.js';
 
 // The first years (1 to 4): a toddler's life, the Malay ways of welcoming a child (Melayu only),
 // and the government's help for babies and small children: free immunisation at the Klinik
@@ -264,10 +265,10 @@ const GROWING_UP = [
   },
   {
     id: 'lumba-haram', parents: 'any', min: 15, max: 17,
-    title: 'Lumba motor malam minggu',
-    text: 'Kawan-kawan ajak membonceng motor ke jalan besar untuk tengok dan sertai lumba haram malam ini.',
+    title: 'Malam minggu penuh adrenalin',
+    text: 'Kawan-kawan mengajak anda membonceng motor ke jalan besar untuk menyaksikan dan menyertai perlumbaan malam ini.',
     choices: [
-      { label: 'Ikut membonceng', do: (h) => { h.karma(-4); if (h.chance(0.25)) { h.stat('health', -25); h.stat('happy', -10); return 'Motor terbabas di selekoh. Anda *patah tangan* dan bermalam di wad.'; } if (h.chance(0.3)) { h.stat('happy', -8); return 'Polis buat sekatan. Mak ayah dipanggil ke balai pukul 2 pagi.'; } h.stat('happy', 6); return 'Laju dan mendebarkan. Nasib baik balik dengan selamat.'; } },
+      { label: 'Ikut keseronokan malam ini', do: (h) => { h.path('samseng', 6); h.karma(-4); if (h.chance(0.25)) { h.stat('health', -25); h.stat('happy', -10); return 'Motor terbabas di selekoh. Anda *patah tangan* dan bermalam di wad.'; } if (h.chance(0.3)) { h.stat('happy', -8); return 'Polis buat sekatan. Mak ayah dipanggil ke balai pukul 2 pagi.'; } h.stat('happy', 6); return 'Laju dan mendebarkan. Nasib baik balik dengan selamat.'; } },
       { label: 'Tak nak, tidur rumah', do: (h) => { h.stat('health', 1); h.karma(2); return 'Esoknya dengar cerita ada yang kemalangan. Anda bersyukur.'; } },
       { label: 'Tengok dari jauh sahaja', do: (h) => { if (h.chance(0.2)) { h.stat('health', -10); h.stat('happy', -5); return 'Sebuah motosikal hilang kawalan dan *merempuh penonton* di tepi jalan. Anda tercedera.'; } h.stat('happy', 3); return 'Bunyi ekzos membingitkan. Polis datang, dan anda sempat lari pulang.'; } },
     ],
@@ -297,17 +298,17 @@ const GROWING_UP = [
     title: 'Cabaran viral',
     text: 'Satu cabaran berbahaya sedang tular. Kawan-kawan cabar anda buat dan rakam untuk media sosial.',
     choices: [
-      { label: 'Sahut cabaran', do: (h) => { if (h.chance(0.4)) { h.stat('health', -12); h.stat('happy', -4); return 'Anda tergelincir dan terseliuh. Video itu tular, tapi bukan sebab yang baik.'; } h.stat('happy', 6); h.stat('looks', 2); return 'Video anda dapat *50 ribu tontonan*. Keluarga tak tahu, dan lebih baik begitu.'; } },
-      { label: 'Rakam video menari sahaja', do: (h) => { h.stat('happy', 3); return 'Tarian anda comel. Selamat, dan tetap dapat banyak tanda suka.'; } },
+      { label: 'Sahut cabaran', do: (h) => { h.path('tular', 12); if (h.chance(0.4)) { h.stat('health', -12); h.stat('happy', -4); return 'Anda tergelincir dan terseliuh. Video itu tular, tapi bukan sebab yang baik.'; } h.stat('happy', 6); h.stat('looks', 2); return 'Video anda dapat *50 ribu tontonan*. Keluarga tak tahu, dan lebih baik begitu.'; } },
+      { label: 'Rakam video menari sahaja', do: (h) => { h.path('tular', 8); h.path('seni', 4); h.stat('happy', 3); return 'Tarian anda comel. Selamat, dan tetap dapat banyak tanda suka.'; } },
       { label: 'Laporkan video cabaran itu', do: (h) => { h.karma(3); h.stat('smarts', 2); h.stat('happy', -1); return 'Video itu diturunkan selepas ramai melapor. Ada kawan kata anda "skema".'; } },
     ],
   },
   {
     id: 'masuk-geng', min: 13, max: 17,
-    title: 'Diajak masuk geng',
-    text: 'Geng paling digeruni di sekolah ajak anda sertai mereka. Kata mereka, tiada siapa berani kacau ahli geng.',
+    title: 'Dipelawa menyertai geng',
+    text: 'Geng paling hebat di sekolah mengajak anda menyertai mereka. Kata mereka, ahli geng sentiasa dilindungi dan dihormati.',
     choices: [
-      { label: 'Masuk geng', do: (h) => { h.habit('lung', 8); h.stat('happy', 5); h.stat('smarts', -4); h.karma(-6); if (h.chance(0.3)) { h.stat('health', -10); return 'Geng anda bergaduh dengan geng sekolah lain. Anda *cedera* dan digantung sekolah.'; } return 'Rasa hebat berjalan di koridor, tapi kerja sekolah makin terabai.'; } },
+      { label: 'Sertai mereka', do: (h) => { h.path('samseng', 15); h.habit('lung', 8); h.stat('happy', 5); h.stat('smarts', -4); h.karma(-6); if (h.chance(0.3)) { h.stat('health', -10); return 'Geng anda bergaduh dengan geng sekolah lain. Anda *cedera* dan digantung sekolah.'; } return 'Rasa hebat berjalan di koridor, tapi kerja sekolah makin terabai.'; } },
       { label: 'Kekal dengan kawan lama', do: (h) => { h.stat('smarts', 2); h.karma(2); return 'Kawan lama mungkin tak hebat, tapi mereka ikhlas.'; } },
       { label: 'Laporkan geng kepada guru', do: (h) => { h.karma(4); h.stat('happy', -3); if (h.chance(0.3)) { h.stat('health', -6); return 'Geng itu tahu siapa yang melapor. Anda ditolak di tangga.'; } h.stat('smarts', 1); return 'Guru disiplin bertindak, dan kawasan sekolah jadi lebih selamat.'; } },
     ],
@@ -338,9 +339,9 @@ const GROWING_UP = [
     title: 'Tak terpilih wakil sekolah',
     text: 'Senarai pemain pasukan sekolah ditampal di papan kenyataan. Nama anda tiada.',
     choices: [
-      { label: 'Berlatih lebih keras', do: (h) => { h.stat('health', 5); if (h.chance(0.5)) { h.stat('happy', 6); return 'Jurulatih nampak usaha anda. Anda dipanggil jadi *pemain simpanan*!'; } h.stat('happy', -2); return 'Belum terpilih, tapi stamina anda jauh lebih baik.'; } },
-      { label: 'Cuba kelab lain', do: (h) => { h.stat('smarts', 3); h.stat('happy', 3); return 'Anda masuk Kelab Robotik. Rupanya anda berbakat!'; } },
-      { label: 'Jadi pengurus pasukan', do: (h) => { h.stat('smarts', 3); h.stat('happy', 4); h.karma(2); return 'Anda uruskan jadual dan air minuman pasukan. Jurulatih kata anda penting walaupun di luar padang.'; } },
+      { label: 'Berlatih lebih keras', do: (h) => { h.path('sukan', 8); h.stat('health', 5); if (h.chance(0.5)) { h.stat('happy', 6); return 'Jurulatih nampak usaha anda. Anda dipanggil jadi *pemain simpanan*!'; } h.stat('happy', -2); return 'Belum terpilih, tapi stamina anda jauh lebih baik.'; } },
+      { label: 'Cuba kelab lain', do: (h) => { h.path('cipta', 8); h.stat('smarts', 3); h.stat('happy', 3); return 'Anda masuk Kelab Robotik. Rupanya anda berbakat!'; } },
+      { label: 'Jadi pengurus pasukan', do: (h) => { h.path('pimpin', 10); h.stat('smarts', 3); h.stat('happy', 4); h.karma(2); return 'Anda uruskan jadual dan air minuman pasukan. Jurulatih kata anda penting walaupun di luar padang.'; } },
     ],
   },
   {
@@ -386,10 +387,10 @@ const inSchool = (s) => s.edu.stage === 'menengah';
 const TEEN = [
   {
     id: 'akaun-keldai', min: 16, max: 19,
-    title: 'Tawaran "pinjam akaun bank"',
-    text: 'Seorang kenalan di media sosial tawarkan *RM300* jika anda pinjamkan akaun bank dan kad ATM anda "untuk seminggu sahaja". Katanya untuk terima bayaran perniagaan.',
+    title: 'Peluang duit mudah',
+    text: 'Seorang kenalan di media sosial menawarkan *RM300* hanya untuk meminjamkan akaun bank dan kad ATM anda selama seminggu, bagi menerima bayaran perniagaannya.',
     choices: [
-      { label: 'Terima, duit senang', do: (h) => { h.karma(-10); if (h.chance(0.7)) { h.stat('happy', -15); return 'Akaun anda digunakan untuk *menipu mangsa*. Polis datang ke rumah: anda disiasat sebagai *akaun keldai* dan akaun dibekukan.'; } h.money(300); h.remember('akaun-keldai', 0.8); return 'Dapat RM300, tapi setiap kali telefon berbunyi, jantung anda berdegup kencang.'; } },
+      { label: 'Terima, rezeki mudah', do: (h) => { h.path('licik', 15); h.karma(-10); if (h.chance(0.7)) { h.stat('happy', -15); return 'Akaun anda digunakan untuk *menipu mangsa*. Polis datang ke rumah: anda disiasat sebagai *akaun keldai* dan akaun dibekukan.'; } h.money(300); h.remember('akaun-keldai', 0.8); return 'Dapat RM300, tapi setiap kali telefon berbunyi, jantung anda berdegup kencang.'; } },
       { label: 'Tolak dan sekat dia', do: (h) => { h.karma(4); h.stat('smarts', 2); return 'Anda kongsi amaran itu dalam kumpulan kelas. Seorang kawan hampir tertipu, nasib baik baca.'; } },
       { label: 'Lapor kepada bank dan polis', do: (h) => { h.karma(5); h.stat('smarts', 3); return 'Polis kata akaun keldai digunakan sindiket penipuan. Laporan anda membantu siasatan.'; } },
     ],
@@ -459,9 +460,9 @@ const TEEN = [
     title: '"Buat apa ambil SPM?"',
     text: 'Kawan-kawan berhenti datang sekolah. Mereka hantar barang dan jual di media sosial, dapat ratusan ringgit seminggu. "SPM tak penting," kata mereka.',
     choices: [
-      { label: 'Ponteng untuk buat duit', do: (h) => { h.money(h.int(400, 900)); h.stat('happy', 4); h.stat('smarts', -8); return 'Poket penuh, tapi kelas makin jauh ketinggalan. Cikgu kelas datang ke rumah.'; } },
+      { label: 'Ponteng untuk buat duit', do: (h) => { h.path('niaga', 6); h.money(h.int(400, 900)); h.stat('happy', 4); h.stat('smarts', -8); return 'Poket penuh, tapi kelas makin jauh ketinggalan. Cikgu kelas datang ke rumah.'; } },
       { label: 'Habiskan SPM dulu', do: (h) => { h.stat('smarts', 4); h.karma(2); return 'Anda pujuk seorang kawan kembali ke sekolah. Kalian ulang kaji bersama.'; } },
-      { label: 'Berniaga hujung minggu sahaja', do: (h) => { h.money(300); h.stat('smarts', 2); h.stat('happy', 3); return 'Hari biasa ke sekolah, hujung minggu berniaga. Duit poket ada, SPM pun selamat.'; } },
+      { label: 'Berniaga hujung minggu sahaja', do: (h) => { h.path('niaga', 12); h.money(300); h.stat('smarts', 2); h.stat('happy', 3); return 'Hari biasa ke sekolah, hujung minggu berniaga. Duit poket ada, SPM pun selamat.'; } },
     ],
   },
   {
@@ -489,7 +490,7 @@ const TEEN = [
     title: 'Trend penjagaan kulit',
     text: 'Pempengaruh kegemaran anda tunjuk rutin penjagaan kulit sepuluh langkah. Kawan-kawan sekelas semua dah beli.',
     choices: [
-      { label: 'Beli set penuh', do: (h) => { h.money(-280); if (h.chance(0.4)) { h.stat('looks', -3); h.stat('happy', -4); return 'Kulit muda anda tak tahan bahan kuat. *Naik ruam*, kena jumpa doktor.'; } h.stat('looks', 2); h.stat('happy', 3); return 'Rasa macam pempengaruh! Walaupun kulit memang dah elok.'; } },
+      { label: 'Beli set penuh', do: (h) => { h.path('tular', 6); h.money(-280); if (h.chance(0.4)) { h.stat('looks', -3); h.stat('happy', -4); return 'Kulit muda anda tak tahan bahan kuat. *Naik ruam*, kena jumpa doktor.'; } h.stat('looks', 2); h.stat('happy', 3); return 'Rasa macam pempengaruh! Walaupun kulit memang dah elok.'; } },
       { label: 'Cukup cuci muka dan pelindung matahari', do: (h) => { h.stat('looks', 2); h.karma(1); return 'Mudah, murah, dan doktor kulit pun setuju.'; } },
       { label: 'Tanya doktor di klinik', do: (h) => { h.money(-50); h.stat('looks', 3); h.stat('smarts', 2); return 'Doktor kata kulit remaja tak perlu sepuluh langkah. Jimat dan berkesan.'; } },
     ],
@@ -529,9 +530,9 @@ const TEEN = [
     title: 'Jual secara langsung',
     text: 'Anda nampak remaja lain jana pendapatan dengan jual barang secara siaran langsung. Anda ada idea jual kerepek buatan nenek.',
     choices: [
-      { label: 'Cuba jual secara langsung', do: (h, s) => { if (h.chance(0.3 + s.stats.looks / 300)) { const rm = h.int(500, 2000); h.money(rm); h.stat('happy', 8); return `Kerepek nenek *laku keras*! Untung RM${rm} sebulan.`; } h.stat('happy', -3); return 'Siaran pertama hanya tiga penonton: sepupu, nenek dan kawan baik. Tapi anda belajar banyak.'; } },
+      { label: 'Cuba jual secara langsung', do: (h, s) => { h.path('niaga', 10); h.path('tular', 6); if (h.chance(0.3 + s.stats.looks / 300)) { const rm = h.int(500, 2000); h.money(rm); h.stat('happy', 8); return `Kerepek nenek *laku keras*! Untung RM${rm} sebulan.`; } h.stat('happy', -3); return 'Siaran pertama hanya tiga penonton: sepupu, nenek dan kawan baik. Tapi anda belajar banyak.'; } },
       { label: 'Fokus belajar dulu', do: (h) => { h.stat('smarts', 3); return 'Idea itu anda simpan dalam buku nota untuk masa depan.'; } },
-      { label: 'Jual di sekolah dahulu', do: (h) => { const rm = h.int(60, 120); h.money(rm); h.stat('smarts', 2); h.stat('happy', 3); return `Kerepek habis dijual waktu rehat, untung *RM ${rm}*. Langkah pertama seorang usahawan!`; } },
+      { label: 'Jual di sekolah dahulu', do: (h) => { h.path('niaga', 12); const rm = h.int(60, 120); h.money(rm); h.stat('smarts', 2); h.stat('happy', 3); return `Kerepek habis dijual waktu rehat, untung *RM ${rm}*. Langkah pertama seorang usahawan!`; } },
     ],
   },
   {
@@ -559,9 +560,9 @@ const TEEN = [
     title: 'Kejohanan e-sukan',
     text: 'Pasukan permainan MOBA anda layak ke kejohanan e-sukan peringkat negeri. Tarikhnya seminggu sebelum peperiksaan.',
     choices: [
-      { label: 'Bertanding', do: (h) => { h.stat('smarts', -2); if (h.chance(0.35)) { h.money(500); h.stat('happy', 12); return 'Pasukan anda *juara negeri*! Hadiah RM500 seorang.'; } h.stat('happy', 3); return 'Tewas di separuh akhir, tapi dapat kenal ramai pemain hebat.'; } },
+      { label: 'Bertanding', do: (h) => { h.path('gamer', 15); h.stat('smarts', -2); if (h.chance(0.35)) { h.money(500); h.stat('happy', 12); return 'Pasukan anda *juara negeri*! Hadiah RM500 seorang.'; } h.stat('happy', 3); return 'Tewas di separuh akhir, tapi dapat kenal ramai pemain hebat.'; } },
       { label: 'Tarik diri, ulang kaji', do: (h) => { h.stat('smarts', 4); h.stat('happy', -3); return 'Kawan sepasukan kecewa, tapi markah peperiksaan anda membanggakan.'; } },
-      { label: 'Bertanding, ulang kaji dalam bas', do: (h) => { h.stat('smarts', 2); h.stat('happy', 6); h.stat('health', -3); return 'Tidur tak cukup, tapi pasukan anda masuk separuh akhir dan peperiksaan pun lulus.'; } },
+      { label: 'Bertanding, ulang kaji dalam bas', do: (h) => { h.path('gamer', 8); h.stat('smarts', 2); h.stat('happy', 6); h.stat('health', -3); return 'Tidur tak cukup, tapi pasukan anda masuk separuh akhir dan peperiksaan pun lulus.'; } },
     ],
   },
   {
@@ -713,7 +714,7 @@ const LOVE = [
   {
     id: 'ulang-tahun-kahwin', min: 22, max: 85, when: married,
     title: 'Ulang tahun perkahwinan',
-    text: 'Esok ulang tahun perkahwinan anda. Kerja pejabat pula bertimbun.',
+    text: 'Esok ulang tahun perkahwinan anda. Kerja pula sedang bertimbun.',
     choices: [
       { label: 'Sambut di hotel (RM600)', do: (h) => { h.money(-600); h.bond(12); h.stat('happy', 6); return 'Makan malam dan bermalam di hotel tepi pantai. Rasa macam bulan madu semula.'; } },
       { label: 'Sibuk, sambut lain kali', do: (h) => { h.stat('happy', -4); h.bond(-10); return 'Pasangan anda masak makanan kegemaran anda dan tunggu. Anda pulang pukul 11 malam.'; } },
@@ -1093,9 +1094,9 @@ const STAGES = [
     title: 'Unit beruniform',
     text: 'Setiap pelajar Tingkatan 1 mesti sertai satu unit beruniform dan satu kelab.',
     choices: [
-      { label: 'Kadet Polis atau KRS', do: (h) => { h.habit('fitness', 14); h.stat('health', 3); h.stat('happy', -1); return 'Kawad kaki setiap Rabu di tengah panas. Badan makin tegap.'; } },
-      { label: 'Pancaragam sekolah', do: (h) => { h.habit('fitness', 7); h.stat('happy', 4); return 'Anda bermain dram di perbarisan Hari Kebangsaan. Bangga!'; } },
-      { label: 'Kelab buku dan debat', do: (h) => { h.stat('smarts', 4); return 'Hujah anda makin tajam. Kawad? Cukuplah sekali-sekala.'; } },
+      { label: 'Kadet Polis atau KRS', do: (h) => { h.path('sukan', 6); h.habit('fitness', 14); h.stat('health', 3); h.stat('happy', -1); return 'Kawad kaki setiap Rabu di tengah panas. Badan makin tegap.'; } },
+      { label: 'Pancaragam sekolah', do: (h) => { h.path('seni', 8); h.habit('fitness', 7); h.stat('happy', 4); return 'Anda bermain dram di perbarisan Hari Kebangsaan. Bangga!'; } },
+      { label: 'Kelab buku dan debat', do: (h) => { h.path('pimpin', 8); h.path('tulis', 6); h.stat('smarts', 4); return 'Hujah anda makin tajam. Kawad? Cukuplah sekali-sekala.'; } },
     ],
   },
   {
@@ -1103,9 +1104,9 @@ const STAGES = [
     title: 'Aliran Tingkatan 4',
     text: 'Borang pemilihan aliran di atas meja. Pilihan ini menentukan subjek SPM anda.',
     choices: [
-      { label: 'Sains Tulen', do: (h, s) => { h.stream('sains'); if (s.stats.smarts < 55) { h.stat('happy', -6); return 'Fizik dan Matematik Tambahan rupanya sangat mencabar. Anda kena kerja lebih keras.'; } h.stat('smarts', 2); return 'Fizik, Kimia, Biologi, Matematik Tambahan. Laluan ke kejuruteraan dan perubatan.'; } },
-      { label: 'Perakaunan', do: (h) => { h.stat('smarts', 3); h.stream('akaun'); h.habit('saving', 4); return 'Prinsip Perakaunan, Ekonomi dan Perniagaan. Anda mula faham kira-kira duit.'; } },
-      { label: 'Sastera', do: (h) => { h.stream('sastera'); h.stat('happy', 3); return 'Geografi, Kesusasteraan dan Seni. Dunia terasa lebih luas.'; } },
+      { label: 'Sains Tulen', do: (h, s) => { h.path('rawat', 6); h.path('cipta', 6); h.stream('sains'); if (s.stats.smarts < 55) { h.stat('happy', -6); return 'Fizik dan Matematik Tambahan rupanya sangat mencabar. Anda kena kerja lebih keras.'; } h.stat('smarts', 2); return 'Fizik, Kimia, Biologi, Matematik Tambahan. Laluan ke kejuruteraan dan perubatan.'; } },
+      { label: 'Perakaunan', do: (h) => { h.path('niaga', 6); h.stat('smarts', 3); h.stream('akaun'); h.habit('saving', 4); return 'Prinsip Perakaunan, Ekonomi dan Perniagaan. Anda mula faham kira-kira duit.'; } },
+      { label: 'Sastera', do: (h) => { h.path('tulis', 8); h.stream('sastera'); h.stat('happy', 3); return 'Geografi, Kesusasteraan dan Seni. Dunia terasa lebih luas.'; } },
     ],
   },
   {
@@ -1375,10 +1376,14 @@ const HUTANG = [
 // a relative's voice cloned by AI. The middle years: chest pain on the stairs, the KWSP
 // Akaun Fleksibel, land left undivided after the parents die. Old age: a stroke (the golden
 // hour), a festival without the children, a partner who needs care.
+// An employee with a boss: not a civil servant, a gig rider, one's own business, nor a future's
+// post (takdir.js: an athlete, a minister, a singer, a syndicate), whose year is its own.
 const employed = (s) => {
   const j = s.job && JOBS.find((x) => x.id === s.job.id);
-  return Boolean(j) && !j.gov && !j.gig && !j.capital;
+  return Boolean(j) && !j.gov && !j.gig && !j.capital && !j.destiny;
 };
+/** Any post but a future's (a company's year-end bonus is not a minister's or a syndicate's). */
+const ordinaryJob = (s) => Boolean(s.job) && !JOBS.find((x) => x.id === s.job.id)?.destiny;
 const orphan = (s) => !s.family.some((p) => (p.id === 'ibu' || p.id === 'bapa') && p.alive);
 const hasIll = (s, id) => (s.conditions ?? []).some((c) => c.id === id);
 const FESTIVAL = { melayu: 'Pagi raya', cina: 'Malam Tahun Baharu Cina', india: 'Pagi Deepavali', borneo: 'Pagi Gawai' };
@@ -1670,11 +1675,11 @@ const ECHOES = [
   {
     id: 'yang-ditolong', min: 23, max: 65, ...echo('tolong-orang', 5, 15),
     title: 'Wajah yang dikenali',
-    text: (s) => (atWork(s)
+    text: (s) => (employed(s)
       ? 'Pengarah baharu syarikat masuk ke pejabat untuk sesi perkenalan. Anda terpaku: dialah lelaki yang kereta rosaknya anda tolong di jalan gelap bertahun-tahun dulu.'
       : 'Di sebuah kedai kopi, seorang lelaki berkemeja kemas asyik memandang anda. Dialah lelaki yang kereta rosaknya anda tolong di jalan gelap bertahun-tahun dulu.'),
     choices: [
-      { label: 'Tegur dia dahulu', do: (h, s) => { h.stat('happy', 8); if (h.raise(0.1)) return 'Dia ketawa besar dan memeluk anda. Minggu berikutnya, *gaji anda naik 10%*: "Orang yang berhenti menolong, itulah yang saya mahu dalam pasukan."'; h.money(2000); return 'Dia ketawa besar dan berkeras belanja anda. Sebelum pulang, dia selitkan sampul berisi *RM2,000*: "Hutang budi dibayar budi."'; } },
+      { label: 'Tegur dia dahulu', do: (h, s) => { h.stat('happy', 8); if (employed(s) && h.raise(0.1)) return 'Dia ketawa besar dan memeluk anda. Minggu berikutnya, *gaji anda naik 10%*: "Orang yang berhenti menolong, itulah yang saya mahu dalam pasukan."'; h.money(2000); return 'Dia ketawa besar dan berkeras belanja anda. Sebelum pulang, dia selitkan sampul berisi *RM2,000*: "Hutang budi dibayar budi."'; } },
       { label: 'Biar dia yang ingat sendiri', do: (h) => { h.stat('happy', 5); h.karma(2); return 'Dia memandang lama, kemudian tersenyum: "Awak... jalan kampung tu, kan?" Kenangan itu dikongsi sambil minum kopi.'; } },
       { label: 'Pura-pura tak kenal', do: (h) => { h.stat('happy', -1); h.stat('smarts', 1); return 'Anda tunduk dan berlalu. Budi tak perlu dibalas, fikir anda.'; } },
     ],
@@ -1692,7 +1697,7 @@ const ECHOES = [
   {
     id: 'pembuli-kembali', min: 25, max: 60, ...echo('pembuli', 12, 20),
     title: 'Wajah dari zaman sekolah',
-    text: (s) => (atWork(s)
+    text: (s) => (ordinaryJob(s)
       ? 'Anda duduk dalam panel temu duga. Calon seterusnya masuk, dan anda kenal wajah itu: ketua kumpulan yang dulu mengejek dan meminta duit belanja anda di sekolah.'
       : 'Di pasar malam, seseorang menegur anda dengan malu-malu. Anda kenal wajah itu: ketua kumpulan yang dulu mengejek dan meminta duit belanja anda di sekolah.'),
     choices: [
@@ -1765,6 +1770,8 @@ const ECHOES = [
 
 export const EVENTS = [
   ...ECHOES,
+  ...TAKDIR_EVENTS,
+  ...PRISON,
   ...TODDLER,
   ...GROWING_UP,
   ...TEEN,
@@ -1809,9 +1816,9 @@ export const EVENTS = [
     title: 'Pertandingan pidato',
     text: 'Cikgu Bahasa Melayu mahu anda mewakili kelas dalam pertandingan pidato.',
     choices: [
-      { label: 'Terima cabaran', do: (h, s) => { h.stat('smarts', 4); h.stat('looks', 2); if (s.stats.smarts >= 70 && h.chance(0.5)) { h.stat('happy', 10); return 'Anda dinobatkan *johan pidato* peringkat daerah!'; } return 'Gemuruh, tapi anda habiskan pidato dengan baik.'; } },
+      { label: 'Terima cabaran', do: (h, s) => { h.path('pimpin', 12); h.stat('smarts', 4); h.stat('looks', 2); if (s.stats.smarts >= 70 && h.chance(0.5)) { h.stat('happy', 10); return 'Anda dinobatkan *johan pidato* peringkat daerah!'; } return 'Gemuruh, tapi anda habiskan pidato dengan baik.'; } },
       { label: 'Tolak dengan sopan', do: (h) => { h.stat('happy', 1); return 'Anda jadi penonton sahaja kali ini.'; } },
-      { label: 'Cadangkan kawan yang lebih petah', do: (h) => { h.karma(3); h.stat('happy', 2); h.stat('smarts', 1); return 'Kawan anda menang tempat kedua dan berterima kasih atas sokongan anda.'; } },
+      { label: 'Cadangkan kawan yang lebih petah', do: (h) => { h.path('pimpin', 3); h.karma(3); h.stat('happy', 2); h.stat('smarts', 1); return 'Kawan anda menang tempat kedua dan berterima kasih atas sokongan anda.'; } },
     ],
   },
   {
@@ -1836,11 +1843,11 @@ export const EVENTS = [
   },
   {
     id: 'dompet', min: 15, max: 75,
-    title: 'Dompet tercicir di bazar',
-    text: 'Di bazar Ramadan anda ternampak dompet tebal berisi RM450 tercicir di tepi jalan.',
+    title: 'Rezeki di bazar',
+    text: 'Di bazar Ramadan anda terjumpa dompet tebal berisi RM450 di tepi jalan.',
     choices: [
       { label: 'Serahkan kepada polis', do: (h) => { h.karma(10); h.stat('happy', 6); h.remember('dompet-pulang', 0.6); if (h.chance(0.35)) { const rm = h.int(5, 20) * 10; h.money(rm); return `Pemiliknya datang ke balai dan berkeras beri anda *RM${rm}* sebagai tanda terima kasih. Rezeki orang jujur!`; } return 'Pemiliknya sangat bersyukur dan mendoakan rezeki anda.'; } },
-      { label: 'Ambil duitnya', do: (h) => { h.money(450); h.karma(-15); h.stat('happy', 2); h.remember('dompet-ambil', 0.7); return 'Anda ambil *RM450* senyap-senyap. Hati rasa tak sedap.'; } },
+      { label: 'Anggap rezeki terpijak', do: (h) => { h.path('licik', 10); h.money(450); h.karma(-15); h.stat('happy', 2); h.remember('dompet-ambil', 0.7); return 'Anda ambil *RM450* senyap-senyap. Hati rasa tak sedap.'; } },
       { label: 'Cari pemiliknya sendiri', do: (h) => { h.karma(10); h.stat('happy', 6); h.stat('smarts', 2); h.remember('dompet-pulang', 0.7); return 'Anda jejak nama pada kad pengenalan di media sosial dan pulangkan sendiri. Dia tak henti berterima kasih.'; } },
     ],
   },
@@ -1886,8 +1893,8 @@ export const EVENTS = [
   },
   {
     id: 'cepat-kaya', min: 22, max: 65, when: (s) => s.money >= 3000,
-    title: 'Pelaburan "cepat kaya"',
-    text: 'Seorang kenalan di media sosial menawarkan pelaburan dengan janji untung 300% dalam seminggu.',
+    title: 'Peluang pelaburan istimewa',
+    text: 'Seorang kenalan di media sosial menawarkan pelaburan eksklusif dengan pulangan 300% dalam seminggu.',
     choices: [
       { label: 'Abaikan dan sekat', do: (h) => { h.stat('smarts', 4); return 'Anda terselamat daripada perangkap penipu.'; } },
       { label: 'Laburkan RM3,000', do: (h) => { if (h.chance(0.15)) { h.money(3000); return 'Nasib baik! Anda sempat keluarkan *RM6,000* sebelum skim itu lesap.'; } h.money(-3000); h.stat('happy', -12); return 'Skim itu lesap. *RM3,000* anda hilang begitu sahaja.'; } },
@@ -1946,7 +1953,7 @@ export const EVENTS = [
     ],
   },
   {
-    id: 'bonus', min: 20, max: 60, when: (s) => Boolean(s.job),
+    id: 'bonus', min: 20, max: 60, when: ordinaryJob,
     title: 'Bonus akhir tahun',
     text: 'Syarikat untung besar dan semua pekerja dapat bonus dua bulan gaji.',
     choices: [
@@ -1957,11 +1964,11 @@ export const EVENTS = [
   },
   {
     id: 'jualan-berlapis', min: 20, max: 60,
-    title: 'Ajakan skim jualan berlapis',
-    text: 'Kawan lama ajak sertai perniagaan jualan berlapis. Yuran masuk RM2,000, "boleh pencen awal".',
+    title: 'Peluang perniagaan kawan lama',
+    text: 'Kawan lama mengajak anda menyertai perniagaan jualan berlapis yang sedang berkembang. Yuran masuk RM2,000, "boleh pencen awal".',
     choices: [
       { label: 'Tolak baik-baik', do: (h) => { h.stat('happy', -1); return 'Kawan merajuk sekejap. Duit anda selamat.'; } },
-      { label: 'Sertai, RM2,000', do: (h) => { h.stat('smarts', -1); if (h.chance(0.2)) { h.money(3000); return 'Anda berjaya rekrut ramai orang dan untung *RM3,000*.'; } h.money(-2000); h.stat('happy', -8); return 'Stok produk bertimbun di bilik. Duit tak kembali.'; } },
+      { label: 'Sertai, RM2,000', do: (h) => { h.path('licik', 8); h.stat('smarts', -1); if (h.chance(0.2)) { h.money(3000); return 'Anda berjaya rekrut ramai orang dan untung *RM3,000*.'; } h.money(-2000); h.stat('happy', -8); return 'Stok produk bertimbun di bilik. Duit tak kembali.'; } },
       { label: 'Beli produknya sekali, jaga hati', do: (h) => { h.money(-150); h.stat('happy', 1); h.karma(1); return 'Sebotol jus "ajaib" RM150. Kawan gembira, poket menangis sedikit.'; } },
     ],
   },
@@ -1992,7 +1999,20 @@ export const EVENTS = [
     choices: [
       { label: 'Tegur baik-baik', do: (h) => { h.karma(3); if (h.chance(0.6)) { h.stat('happy', 4); return 'Jiran minta maaf dan hantar sepinggan kuih esoknya.'; } h.stat('happy', -4); return 'Jiran tarik muka. Karaoke makin kuat.'; } },
       { label: 'Lapor kepada persatuan penduduk', do: (h) => { h.stat('happy', 2); return 'Persatuan bagi amaran. Malam kembali sunyi.'; } },
-      { label: 'Sertai karaoke mereka', do: (h) => { h.stat('happy', 6); h.karma(2); h.stat('health', -1); return 'Lagu P. Ramlee sampai tengah malam. Jiran jadi kawan baik!'; } },
+      { label: 'Sertai karaoke mereka', do: (h) => { h.path('seni', 4); h.stat('happy', 6); h.karma(2); h.stat('health', -1); return 'Lagu P. Ramlee sampai tengah malam. Jiran jadi kawan baik!'; } },
+    ],
+  },
+  {
+    // Power and the envelope: a civil servant or an elected one is offered a bribe (takdir.js:
+    // the SPRM comes for a crooked streak).
+    id: 'sogokan', min: 24, max: 60, weight: 0.5,
+    when: (s) => Boolean(s.job) && (Boolean(JOBS.find((j) => j.id === s.job.id)?.gov) || ['adun', 'menteri'].includes(s.job.id)),
+    title: 'Tanda penghargaan',
+    text: 'Seorang kontraktor meninggalkan sampul surat tebal di atas meja anda. "Sekadar tanda terima kasih atas kerjasama," katanya, sambil menyebut tender yang akan dibuka minggu depan.',
+    choices: [
+      { label: 'Terima tanda penghargaan', do: (h) => { const rm = h.int(20, 60) * 1000; h.money(rm); h.path('licik', 12); h.karma(-10); h.stat('happy', 2); return `Isinya *${h.rm(rm)}*. Tender itu jatuh kepada kontraktor tersebut.`; } },
+      { label: 'Pulangkan dengan tegas', do: (h) => { h.path('tadbir', 5); h.karma(6); h.stat('happy', 2); return 'Anda pulangkan sampul itu tanpa membukanya. Integriti tidak boleh dibeli.'; } },
+      { label: 'Lapor kepada SPRM', do: (h) => { h.path('tadbir', 8); h.karma(8); h.stat('happy', -2); h.stat('smarts', 1); return 'SPRM memasang perangkap. Kontraktor itu ditahan, dan anda dipuji kerana berani.'; } },
     ],
   },
   {

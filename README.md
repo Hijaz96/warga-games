@@ -1262,17 +1262,18 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - The dead are named by their ethnicity (`honorific`): Allahyarham or Allahyarhamah, with
   Al-Fatihah, for a Melayu; Mendiang, with "Semoga bersemadi dengan aman", for everyone else
   (a person is named by their own ethnicity, kept with them). The memorial heads the name with it.
-- The memorial's "Dikenang sebagai" is told from how the life was lived, not a fixed line
-  (`legacyWord`).
-  - **Who they were:** "Pesara Guru", a job title, a course still being studied, a graduate,
-    or a child who died young.
-  - **The two strongest marks of their lifestyle** (`LEGACY_TRAITS`): what they did year after
+- The memorial's "Dikenang sebagai" is one short phrase from how the life was lived, not a
+  fixed line (`legacyWord`):
+  - **A future reached** (takdir) says it all: "Wira sukan yang membawa pulang pingat".
+  - **Else who they were and the strongest mark of their lifestyle** (`LEGACY_TRAITS`):
+    "Pesara Guru, kuat bersukan hingga ke tua". Who: a job title, a pension, a course still
+    being studied, a graduate, or a child who died young. The marks: what they did year after
     year in Aktiviti (counted in `s.tally`: gym and futsal, hiking, worship, charity, books,
     cooking, travel, the mamak, sweet drinks, games, shopping, gambling, racing, vape), their
-    habits (a smoker, sugar, saving, debt, bankruptcy, Ah Long), a police record, wealth, many
-    children, divorces, a faithful marriage, pets, a long life, or the Dean's list.
-  - **What others felt (karma):** for example, "Pesara Guru, kuat bersukan hingga ke tua dan
-    kuat beribadat, tak lekang dari masjid; insan mulia, disenangi semua".
+    habits (a smoker, sugar, saving, debt, bankruptcy, Ah Long), a police record or prison,
+    wealth, many children, divorces, a faithful marriage, pets, a long life, or the Dean's list.
+  - **Else who they were and what others felt** (karma), for a grown-up: "Pesara Guru yang
+    dihormati".
 - Love, from 18: look for a partner (Keluarga tab) or let mak find one (dijodohkan). A partner
   is always of the player's own ethnicity (`meetPartner`). From 19 to 29 a proposal may come.
   A partner proposes (`dilamar`): a man asks a woman, and a woman asks a man rather than wait.
@@ -1295,7 +1296,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   bond; brushing it off lowers it, and a low bond can end in a break-up.
 - Children (Rancang anak, once a year when married): about one couple in seven (`INFERTILE`)
   can never conceive on their own, found out only by trying; the rest conceive with a chance
-  that falls with the mother's age (70% under 30, 60%, 45%, 25% to 45, none after). After three
+  that falls with the mother's age (70% under 30, 60%, 45%, 25% to 45, none after). Trying is
+  free; a birth is paid when the baby comes (`BIRTH`: a government hospital RM500, or a private
+  one RM6,000 with three times its price in hand), even in debt, after IVF too. After three
   years without a child the doctor explains, and two more ways open: IVF (RM20,000, 40% under 35,
   less with age, in place of trying that year) and adoption through the Jabatan Kebajikan
   Masyarakat (RM2,000, sometimes a waiting list; a child up to 3, named "bin/binti Abdullah" in a
@@ -1326,10 +1329,16 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   holiday, community work after retiring, a kebun, grandchildren, stories for them, the wasiat,
   and frailty in the late 80s. Retiring brings a farewell ceremony; a UiTM graduate's
   convocation is at Dewan Agung Tuanku Canselor.
+- Prices rise (`PRICE_RISE`, `priced`): the activities, a birth, cars and houses (`priceOf`) and IVF
+  (`ivfCost`) go up 10% every 5 years from
+  18 (from the age an heir is taken up, as the pay starts afresh too; an old save from where it
+  is), to RM10. The diary says so that year, and the Aktiviti tab shows how far ("harga naik 21%").
+  A salary keeps up through its yearly raise (4%).
 - Activities (`ACTIVITIES` in `js/aktiviti.js`, once a year each, paid by the family under 18) are
   grouped on the Aktiviti tab by what they are (`ACTIVITY_GROUPS`: Sukan dan riadah, Makan dan
   minum, Diri dan penampilan, Hiburan dan percutian, Wang dan gaya hidup, Ilmu dan masyarakat), so
-  the good and the bad sit side by side. A row shows only a plain hint and the price: nothing says
+  the good and the bad sit side by side. A row shows only a plain hint, the price for the year and
+  how often (`freq`: "Setiap minggu", "2× setahun"): nothing says
   what an activity does or risks, and the notice after it says only "<name>: selesai" (or what
   happened: an injury, a win, a fine). The player learns from the diary, the stats and the
   Pemantau gaya hidup. Behind them (`kind`, not shown), healthy: the clinic, sleeping early
@@ -1343,6 +1352,33 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   a smoker), online gambling (35% a win, else a loss and sometimes chasing it; 6% a police fine of
   RM5,000; a loss on average), 4D at a licensed outlet (from 21, not for a Melayu), and illegal
   racing (a motorcycle needed, to 40: 2% death, 12% a crash, 10% Ops Samseng Jalanan).
+- Takdir (`js/takdir.js`): what a life does builds tendencies (`TRACKS`, `s.path`, 0 to 100),
+  shown from 15 on the Kerjaya tab's Hala tuju with a level word (Berputik, Berkembang,
+  Menonjol): Jiwa usahawan, Bakat memimpin, Bakat mentadbir, Bakat seni, Pengaruh media sosial,
+  Licik, Bakat sukan, Jiwa pendakwah, Jiwa penyembuh, Darah samseng, Bakat menulis, Air tangan,
+  Minda pencipta, Refleks gamer. Event choices (the pidato, selling kerepek, a viral challenge,
+  keeping a wallet's cash, joining a gang), activities (`path` on an activity: music, sport,
+  writing, cooking, gaming; and new ones: berniaga, persatuan, kandungan media sosial, kelas
+  agama, menulis, a "pelaburan" scam, lepak dengan geng), studying, clubs and years in a post
+  all feed them. A strong tendency opens the three steps of a future (`DESTINIES`), each a
+  milestone event (`TAKDIR_EVENTS`, asked half the years one fits, on top of the year's other
+  events) with a turn-down choice; a no, or a try that fails, puts the step off a few years.
+  The 14 futures: Usahawan Berjaya, Pemimpin Negara (ADUN, Menteri), Pegawai Besar Kerajaan
+  (Gred 48, Pengarah, Ketua Setiausaha), Popstar, Pempengaruh (followers, `s.followers`), Atlet
+  Negara, Pendakwah Terkenal (Melayu), Doktor Pakar (needs the new Ijazah Perubatan, offered only
+  to the Sains Tulen stream), Sasterawan Negara, Chef Selebriti, Saintis Terbilang, Juara
+  E-sukan, and two dark ones, Scammer and Ketua Samseng. A step can bring its own post (`JOBS`
+  with `destiny`, never on the vacancy list); a dark post is not a career (no KWSP, never the
+  best post). Each future has its risks (`TAKDIR_KESAN`): a business that folds, a gossip
+  scandal, cancel culture, a career-ending injury, a doctor's burnout, food poisoning, a failed
+  grant, the SPRM for a crooked official, and for the dark paths an arrest (12% a year, 5% more
+  each year in it) or a gang fight. Prison (`s.jail`) takes the post, half the cash and the
+  name; inside, only prison events come and nothing else can be done; the release lowers the
+  dark tendencies. The memorial shows the Takdir reached (and the years in prison), a top
+  future gives Dato' or Tan Sri, and it leads Dikenang sebagai. An heir starts with a head
+  start on the parent's strongest (not dark) tendency; a parent who went to prison costs the
+  heir 10 karma. In simulated lives, a life played without a plan almost never reaches a
+  future; one that keeps at one thing reaches its first step most of the time.
 - Debt (hutang keliling pinggang; terms in `DEBT` in `js/data.js`, rules in `js/kesan.js`, offers
   in `js/events.js`). Each year in the red costs happiness, and the overdraft grows by 10% in
   interest and charges while feeding the debt habit (towards CTOS). A car or house instalment is
@@ -1405,10 +1441,11 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   Umur (10 a year, to 1,200), Pendidikan (20 an SPM A, 300 a degree, 100 a Dean's award, to
   900), Kerjaya (the best post's monthly pay / 6, to 2,000), Harta (RM4,000 of the estate a
   point, to 3,000), Keluarga (200 married, 150 a child up to six), Nama baik (karma × 10) and
-  Kebahagiaan (happiness × 5); bankruptcy (−500), a police record (−300) and an Ah Long debt
-  (−300) cost points, never below 0. Each generation that carries the family on multiplies its
+  Kebahagiaan (happiness × 5) and Takdir (100 a step of the highest future reached, to 300);
+  bankruptcy (−500), a police record (−300), an Ah Long debt (−300) and each step of a dark
+  future (−200) cost points, never below 0. Each generation that carries the family on multiplies its
   own life's points: × 1.25 for Generasi 2, × 1.5 for 3, up to × 3 from 9 (`SCORE_MAX`,
-  29,100). The memorial also shows the family's total over its generations (`legacy`, carried
+  30,000, the hub's limit). The memorial also shows the family's total over its generations (`legacy`, carried
   by `continueAs`). In a simulation of 300 played families, a first life scores about 4,400
   (2,800 to 5,800); a family that reaches Generasi 6 about 44,000 in all.
 - The round's seconds are the time spent playing that life (taps on the game screen; a gap over
@@ -1426,7 +1463,8 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
     `any`) when its words have the mother or father in them, so it comes only while they are
     alive: a legacy life can start without its late mother);
   - an activity: `js/aktiviti.js` (`ACTIVITIES`; its tab group from `ACTIVITY_GROUPS`, its
-    hidden `kind` from `ACTIVITY_KINDS`; hints plain, with no benefit or risk);
+    hidden `kind` from `ACTIVITY_KINDS`; hints plain, with no benefit or risk; `cost` for the year
+    and `freq`, how often in it);
   - a kesan-akibat rule (something that comes due in a year: ages, `when`, `chance`, `once`,
     `do`) or a change to the old-age chance (`PANJANG_UMUR`): `js/kesan.js`;
   - a habit (shown on the Pemantau gaya hidup at once, as its level only: a bar and a
@@ -1434,6 +1472,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
     `js/data.js`;
   - an illness (`habitRisk` for the habits that bring it; `stages` and `signs` for one that
     creeps up): `DISEASES` in `js/data.js`.
+  - a future (takdir): `js/takdir.js`, a track in `TRACKS` if it needs a new tendency, an
+    entry in `DESTINIES`, three `step()` events in `TAKDIR_EVENTS`, its risks in
+    `TAKDIR_KESAN`, and its posts in `JOBS` (`destiny`);
   - a criterion for a yes or a no (a university, an interview, love, a proposal): a factor in
     `PELUANG` in `js/peluang.js` (`when`, `times`, and `why` when it lowers the chance).
   - a diary line for a quiet year: `AMBIENT` in `js/data.js` (ages, `when`; `once` for a

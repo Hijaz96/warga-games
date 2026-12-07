@@ -6,8 +6,9 @@ import {
   newLife, ageUp, choose, pendingChoices, study, club, applyJob, jobBlock, workHard, resign, saveAsb,
   takeAsb, payDebt, buy, sell, findPartner, marry, breakUp, haveBaby, spendTime, giveMoney, activity,
   netWorth, estate, heirs, partner, children, continueAs, legacyWord, jobById, studying, ethnicity,
-  activityCost, activityText, activityBlock, activitiesFor, ACTIVITY_GROUPS, pets, isPet, checkUp, stageLabel, signOf, honorific, tidySaved, eventText, eventTitle, treatCost, checkCost, DIVORCE_COST, WEDDING_COST, diseaseById, treat, tryIvf, adopt,
-  IVF_COST, ADOPT_COST, hasInfant, ADULT, SAVE_VERSION, takeLicense, buyOnLoan, LICENSE_COST, payAlong, lifeScore,
+  activityCost, PRICE_RISE, priceSteps, activityText, activityBlock, activitiesFor, ACTIVITY_GROUPS, pets, isPet, checkUp, stageLabel, signOf, honorific, tidySaved, eventText, eventTitle, treatCost, checkCost, DIVORCE_COST, WEDDING_COST, diseaseById, treat, tryIvf, adopt,
+  ivfCost, priceOf, ADOPT_COST, hasInfant, ADULT, SAVE_VERSION, takeLicense, buyOnLoan, LICENSE_COST, payAlong, lifeScore,
+  DESTINIES, JAILED, STEP_AT, shownTracks, fateLine, honorTitle,
 } from './life.js';
 import { STATES, ETHNICITIES, JOBS, VEHICLES, HOMES, COURSES, UNI_CREDITS, HABITS, LOAN_YEARS } from './data.js';
 import { eventById } from './events.js';
@@ -194,6 +195,7 @@ function renderSubmit() {
 
 function statusOf(s) {
   if (!s.alive) return 'Meninggal dunia';
+  if (s.jail) return `Banduan, ${s.jail} tahun lagi`;
   if (s.job) return s.job.title;
   const e = s.edu;
   if (e.stage === 'universiti') return `Pelajar ${e.school}`;
@@ -332,14 +334,14 @@ function diaryHtml() {
 }
 
 /** A row in a list: a picture or icon, a title and lines under it, and a button (or a note). */
-function row({ pic, title, lines = [], action = null, extra = '' }) {
+function row({ pic, title, lines = [], action = null, extra = '', cls = '' }) {
   const btn = action
     ? action.off
       ? `<span class="sh-row-note">${escapeHtml(action.off)}</span>`
       : `<button type="button" class="sh-act${action.kind ? ` ${action.kind}` : ''}" data-do="${action.do}"${action.arg != null ? ` data-arg="${escapeHtml(action.arg)}"` : ''}>${escapeHtml(action.label)}</button>`
     : '';
-  return `<div class="sh-row">
-    <span class="sh-row-pic">${pic}</span>
+  return `<div class="sh-row${cls ? ` ${cls}` : ''}">
+    ${pic ? `<span class="sh-row-pic">${pic}</span>` : ''}
     <span class="sh-row-text"><strong>${escapeHtml(title)}</strong>${lines.map((l) => `<small>${l}</small>`).join('')}${extra}</span>
     ${btn}
   </div>`;
@@ -349,10 +351,54 @@ const doneThisYear = (key) => life.done.includes(key);
 const group = (title, body, note = '') => `<section class="sh-group"><h3>${escapeHtml(title)}${note ? `<small>${escapeHtml(note)}</small>` : ''}</h3>${body}</section>`;
 const buttons = (list) => `<div class="sh-buttons">${list.filter(Boolean).map((b) => `<button type="button" class="btn ${b.kind ?? 'btn-ghost'}" data-do="${b.do}"${b.arg != null ? ` data-arg="${escapeHtml(b.arg)}"` : ''}${b.off ? ' disabled' : ''}>${escapeHtml(b.label)}</button>`).join('')}</div>`;
 
+/** While in prison, the tabs say so and nothing can be done. */
+const jailNote = (s) => (s.jail ? `<p class="sh-note sh-jail">${JAILED}: baki hukuman ${s.jail} tahun. Tekan Tahun Depan untuk menjalani hukuman.</p>` : '');
+
+/** A medal for a future reached: its step in the middle (gold, or red for a dark one). */
+function medalSvg(step, dark) {
+  const [a, b, ink] = dark ? ['#f07a84', '#c22f3d', '#fff'] : ['#ffd766', '#e9a91f', '#5a3a00'];
+  return `<svg class="sh-medal" viewBox="0 0 48 56" aria-hidden="true">
+    <path d="M14 2h8l4 16h-8zM34 2h-8l-4 16h8z" fill="${dark ? '#7a2530' : '#7b1fa2'}"/>
+    <circle cx="24" cy="34" r="19" fill="${b}"/><circle cx="24" cy="34" r="15" fill="${a}"/>
+    <text x="24" y="40.5" text-anchor="middle" font-size="17" font-weight="800" fill="${ink}">${step}</text>
+  </svg>`;
+}
+
+/**
+ * Hala tuju: the futures reached (takdir.js) as medals, each with its three steps and the next
+ * one; then the strongest tendencies as bars, with a tick where each step opens; then the
+ * followers. Nothing shows until a tendency is there.
+ */
+function pathHtml(s) {
+  const tracks = shownTracks(s).slice(0, 4);
+  const reached = DESTINIES.filter((d) => s.fate?.[d.id]).sort((a, b) => s.fate[b.id] - s.fate[a.id]);
+  if (!tracks.length && !reached.length && !s.followers) return '';
+  const fates = reached.map((d) => {
+    const n = s.fate[d.id];
+    const next = n === 3 ? (d.crime ? 'Puncak jalan gelap' : 'Puncak dicapai!') : `Seterusnya: ${d.steps[n]}`;
+    return `<div class="sh-fate${d.crime ? ' dark' : ''}${n === 3 ? ' top' : ''}">
+      ${medalSvg(n, d.crime)}
+      <div class="sh-fate-body">
+        <small>${escapeHtml(d.name)}</small>
+        <strong>${escapeHtml(d.steps[n - 1])}</strong>
+        <span class="sh-fate-steps">${[1, 2, 3].map((k) => `<i${k <= n ? ' class="on"' : ''}></i>`).join('')}</span>
+        <em>${escapeHtml(next)}</em>
+      </div>
+    </div>`;
+  }).join('');
+  const levelTone = { Menonjol: 'good', Berkembang: 'mid', Berputik: 'low' };
+  const bars = tracks.map(({ track, value, level }) => `<div class="sh-track ${track.dark ? 'dark' : levelTone[level]}">
+      <span class="sh-track-head"><strong>${escapeHtml(track.label)}</strong><b>${level}</b></span>
+      <span class="sh-track-bar"><i style="width:${value}%"></i>${STEP_AT.slice(1).map((at) => `<em style="left:${at}%"></em>`).join('')}</span>
+    </div>`).join('');
+  const fans = s.followers ? `<p class="sh-fans">${iconSvg('keluarga', 'ico')}<span><b>${Math.round(s.followers).toLocaleString('en-MY')}</b> pengikut media sosial</span></p>` : '';
+  return group('Hala tuju', `<div class="sh-path">${fates}${bars ? `<div class="sh-tracks">${bars}</div>` : ''}${fans}</div>`, 'Dibentuk oleh pilihan dan aktiviti anda');
+}
+
 function careerHtml() {
   const s = life;
   const e = s.edu;
-  let html = '';
+  let html = jailNote(s);
   if (studying(s)) {
     const course = e.stage === 'universiti' ? `<small>${escapeHtml(e.course)}, tahun ${e.year + 1} daripada ${e.years}</small>` : '';
     html += group('Pendidikan', `<div class="sh-box">${iconSvg('sekolah', 'ico sh-box-ico')}<div><strong>${escapeHtml(e.school)}</strong>${course}</div></div>`
@@ -361,6 +407,7 @@ function careerHtml() {
         { label: doneThisYear('club') ? 'Sudah aktif' : e.stage === 'universiti' ? 'Aktif persatuan' : 'Aktif kokurikulum', do: 'club', off: doneThisYear('club') },
       ]));
   }
+  html += pathHtml(s);
   if (s.job) {
     html += group('Pekerjaan', `<div class="sh-box">${iconSvg('kerjaya', 'ico sh-box-ico')}<div><strong>${escapeHtml(s.job.title)}</strong><small>${escapeHtml(s.job.org)} · ${s.job.years} tahun</small><small class="sh-pay">${rm(s.job.salary)} sebulan</small></div></div>`
       + buttons([
@@ -387,7 +434,7 @@ function careerHtml() {
       });
     };
     const open = (j) => s.job?.id === j.id || jobBlock(s, j) !== 'Had umur lantikan';
-    const fullTime = JOBS.filter((j) => !j.partTime && open(j));
+    const fullTime = JOBS.filter((j) => !j.partTime && !j.destiny && open(j));
     const partTime = JOBS.filter((j) => j.partTime && open(j));
     const hasFullTime = s.job && !jobById(s.job.id)?.partTime;
     if (s.edu.stage === 'universiti') html += `<p class="sh-note">Jawatan sepenuh masa dibuka selepas tamat pengajian. Sementara itu, cuba kerja sambilan.</p>`;
@@ -400,6 +447,7 @@ function careerHtml() {
     ['Pengajian tinggi', e.degree ? `${e.course}, ${e.school}` : e.stage === 'universiti' ? 'Sedang belajar' : 'Tiada'],
     e.dekan ? ['Anugerah Dekan', `${e.dekan} kali`] : null,
     s.best ? ['Jawatan tertinggi', jobById(s.best)?.title ?? ''] : null,
+    fateLine(s) ? ['Takdir', fateLine(s)] : null,
   ].filter(Boolean);
   html += group('Rekod', `<dl class="sh-facts">${record.map(([k, v]) => `<div><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div>`).join('')}</dl>`);
   return html;
@@ -443,16 +491,17 @@ function assetsHtml() {
   if (!adult) return `${html}<p class="sh-note">Bawah umur 18 tahun. Kenderaan dan hartanah boleh dibeli bila dewasa.</p>`;
   // Cash, or a loan: 10% down, the rest over LOAN_YEARS (a car needs a licence, a loan a job).
   const shop = (list, kind, pic) => list.map((x) => {
-    const down = Math.round(x.price * 0.1);
+    const price = priceOf(s, x);
+    const down = Math.round(price * 0.1);
     const noLicence = kind === 'vehicle' && !s.license;
     const acts = noLicence ? [{ off: 'Perlu lesen' }] : [
       // Dimmed when the engine would say no (buy, buyOnLoan in life.js).
-      { label: 'Tunai', do: `buy-${kind}`, kind: s.money >= x.price && !(kind === 'home' && s.bankrupt) ? 'dark' : 'dark dim' },
+      { label: 'Tunai', do: `buy-${kind}`, kind: s.money >= price && !(kind === 'home' && s.bankrupt) ? 'dark' : 'dark dim' },
       { label: 'Pinjaman', do: `loan-${kind}`, kind: s.job && !s.blacklist && !s.bankrupt && !s.akpk && s.money >= down ? 'soft' : 'soft dim' },
     ];
     return `<div class="sh-row">
       <span class="sh-row-pic">${iconSvg(pic)}</span>
-      <span class="sh-row-text"><strong>${escapeHtml(x.name)}</strong><small><span class="sh-pay">${rm(x.price)}</span></small><small>Deposit ${rm(down)}, ${LOAN_YEARS[kind]} tahun</small></span>
+      <span class="sh-row-text"><strong>${escapeHtml(x.name)}</strong><small><span class="sh-pay">${rm(price)}</span></small><small>Deposit ${rm(down)}, ${LOAN_YEARS[kind]} tahun</small></span>
       <span class="sh-row-acts">${acts.map((a) => (a.off ? `<span class="sh-row-note">${escapeHtml(a.off)}</span>` : `<button type="button" class="sh-act ${a.kind}" data-do="${a.do}" data-arg="${escapeHtml(x.id)}">${a.label}</button>`)).join('')}</span>
     </div>`;
   }).join('');
@@ -500,7 +549,7 @@ function familyHtml() {
           ? (doneThisYear('pinang') ? 'Pinang lagi tahun depan' : `Pinang dan kahwin (${rm(WEDDING_COST)})`)
           : (doneThisYear('pinang') ? 'Ajak lagi tahun depan' : `Ajak kahwin (${rm(WEDDING_COST)})`), do: 'marry', kind: 'btn-primary', off: s.money < WEDDING_COST || doneThisYear('pinang') },
         p.married && { label: infant ? 'Bayi masih kecil' : doneThisYear('anak') ? 'Sudah merancang' : 'Rancang anak', do: 'baby', kind: 'btn-primary', off: infant || doneThisYear('anak') },
-        p.married && p.diagnosed && { label: `IVF (${rm(IVF_COST)})`, do: 'ivf', off: infant || doneThisYear('anak') || s.money < IVF_COST },
+        p.married && p.diagnosed && { label: `IVF (${rm(ivfCost(s))})`, do: 'ivf', off: infant || doneThisYear('anak') || s.money < ivfCost(s) },
         p.married && p.diagnosed && { label: doneThisYear('angkat') ? 'Sedang diproses' : `Anak angkat (${rm(ADOPT_COST)})`, do: 'adopt', off: infant || doneThisYear('angkat') || s.money < ADOPT_COST },
         { label: p.married ? `Bercerai (${rm(DIVORCE_COST)})` : 'Putus', do: 'breakup' },
       ]));
@@ -594,9 +643,16 @@ function lifestyleHtml(s) {
   return group('Pemantau gaya hidup', `<div class="sh-habits">${bars}<div class="sh-chips">${chips}</div></div>`, 'Kesannya muncul bertahun kemudian');
 }
 
+/** The first group's note: once a year, and how far prices have risen since 18. */
+function priceNote(s) {
+  const pct = Math.round(((1 + PRICE_RISE.by) ** priceSteps(s) - 1) * 100);
+  return pct ? `Sekali setahun · harga naik ${pct}%` : 'Sekali setahun';
+}
+
 function activitiesHtml() {
   const s = life;
   if (!s.alive) return '<p class="sh-note">Hidup ini sudah berakhir.</p>';
+  if (s.jail) return jailNote(s);
   // Grouped by what each is, in name order, with no word on what it does to you: the player
   // finds out (the diary, the stats, the Pemantau gaya hidup), and a temptation sits among the rest.
   // Only what this age can do, as the Kerjaya tab lists no jobs before 18: a child sees a
@@ -610,15 +666,17 @@ function activitiesHtml() {
       const cost = activityCost(s, a);
       const price = !a.cost ? 'Percuma' : cost ? rm(cost) : 'Dibayar keluarga';
       const block = activityBlock(s, a);
+      const done = doneThisYear(`aktiviti:${a.id}`);
       return row({
-        pic: iconSvg('aktiviti'),
+        cls: `sh-activity${done ? ' done' : ''}`,
         title: name,
-        lines: [`${escapeHtml(hint)} · ${price}`],
-        action: block ? { off: block } : doneThisYear(`aktiviti:${a.id}`) ? { off: 'Selesai' } : { label: 'Pergi', do: 'activity', arg: a.id, kind: s.money >= cost ? 'dark' : 'dark dim' },
+        lines: [escapeHtml(hint)],
+        extra: `<span class="sh-chips"><span class="sh-price">${price}</span><span class="sh-freq">${escapeHtml(a.freq)}</span></span>`,
+        action: block ? { off: block } : done ? { off: '✓ Selesai' } : { label: 'Pergi', do: 'activity', arg: a.id, kind: s.money >= cost ? 'dark' : 'dark dim' },
       });
     }).join('');
   const groups = ACTIVITY_GROUPS.map((g) => [g, rowsOf(g.id)]).filter(([, rows]) => rows);
-  return healthHtml(s) + lifestyleHtml(s) + groups.map(([g, rows], i) => group(g.title, rows, i === 0 ? 'Sekali setahun' : '')).join('');
+  return healthHtml(s) + lifestyleHtml(s) + groups.map(([g, rows], i) => group(g.title, rows, i === 0 ? priceNote(s) : '')).join('');
 }
 
 // ---------- the overlay: a question, the offer letter, the memorial ----------
@@ -707,11 +765,12 @@ function memorialHtml(s) {
     ['Kerjaya tertinggi', best ?? 'Tiada'],
     ['Anak', kids.length ? `${children(s).length} orang` : 'Tiada'],
     ['Harta pusaka', rm(estate(s))],
+    fateLine(s) ? ['Takdir', fateLine(s)] : null,
     ['Dikenang sebagai', legacyWord(s)],
-  ];
+  ].filter(Boolean);
   return `<div class="sh-doc-head"><span>Kenangan Hidup</span><span>Generasi ${s.gen}</span></div>
     <div class="sh-grave">${graveSvg()}</div>
-    <h2 id="doc-title"><small class="sh-honor">${honorific(s)}</small>${escapeHtml(s.name)}</h2>
+    <h2 id="doc-title"><small class="sh-honor">${honorific(s)}${honorTitle(s) ? ` ${honorTitle(s)}` : ''}</small>${escapeHtml(s.name)}</h2>
     <p class="sh-years">${s.born} – ${yearOf(s)} · ${s.age} tahun</p>
     <dl class="sh-facts">${facts.map(([k, v]) => `<div${k === 'Dikenang sebagai' ? ' class="wide"' : ''}><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div>`).join('')}</dl>
     ${scoreHtml(s)}
@@ -800,6 +859,10 @@ function heartbeat() {
 
 function act(name, arg) {
   if (!life?.alive || life.pending || busy) return;
+  if (life.jail) {
+    appsWargaHaptic('notification', 'warning');
+    return toast(`${JAILED}: baki hukuman ${life.jail} tahun.`);
+  }
   const before = life.log.length;
   const r = ACTIONS[name]?.(arg);
   if (!r) return;

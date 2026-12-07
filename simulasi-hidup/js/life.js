@@ -19,8 +19,9 @@ import { EVENTS, eventById } from './events.js';
 import { ACTIVITIES, ACTIVITY_KINDS, ACTIVITY_GROUPS } from './aktiviti.js';
 import { KESAN, PANJANG_UMUR } from './kesan.js';
 import { PELUANG } from './peluang.js';
+import { TRACKS, DESTINIES, destinyById, trackById, trackLevel, STEP_AT, MBBS } from './takdir.js';
 
-export { ACTIVITIES, ACTIVITY_KINDS, ACTIVITY_GROUPS, KESAN, PANJANG_UMUR, PELUANG };
+export { ACTIVITIES, ACTIVITY_KINDS, ACTIVITY_GROUPS, KESAN, PANJANG_UMUR, PELUANG, TRACKS, DESTINIES, destinyById, trackById, trackLevel, STEP_AT };
 
 /**
  * The chance of a yes (PELUANG in peluang.js) for `kind` ('upu', 'swasta', 'kerja', 'jodoh',
@@ -80,6 +81,7 @@ export function tidySaved(s) {
   s.sure ??= {};
   s.memories ??= {};
   s.tally ??= {};
+  s.priceFrom ??= Math.max(ADULT, s.age); // an old save: prices rise from now, with no jump
   s.arrears ??= 0;
   s.redYears ??= 0;
   s.akpk ??= null;
@@ -87,6 +89,12 @@ export function tidySaved(s) {
   s.bankrupt ??= null;
   s.record ??= false;
   s.legacy ??= 0;
+  s.path ??= {};
+  s.fate ??= {};
+  s.fateWait ??= {};
+  s.followers ??= 0;
+  s.jail ??= 0;
+  s.jailed ??= 0;
   // Scores came in later: a life that had already ended scores nothing; one still being lived
   // counts about two seconds a year already played (the hub caps points by play time).
   if (!s.alive) s.score ??= { parts: [], base: 0, times: 1, total: 0, old: true };
@@ -102,10 +110,21 @@ export function tidySaved(s) {
 }
 export const vehicleById = (id) => VEHICLES.find((v) => v.id === id);
 export const homeById = (id) => HOMES.find((h) => h.id === id);
+/** A car's or a house's price today: it rises with the years (priced). */
+export const priceOf = (s, item) => priced(s, item.price);
 
 /** The given name: the part before bin/binti/a/l/a/p, or all of it. */
 export function givenName(full) {
   return full.split(/\s+(?:bin|binti|a\/l|a\/p)\s+/i)[0].trim();
+}
+
+/**
+ * A typed name in its parts: "Ahmad Adam bin Abdul Aziz" → { given: 'Ahmad Adam', father:
+ * 'Abdul Aziz' }; with no bin/binti/a/l/a/p, father is null. The given part is never empty.
+ */
+export function splitPatronymic(full) {
+  const m = String(full).match(/^(.+?)\s+(?:bin|binti|a\/l|a\/p)\s+(.+)$/i);
+  return m ? { given: m[1].trim(), father: m[2].trim() } : { given: String(full).trim(), father: null };
 }
 
 /** A full name for a child of a father named `father` in ethnic group `eth`. */
@@ -158,10 +177,16 @@ export function newLife(rng, opts = {}, inherit = null) {
   const state = opts.state ?? pick(rng, STATES);
   const e = ethnicity(eth);
 
-  const father = inherit?.father ?? { name: adultName(rng, eth, true), age: int(rng, 26, 40), alive: true, job: pick(rng, PARENT_JOBS[cls]) };
-  const mother = inherit?.mother ?? { name: adultName(rng, eth, false), age: int(rng, 24, 37), alive: true, job: pick(rng, PARENT_JOBS[cls]) };
   const custom = (opts.name ?? '').replace(/[*<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
-  const name = custom || childName(eth, pick(rng, male ? e.male : e.female), male, father.name);
+  // A name typed for a new family (not a child carrying one on): its bin/binti names the father.
+  const split = !inherit && custom && e.patronymic ? splitPatronymic(custom) : null;
+  const typed = split?.father ? split : null;
+  const fatherName = typed ? `${typed.father} ${e.patronymic[0]} ${pick(rng, e.fathers)}` : adultName(rng, eth, true);
+  const father = inherit?.father ?? { name: fatherName, age: int(rng, 26, 40), alive: true, job: pick(rng, PARENT_JOBS[cls]) };
+  const mother = inherit?.mother ?? { name: adultName(rng, eth, false), age: int(rng, 24, 37), alive: true, job: pick(rng, PARENT_JOBS[cls]) };
+  // Typed with bin/binti (or a/l, a/p), the name stays the father's child's: the right word for the
+  // gender, and the father's given name. Typed without, it is kept as it is.
+  const name = typed ? childName(eth, typed.given, male, father.name) : custom || childName(eth, pick(rng, male ? e.male : e.female), male, father.name);
 
   const s = {
     v: SAVE_VERSION,
@@ -214,6 +239,7 @@ export function newLife(rng, opts = {}, inherit = null) {
     marks: [], // milestones that happen once (the check-up at 40, a hundred years...)
     ambient: [], // the last quiet years' diary lines (AMBIENT), not written again soon
     tally: {}, // how many years each activity was done (the memorial's Dikenang sebagai)
+    priceFrom: Math.max(ADULT, inherit?.age ?? 0), // the age prices rise from (priced)
     // Debt trouble (see DEBT and the Hutang rules in kesan.js).
     arrears: 0, // car or house instalments missed, years in a row
     redYears: 0, // years in a row ending with the bank account below zero
@@ -221,6 +247,15 @@ export function newLife(rng, opts = {}, inherit = null) {
     along: null, // { owed }: a loan shark's loan
     bankrupt: null, // { since }: declared bankrupt (Jabatan Insolvensi)
     record: false, // a police record (caught gambling or racing): employers check
+    // Takdir (takdir.js): the tendencies a life builds (track id → 0 to 100), the step reached on
+    // each future (destiny id → 1 to 3), the age until which a future's next step waits, the
+    // followers on social media, the years of prison left and served in all.
+    path: {},
+    fate: {},
+    fateWait: {},
+    followers: 0,
+    jail: 0,
+    jailed: 0,
     legacy: 0, // the family's points from the generations before (lifeScore, continueAs)
     score: null, // this life's points, set when it ends (main.js)
     playMs: 0, // time spent playing this life (main.js), the seconds its round reports
@@ -280,8 +315,8 @@ function settleSchool(s, rng) {
   else if (a >= 13 && a <= 17) Object.assign(s.edu, { stage: 'menengah', school: `SMK ${s.state}` });
   else if (a >= 18) {
     Object.assign(s.edu, sitSpm(s, rng), { stage: 'tamat' });
-    const fits = COURSES.filter((x) => x.minSmarts <= s.edu.spmScore);
-    const easier = COURSES.filter((x) => x.minSmarts - PRIVATE_EASIER <= s.edu.spmScore);
+    const fits = COURSES.filter((x) => !x.stream && x.minSmarts <= s.edu.spmScore);
+    const easier = COURSES.filter((x) => !x.stream && x.minSmarts - PRIVATE_EASIER <= s.edu.spmScore);
     const course = fits.length ? pick(rng, fits) : null;
     if (uniOpen(s.edu) && course && rng() < chanceOf('upu', s, course).p) {
       const school = publicUni(s, rng);
@@ -346,7 +381,9 @@ function yearMoney(s) {
   const kids = s.family.filter((p) => p.role.startsWith('Anak') && p.alive && p.age < ADULT).length;
   if (s.job) {
     const gross = s.job.salary * 12;
-    s.kwsp += Math.round(gross * 0.24); // the worker's 11% and the employer's 13%
+    const post = jobById(s.job.id);
+    if (!post?.crime) s.kwsp += Math.round(gross * 0.24); // the worker's 11% and the employer's 13%
+    jobPath(s, post);
     s.money += Math.round(gross * 0.8) - (12000 + kids * 4800); // after KWSP and tax, then living
     s.job.years += 1;
     s.job.salary = Math.round(s.job.salary * 1.04);
@@ -363,7 +400,7 @@ function yearMoney(s) {
       s.debt += s.edu.private ? PRIVATE_LOAN : PUBLIC_LOAN;
       s.money += 1500;
     }
-  } else if (s.age >= ADULT) {
+  } else if (s.age >= ADULT && !s.jail) {
     // Young and without work, with a parent still there: living at home costs nothing.
     const atHome = !s.retired && s.age < 25 && s.family.some((p) => (p.id === 'bapa' || p.id === 'ibu') && p.alive);
     s.money -= (atHome ? 0 : s.retired ? 8000 : 5000) + kids * 4800;
@@ -452,6 +489,7 @@ function yearSchool(s, rng) {
     }
   } else if (e.stage === 'universiti') {
     e.year += 1;
+    if (e.course === MBBS) addPath(s, 'rawat', 6);
     if (s.stats.smarts >= 72 && rng() < 0.6) {
       e.dekan += 1;
       stat(s, 'happy', 6);
@@ -492,8 +530,10 @@ export function spmOffer(s, rng) {
   const e = s.edu;
   const score = e.spmScore ?? s.stats.smarts;
   const open = uniOpen(e);
-  const fits = open ? COURSES.filter((c) => c.minSmarts <= score) : [];
-  const easier = open ? COURSES.filter((c) => c.minSmarts - PRIVATE_EASIER <= score) : [];
+  // A course for one stream only (medicine: Sains Tulen) is offered to that stream alone.
+  const offered = COURSES.filter((c) => !c.stream || c.stream === e.stream);
+  const fits = open ? offered.filter((c) => c.minSmarts <= score) : [];
+  const easier = open ? offered.filter((c) => c.minSmarts - PRIVATE_EASIER <= score) : [];
   const course = fits.length ? pick(rng, fits) : null;
   const upu = course ? chanceOf('upu', s, course) : null;
   const priv = easier.length ? pick(rng, easier) : null;
@@ -599,25 +639,27 @@ export function takeLicense(s, rng, fromEvent = false) {
 export function buyOnLoan(s, kind, id) {
   const item = kind === 'vehicle' ? vehicleById(id) : homeById(id);
   if (!item) return fail('');
+  if (s.jail) return fail(`${JAILED}.`);
   if (s.age < ADULT) return fail('Perlu berumur 18 tahun.');
   if (kind === 'vehicle' && !s.license) return fail('Perlu lesen memandu.');
   if (!s.job) return fail('Bank perlukan slip gaji.');
   if (s.bankrupt) return fail('Muflis: tidak boleh meminjam.');
   if (s.akpk) return fail('Dalam program AKPK: tiada pinjaman baharu.');
   if (s.blacklist) return fail('Ditolak: nama dalam CTOS/CCRIS.');
-  const down = Math.round(item.price * 0.1);
+  const price = priceOf(s, item);
+  const down = Math.round(price * 0.1);
   if (s.money < down) return fail(`Perlu deposit ${rm(down)}.`);
   const lppsa = kind === 'home' && Boolean(jobById(s.job.id)?.gov);
   // The loan is what the contract adds up to, profit included: it is paid off in LOAN_YEARS.
-  const owed = Math.round((item.price - down) * (lppsa ? LOAN_RATE.lppsa : LOAN_RATE.bank));
+  const owed = Math.round((price - down) * (lppsa ? LOAN_RATE.lppsa : LOAN_RATE.bank));
   const yearly = Math.round(owed / LOAN_YEARS[kind]);
   s.money -= down;
   s.loan += owed;
   s.loanPay += yearly;
-  (kind === 'vehicle' ? s.owned.vehicles : s.owned.homes).push({ id: item.id, name: item.name, value: item.price, upkeep: item.upkeep, loan: true });
+  (kind === 'vehicle' ? s.owned.vehicles : s.owned.homes).push({ id: item.id, name: item.name, value: price, upkeep: item.upkeep, loan: true });
   // Beyond the salary is a debt habit: a car over a year's pay, a house over seven.
   const yearPay = s.job.salary * 12;
-  habit(s, 'debt', item.price > yearPay * (kind === 'vehicle' ? 1 : 7) ? 25 : 8);
+  habit(s, 'debt', price > yearPay * (kind === 'vehicle' ? 1 : 7) ? 25 : 8);
   stat(s, 'happy', item.happy);
   if (item.looks) stat(s, 'looks', item.looks);
   addLog(s, `Anda membeli *${item.name}* dengan pinjaman ${lppsa ? 'LPPSA' : 'bank'}: deposit ${rm(down)}, ansuran ${rm(yearly)} setahun selama ${LOAN_YEARS[kind]} tahun.`, 'wang');
@@ -980,7 +1022,9 @@ export function parentsAlive(s, need) {
 /** The last age event `e` can come in this life: its `max`, or sooner by its `until(s)` (an echo). */
 const lastAge = (s, e) => Math.min(e.max, e.until?.(s) ?? Infinity);
 /** Whether event `e` could happen this year: the age, the parents it speaks of, its own test. */
-const eventFits = (s, e) => s.age >= e.min && s.age <= lastAge(s, e) && parentsAlive(s, e.parents) && (!e.when || e.when(s));
+/** In prison, only the prison's own events (`inJail`) come. */
+const eventFits = (s, e) => s.age >= e.min && s.age <= lastAge(s, e) && parentsAlive(s, e.parents)
+  && (!s.jail || e.inJail) && (!e.when || e.when(s));
 
 /**
  * A random event for this age, not one of the last few. A short window weighs more than a long
@@ -989,7 +1033,7 @@ const eventFits = (s, e) => s.age >= e.min && s.age <= lastAge(s, e) && parentsA
  */
 function pickEvent(s, rng) {
   // A rare event (`weight` below 1) is in the running only that share of the years.
-  const fits = EVENTS.filter((e) => !e.sure && !s.seen.includes(e.id) && eventFits(s, e) && (e.weight == null || rng() < e.weight));
+  const fits = EVENTS.filter((e) => !e.sure && !e.takdir && !s.seen.includes(e.id) && eventFits(s, e) && (e.weight == null || rng() < e.weight));
   if (!fits.length) return null;
   const weights = fits.map((e) => 1 / Math.sqrt(Math.min(e.max, 100) - e.min + 1));
   let r = rng() * weights.reduce((a, b) => a + b, 0);
@@ -1067,11 +1111,19 @@ export function ageUp(s, rng) {
 
   yearFamily(s, rng);
   yearMoney(s);
+  yearPrices(s);
+  yearJail(s);
   yearSchool(s, rng);
   yearBody(s, rng);
   comingOfAge(s);
   retire(s);
 
+  // A rule that cost the life (a gang fight: kesan.js, takdir.js).
+  if (s.doom) {
+    const doom = s.doom;
+    delete s.doom;
+    return die(s, doom);
+  }
   const cause = deathCause(s, rng);
   if (cause) return die(s, cause);
 
@@ -1081,7 +1133,8 @@ export function ageUp(s, rng) {
   // any question already asked (the SPM offer), in s.queue (choose asks the next).
   const sure = sureEvent(s, rng);
   const rolled = s.age >= 1 && rng() < 0.55 ? pickEvent(s, rng) : null;
-  for (const ev of [sure, rolled].filter(Boolean)) {
+  const fate = fateEvent(s, rng);
+  for (const ev of [sure, rolled, fate].filter(Boolean)) {
     ask(s, { kind: 'event', id: ev.id });
     s.seen = [...s.seen, ev.id].slice(-8);
   }
@@ -1090,6 +1143,122 @@ export function ageUp(s, rng) {
     delete s.sure[sure.id];
   }
   return s;
+}
+
+// ---------- takdir: the futures a life grows into (takdir.js) ----------
+
+/** The reason given while in prison. */
+export const JAILED = 'Dalam penjara';
+/** Some years, a step of a future that fits is asked (on top of the year's other events). */
+export const FATE_CHANCE = 0.5;
+/** The years between a step reached and the next. */
+const FATE_GAP = 2;
+/** The tendency an heir starts with on the parent's strongest one. */
+export const HEIR_PATH = 15;
+
+/** Moves a tendency, kept 0 to 100. */
+function addPath(s, key, d) {
+  s.path = { ...s.path, [key]: clamp(Math.round((s.path?.[key] ?? 0) + d)) };
+}
+
+/** What a year in a post does to the tendencies: the civil service, a business, research. */
+function jobPath(s, post) {
+  if (!post) return;
+  if (post.gov) addPath(s, 'tadbir', 3);
+  if (post.capital || post.company) addPath(s, 'niaga', 4);
+  if (['pensyarah', 'prof', 'dev', 'jurutera'].includes(post.id)) addPath(s, 'cipta', 3);
+  if (post.destiny) addPath(s, destinyById(post.destiny).track, 2);
+}
+
+/** A post outside the vacancy list (a future's, JOBS `destiny`): taken at once. */
+function takePost(s, id) {
+  const job = jobById(id);
+  if (!job) return;
+  s.job = { id, title: job.title, org: job.org, salary: job.salary, years: 0, promoted: false };
+  s.retired = false;
+  if (!job.crime && !(jobById(s.best)?.salary > job.salary)) s.best = id;
+}
+
+/** Step `step` of future `id` reached: its post (if it has one), and a line in the diary. */
+function reachFate(s, id, step) {
+  const d = destinyById(id);
+  if (!d) return;
+  s.fate = { ...s.fate, [id]: Math.max(step, s.fate?.[id] ?? 0) };
+  s.fateWait = { ...s.fateWait, [id]: s.age + FATE_GAP };
+  addPath(s, d.track, 10);
+  if (d.jobs[step - 1]) takePost(s, d.jobs[step - 1]);
+  // Written after the event's own line (choose).
+  s.fateNote = step === 3
+    ? `*Takdir: ${d.steps[2]}.* Anda sampai ke puncak sebagai *${d.name}*.`
+    : `*Takdir: ${d.steps[step - 1]}.* Langkah ${step} daripada 3 ke arah *${d.name}*.`;
+}
+
+/** Prison: the post goes, a police record, half the cash taken, and the people close hurt. */
+function goJail(s, years) {
+  s.job = null;
+  s.record = true;
+  s.jail = (s.jail ?? 0) + years;
+  s.jailed = (s.jailed ?? 0) + years;
+  if (s.money > 0) s.money = Math.round(s.money / 2);
+  stat(s, 'happy', -15);
+  s.karma = clamp(s.karma - 10);
+  const p = partner(s);
+  if (p) p.bond = clamp(p.bond - 25);
+}
+
+/** A year in prison, or the day out. */
+function yearJail(s) {
+  if (!s.jail) return;
+  s.jail -= 1;
+  stat(s, 'happy', -8);
+  stat(s, 'health', -3);
+  if (s.jail > 0) {
+    addLog(s, `Setahun lagi di sebalik tirai besi. Baki hukuman: *${s.jail} tahun*.`, 'sedih');
+    return;
+  }
+  for (const t of TRACKS) if (t.dark) addPath(s, t.id, -20);
+  stat(s, 'happy', 15);
+  addLog(s, '*Bebas!* Anda melangkah keluar dari pintu penjara. Udara di luar terasa lain.', 'baik');
+}
+
+/** A step of a future that fits this year, now and then (FATE_CHANCE), or null. */
+function fateEvent(s, rng) {
+  const waiting = new Set([s.pending?.id, ...(s.queue ?? []).map((q) => q.id)]);
+  const fits = EVENTS.filter((e) => e.takdir && !waiting.has(e.id) && eventFits(s, e));
+  if (!fits.length || rng() >= FATE_CHANCE) return null;
+  return pick(rng, fits);
+}
+
+/** The highest step reached on a future that is (`crime`) or isn't a dark one: 0 to 3. */
+function fateStep(s, crime) {
+  return Math.max(0, ...DESTINIES.filter((d) => Boolean(d.crime) === crime).map((d) => s.fate?.[d.id] ?? 0));
+}
+
+/** The future this life went furthest on: { d, step } (a career before a crime at the same step), or null. */
+export function topFate(s) {
+  const reached = DESTINIES.filter((d) => s.fate?.[d.id]).map((d) => ({ d, step: s.fate[d.id] }));
+  reached.sort((a, b) => b.step - a.step || Number(Boolean(a.d.crime)) - Number(Boolean(b.d.crime)));
+  return reached[0] ?? null;
+}
+
+/** The memorial's Takdir line: the step reached, and the years in prison. '' if neither. */
+export function fateLine(s) {
+  const top = topFate(s);
+  const where = top ? `${top.d.steps[top.step - 1]}${top.step === 3 ? ' (puncak)' : ` (langkah ${top.step}/3)`}` : '';
+  const jail = s.jailed ? `dipenjara ${s.jailed} tahun` : '';
+  return [where, jail].filter(Boolean).join(', ');
+}
+
+/** The title the top step of a future brings (Dato', Tan Sri), or ''. */
+export function honorTitle(s) {
+  const top = DESTINIES.find((d) => d.honor && s.fate?.[d.id] === 3 && !s.jailed);
+  return top?.honor ?? '';
+}
+
+/** The tendencies that show (from 15), strongest first: [{ track, value, level }]. */
+export function shownTracks(s) {
+  return TRACKS.map((t) => ({ track: t, value: s.path?.[t.id] ?? 0 })).filter((x) => x.value >= 15)
+    .sort((a, b) => b.value - a.value).map((x) => ({ ...x, level: trackLevel(x.value) }));
 }
 
 // ---------- choices ----------
@@ -1166,6 +1335,15 @@ export function helpers(s, rng) {
     // later that brings it back (events.js, "echoes"); `chance` that it ever will.
     remember: (key, chance = 1) => { if (rng() < chance) s.memories = { ...s.memories, [key]: s.age }; },
     forget: (key) => { if (s.memories) delete s.memories[key]; },
+    // Takdir (takdir.js): a tendency up or down; a step of a future reached (with its post); the
+    // next step of a future put off `years`; followers gained or lost; prison for `years` (the
+    // post, a police record and half the cash go); a post taken outside the steps (a coach).
+    path: (key, d) => addPath(s, key, d),
+    fate: (id, step) => reachFate(s, id, step),
+    later: (id, years) => { s.fateWait = { ...s.fateWait, [id]: s.age + years }; },
+    follow: (n) => { s.followers = Math.max(0, Math.round((s.followers ?? 0) + n)); },
+    jail: (years) => goJail(s, years),
+    post: (id) => takePost(s, id),
   };
 }
 
@@ -1207,6 +1385,10 @@ export function choose(s, i, rng) {
     const title = eventTitle(s, ev); // before the choice changes who is in the life
     const said = choice.do(helpers(s, rng), s);
     addLog(s, `*${title}.* ${said}`, 'peristiwa');
+    if (s.fateNote) {
+      addLog(s, s.fateNote, 'takdir');
+      delete s.fateNote;
+    }
     if (s.doom) {
       const cause = s.doom;
       delete s.doom;
@@ -1268,6 +1450,9 @@ export function study(s, rng) {
   if (!once(s, 'study')) return fail('Sudah rajin belajar tahun ini.');
   stat(s, 'smarts', int(rng, 4, 8));
   stat(s, 'happy', -2);
+  addPath(s, 'tadbir', 2);
+  if (s.edu.stream === 'sains') { addPath(s, 'rawat', 2); addPath(s, 'cipta', 2); }
+  if (s.edu.stream === 'sastera') addPath(s, 'tulis', 3);
   addLog(s, 'Anda ulang kaji di perpustakaan sampai lewat malam.');
   return ok('Kepintaran meningkat!');
 }
@@ -1279,6 +1464,7 @@ export function club(s, rng) {
   stat(s, 'looks', 2);
   s.karma = clamp(s.karma + 2);
   habit(s, 'fitness', 3); // clubs and uniformed units: mostly sport and drills
+  addPath(s, 'pimpin', 3);
   if (s.edu.stage === 'menengah') s.edu.koko = (s.edu.koko ?? 0) + 1; // UPU's co-curriculum merit
   addLog(s, s.edu.stage === 'universiti' ? 'Anda aktif dalam persatuan pelajar. Ramai kenalan baharu!' : 'Anda sertai kelab dan unit beruniform sekolah.');
   return ok('Kebahagiaan meningkat!');
@@ -1289,6 +1475,8 @@ export const NEAR_MISS = 0.1;
 
 /** Why the player can't take job `id` now, or '' if they may apply. */
 export function jobBlock(s, job) {
+  if (job.destiny) return 'Takdir'; // reached only by a step of its future (takdir.js)
+  if (s.jail) return JAILED;
   if (s.age < ADULT) return 'Bawah 18 tahun';
   if (s.edu.stage === 'universiti' && !job.partTime) return 'Sedang belajar'; // part-time fits around classes
   if (s.retired && s.age >= 70) return 'Sudah bersara';
@@ -1335,7 +1523,7 @@ export function workHard(s, rng) {
   stat(s, 'happy', -3);
   stat(s, 'smarts', 1);
   const need = jobById(s.job.id).minSmarts + 8;
-  if (!s.job.promoted && !jobById(s.job.id).partTime && s.job.years >= 3 && s.stats.smarts >= need && rng() < 0.4) {
+  if (!s.job.promoted && !jobById(s.job.id).partTime && !jobById(s.job.id).destiny && s.job.years >= 3 && s.stats.smarts >= need && rng() < 0.4) {
     s.job.promoted = true;
     s.job.title = `${s.job.title} Kanan`;
     s.job.salary = Math.round(s.job.salary * 1.2);
@@ -1460,13 +1648,14 @@ export function buy(s, kind, id) {
   if (s.age < ADULT) return fail('Perlu berumur 18 tahun.');
   if (kind === 'vehicle' && !s.license) return fail('Perlu lesen memandu.');
   if (kind === 'home' && s.bankrupt) return fail('Muflis: tidak boleh membeli hartanah.');
-  if (s.money < item.price) return fail('Wang tidak cukup untuk beli tunai.');
-  s.money -= item.price;
+  const price = priceOf(s, item);
+  if (s.money < price) return fail('Wang tidak cukup untuk beli tunai.');
+  s.money -= price;
   const list = kind === 'vehicle' ? s.owned.vehicles : s.owned.homes;
-  list.push({ id: item.id, name: item.name, value: item.price, upkeep: item.upkeep });
+  list.push({ id: item.id, name: item.name, value: price, upkeep: item.upkeep });
   stat(s, 'happy', item.happy);
   if (item.looks) stat(s, 'looks', item.looks);
-  addLog(s, `Anda membeli *${item.name}* secara tunai, *${rm(item.price)}*.`, 'baik');
+  addLog(s, `Anda membeli *${item.name}* secara tunai, *${rm(price)}*.`, 'baik');
   return ok(`Milik anda: ${item.name}!`);
 }
 
@@ -1517,6 +1706,7 @@ export function meetPartner(s, rng) {
 }
 
 export function findPartner(s, rng) {
+  if (s.jail) return fail(`${JAILED}.`);
   if (s.age < ADULT) return fail('Perlu berumur 18 tahun.');
   if (partner(s)) return fail('');
   if (!once(s, 'jodoh')) return fail('Sudah mencari jodoh tahun ini.');
@@ -1556,6 +1746,7 @@ export const WEDDING_COST = 8000;
 export function marry(s, rng) {
   const p = partner(s);
   if (!p || p.married) return fail('');
+  if (s.jail) return fail(`${JAILED}.`);
   if (s.money < WEDDING_COST) return fail(`Perlu ${rm(WEDDING_COST)} untuk majlis kahwin.`);
   // A man meminang (proposes, his family to hers); a woman ajak kahwin (asks him to marry her).
   const man = s.gender === 'L';
@@ -1619,8 +1810,36 @@ export function breakUp(s) {
  */
 export const INFERTILE = 0.15;
 export const DIAGNOSE_TRIES = 3;
-export const IVF_COST = 20000;
+export const IVF_COST = 20000; // the base: ivfCost(s) is today's price
+export const ivfCost = (s) => priced(s, IVF_COST);
 export const ADOPT_COST = 2000;
+/** A birth is paid when the baby comes (trying is free): a private hospital for a family with
+ * the cash to spare (three times its price), a government one otherwise, even in debt. */
+export const BIRTH = { kerajaan: 500, swasta: 6000 };
+
+/**
+ * Prices go up as the years pass: by PRICE_RISE.by every PRICE_RISE.every years, from 18 (or from
+ * the age an heir is taken up, as the pay starts afresh too), for the activities and a birth. A
+ * salary keeps up through its own yearly raise. `priced` gives today's price, to RM10.
+ */
+export const PRICE_RISE = { every: 5, by: 0.1 };
+export const priceSteps = (s) => Math.floor(Math.max(0, s.age - (s.priceFrom ?? ADULT)) / PRICE_RISE.every);
+export const priced = (s, base) => Math.round((base * (1 + PRICE_RISE.by) ** priceSteps(s)) / 10) * 10;
+
+/** The diary says so in the year prices go up. */
+function yearPrices(s) {
+  const n = s.age - (s.priceFrom ?? ADULT);
+  if (n <= 0 || n % PRICE_RISE.every) return;
+  const pct = Math.round(((1 + PRICE_RISE.by) ** priceSteps(s) - 1) * 100);
+  addLog(s, `Kos sara hidup meningkat. Harga aktiviti, kenderaan, rumah, kos bersalin dan IVF naik *${Math.round(PRICE_RISE.by * 100)}%*, kini ${pct}% lebih tinggi berbanding ketika anda mula berdikari.`);
+}
+export const birthAt = (s) => (s.money >= priced(s, BIRTH.swasta) * 3 ? 'swasta' : 'kerajaan');
+function payBirth(s) {
+  const where = birthAt(s);
+  const bill = priced(s, BIRTH[where]);
+  s.money -= bill;
+  return ` Kos bersalin di hospital ${where} *${rm(bill)}*.`;
+}
 
 /** The chance a fertile couple conceives in a year of trying, by the mother's age. */
 export const conceiveChance = (mother) => (mother < 30 ? 0.7 : mother < 35 ? 0.6 : mother < 40 ? 0.45 : mother <= 45 ? 0.25 : 0);
@@ -1661,6 +1880,7 @@ function noChildYet(s, p) {
 export function haveBaby(s, rng) {
   const p = partner(s);
   if (!p?.married) return fail('');
+  if (s.jail) return fail(`${JAILED}.`);
   const mother = motherAge(s, p);
   if (mother > 45) return fail('Faktor usia menyukarkan kehamilan.');
   if (!once(s, 'anak')) return fail('Sudah merancang tahun ini.');
@@ -1674,7 +1894,8 @@ export function haveBaby(s, rng) {
   const child = addChild(s, rng, p);
   p.tries = 0;
   stat(s, 'happy', 18);
-  addLog(s, `*Tahniah!* Anda dikurniakan ${child.gender === 'L' ? 'anak lelaki' : 'anak perempuan'}, *${child.name}*.`, 'baik');
+  const bill = payBirth(s);
+  addLog(s, `*Tahniah!* Anda dikurniakan ${child.gender === 'L' ? 'anak lelaki' : 'anak perempuan'}, *${child.name}*.${bill}`, 'baik');
   return ok(`Cahaya mata: ${child.name}!`);
 }
 
@@ -1684,18 +1905,20 @@ export function tryIvf(s, rng) {
   if (!p?.married || !p.diagnosed) return fail('');
   const mother = motherAge(s, p);
   if (mother > 45) return fail('Faktor usia menyukarkan kehamilan.');
-  if (s.money < IVF_COST) return fail(`Perlu ${rm(IVF_COST)}.`);
+  const fee = ivfCost(s);
+  if (s.money < fee) return fail(`Perlu ${rm(fee)}.`);
   if (!once(s, 'anak')) return fail('Sudah merancang tahun ini.');
   if (hasInfant(s)) return fail(INFANT_WAIT);
-  s.money -= IVF_COST;
+  s.money -= fee;
   if (rng() >= ivfChance(mother)) {
     stat(s, 'happy', -8);
-    addLog(s, `Rawatan IVF *${rm(IVF_COST)}* belum berjaya kali ini. Doktor kata boleh cuba lagi.`, 'sedih');
+    addLog(s, `Rawatan IVF *${rm(fee)}* belum berjaya kali ini. Doktor kata boleh cuba lagi.`, 'sedih');
     return fail('IVF belum berjaya.');
   }
   const child = addChild(s, rng, p);
   stat(s, 'happy', 22);
-  addLog(s, `*Rawatan IVF berjaya!* Selepas penantian panjang, anda dikurniakan ${child.gender === 'L' ? 'anak lelaki' : 'anak perempuan'}, *${child.name}*.`, 'baik');
+  const bill = payBirth(s);
+  addLog(s, `*Rawatan IVF berjaya!* Selepas penantian panjang, anda dikurniakan ${child.gender === 'L' ? 'anak lelaki' : 'anak perempuan'}, *${child.name}*.${bill}`, 'baik');
   return ok('IVF berjaya!');
 }
 
@@ -1772,9 +1995,10 @@ export const activityText = (s, a) => (s.eth === 'melayu' && a.melayu ? a.melayu
 /** The activities this life may see: 4D isn't for a Muslim. */
 export const activitiesFor = (s) => ACTIVITIES.filter((a) => !a.hide?.(s));
 /** What an activity costs the player: nothing under 18, as the family pays. */
-export const activityCost = (s, a) => (s.age < ADULT ? 0 : a.cost);
+export const activityCost = (s, a) => (s.age < ADULT ? 0 : priced(s, a.cost));
 /** Why an activity is out of reach at this age or without a thing it needs, or ''. */
 export function activityBlock(s, a) {
+  if (s.jail) return JAILED;
   if (s.age < a.min) return `Umur ${a.min}+`;
   if (a.max && s.age > a.max) return `Hingga ${a.max} tahun`;
   return a.need?.(s) ?? '';
@@ -1791,6 +2015,7 @@ export function activity(s, id, rng) {
   if (!once(s, `aktiviti:${id}`)) return fail('Sudah dibuat tahun ini.');
   s.money -= cost;
   s.tally = { ...s.tally, [id]: (s.tally?.[id] ?? 0) + 1 };
+  for (const [key, d] of a.path ?? []) addPath(s, key, d); // the tendencies it builds (takdir.js)
   const msg = a.run(helpers(s, rng), s);
   if (s.doom) {
     const cause = s.doom;
@@ -1827,27 +2052,31 @@ export function die(s, cause) {
 /** The children who can carry the family on. */
 export const heirs = (s) => children(s).filter((c) => c.alive);
 
-/** How the life is remembered, from karma. */
 /**
- * How a life is remembered (the memorial's "Dikenang sebagai"), from the way it was lived: who
- * they were (a job, a pension, studies, a child's years), the two strongest marks of their
- * lifestyle (LEGACY_TRAITS: what they did year after year in Aktiviti, their habits, family,
- * pets, wealth, a long or a short life), and what others felt (karma). The same life always
- * reads the same; no two different lives need to.
+ * How a life is remembered (the memorial's "Dikenang sebagai"), in one short phrase: a future
+ * reached (takdir.js) says it all; else who they were (a job, a pension, studies, a child's
+ * years) and the strongest mark of how they lived (LEGACY_TRAITS: what they did year after year
+ * in Aktiviti, their habits, family, pets, wealth); else who they were and, for a grown-up, what
+ * others felt (karma). The same life always reads the same.
  */
 export function legacyWord(s) {
-  const traits = LEGACY_TRAITS.map((t) => ({ t, n: t.score(s) })).filter((x) => x.n > 0)
-    .sort((a, b) => b.n - a.n).slice(0, 2).map((x) => x.t.words(s));
+  const top = LEGACY_TRAITS.map((t) => ({ t, n: t.score(s) })).filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n)[0]?.t;
   const who = legacyWho(s);
-  const said = traits.length === 2 ? `${traits[0]} dan ${traits[1]}` : traits[0];
-  return `${who}${said ? `, ${said}` : ''}; ${legacyKarma(s.karma)}`;
+  if (top?.id.startsWith('takdir-')) return capital(top.words(s));
+  if (top) return `${who}, ${top.words(s)}`;
+  return s.age < 18 ? who : `${who} ${legacyKarma(s.karma)}`;
 }
+
+const capital = (w) => w.charAt(0).toUpperCase() + w.slice(1);
 
 function legacyWho(s) {
   const title = s.job?.title ?? jobById(s.best)?.title;
   if (s.age < 13) return 'Anak kecil yang pergi terlalu awal';
   if (s.age < 18) return 'Remaja yang belum sempat dewasa';
   if (studying(s) && s.edu.course) return `Pelajar ${s.edu.course}`;
+  if (s.jail) return 'Banduan';
+  if (s.jailed && !s.job) return 'Bekas banduan';
   if (s.retired && title) return `Pesara ${title}`;
   if (title) return title;
   if (s.edu.degree && s.edu.course) return `Graduan ${s.edu.course}`;
@@ -1855,11 +2084,11 @@ function legacyWho(s) {
 }
 
 function legacyKarma(k) {
-  if (k >= 80) return 'insan mulia, disenangi semua';
-  if (k >= 60) return 'baik hati dan dihormati';
-  if (k >= 40) return 'orang biasa yang jujur';
-  if (k >= 20) return 'ada juga yang terasa hati';
-  return 'ramai yang menyimpan dendam';
+  if (k >= 80) return 'yang disenangi semua';
+  if (k >= 60) return 'yang dihormati';
+  if (k >= 40) return 'yang jujur';
+  if (k >= 20) return 'yang ada silapnya';
+  return 'yang ramai tak suka';
 }
 
 const did = (s, ...ids) => ids.reduce((t, id) => t + (s.tally?.[id] ?? 0), 0);
@@ -1898,6 +2127,13 @@ export const LEGACY_TRAITS = [
   { id: 'haiwan', score: (s) => (pets(s).length >= 2 ? pets(s).length + 2 : 0), words: (s) => (pets(s).every((x) => x.species === 'kucing') ? 'pencinta kucing' : 'pencinta haiwan') },
   { id: 'panjang-umur', score: (s) => (s.age >= 90 ? 5 : 0), words: (s) => `dikurniakan umur panjang, ${s.age} tahun` },
   { id: 'dekan', score: (s) => (s.edu.dekan >= 2 ? s.edu.dekan + 1 : 0), words: () => 'pelajar cemerlang Anugerah Dekan' },
+  // A future reached (takdir.js) says the most about a life: ahead of any habit.
+  ...DESTINIES.map((d) => ({
+    id: `takdir-${d.id}`,
+    score: (s) => (s.fate?.[d.id] ? 20 + s.fate[d.id] : 0),
+    words: (s) => d.legacy[s.fate[d.id] - 1] + (d.crime && s.jailed ? ' sebelum tertangkap' : ''),
+  })),
+  { id: 'penjara', score: (s) => (s.jailed ? 8 + s.jailed : 0), words: (s) => `pernah ${s.jailed} tahun di sebalik tirai besi` },
 ];
 
 /**
@@ -1952,6 +2188,15 @@ export function continueAs(s, id, rng, year) {
     const n = child.kids?.length ?? 0;
     addLog(next, `Anda berkahwin dengan *${w.name}*${n ? ` dan dikurniakan ${n} orang anak` : ''}.`);
   }
+  // The family's way goes on a little (takdir.js): a head start on the parent's strongest
+  // tendency (not a dark one); a parent who went to prison leaves a name that people remember.
+  const strongest = TRACKS.filter((t) => !t.dark && (s.path?.[t.id] ?? 0) >= 30)
+    .sort((a, b) => s.path[b.id] - s.path[a.id])[0];
+  if (strongest) next.path = { ...next.path, [strongest.id]: HEIR_PATH };
+  if (s.jailed) {
+    next.karma = clamp(next.karma - 10);
+    addLog(next, `Orang masih ingat ${s.gender === 'P' ? 'ibu' : 'bapa'} anda pernah dipenjara. Nama keluarga perlu anda bersihkan sendiri.`, 'sedih');
+  }
   // The family's points so far go on with it (legacy: each generation's life, multiplied).
   next.legacy = (s.legacy ?? 0) + (s.score ?? lifeScore(s)).total;
   return next;
@@ -1972,11 +2217,12 @@ export const SCORE = {
   married: 200, perChild: 150, childrenMax: 6, // Keluarga
   perKarma: 10, perHappy: 5, // Nama baik, Kebahagiaan (0 to 100 each)
   bankrupt: 500, record: 300, along: 300, // Padah
+  perFate: 100, fateMax: 300, fateCrime: 200, // Takdir: each step of the highest future (a dark one costs)
   genStep: 0.25, genMax: 3,
 };
 /** The most a life can score: the hub's max_points for this game must be at least this. */
 export const SCORE_MAX = Math.round((SCORE.yearsMax + SCORE.eduMax + SCORE.careerMax + SCORE.estateMax
-  + SCORE.married + SCORE.perChild * SCORE.childrenMax + SCORE.perKarma * 100 + SCORE.perHappy * 100) * SCORE.genMax);
+  + SCORE.married + SCORE.perChild * SCORE.childrenMax + SCORE.perKarma * 100 + SCORE.perHappy * 100 + SCORE.fateMax) * SCORE.genMax);
 
 /** A life's points: { parts: [[name, points]], base, times, total }. */
 export function lifeScore(s) {
@@ -1984,7 +2230,7 @@ export function lifeScore(s) {
   const e = s.edu;
   const wed = s.family.some((p) => p.married) || (s.divorces ?? 0) > 0;
   const pay = jobById(s.best)?.salary ?? 0;
-  const padah = (s.bankrupt ? S.bankrupt : 0) + (s.record ? S.record : 0) + (s.along ? S.along : 0);
+  const padah = (s.bankrupt ? S.bankrupt : 0) + (s.record ? S.record : 0) + (s.along ? S.along : 0) + fateStep(s, true) * S.fateCrime;
   const parts = [
     ['Umur', Math.min(S.yearsMax, s.age * S.perYear)],
     ['Pendidikan', Math.min(S.eduMax, (e.spmA ?? 0) * S.perA + (e.degree ? S.degree : 0) + (e.dekan ?? 0) * S.perDekan)],
@@ -1993,6 +2239,7 @@ export function lifeScore(s) {
     ['Keluarga', (wed ? S.married : 0) + Math.min(S.childrenMax, children(s).length) * S.perChild],
     ['Nama baik', Math.round(clamp(s.karma) * S.perKarma)],
     ['Kebahagiaan', Math.round(clamp(s.stats.happy) * S.perHappy)],
+    ['Takdir', Math.min(S.fateMax, fateStep(s, false) * S.perFate)],
   ];
   if (padah) parts.push(['Padah', -padah]);
   const base = Math.max(0, parts.reduce((n, [, v]) => n + v, 0));
