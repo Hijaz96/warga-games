@@ -568,6 +568,25 @@
       "shared/shared-store.js",
       "shared/profile-options.js",
       "shared/select.js",
+    "simulasi-hidup": [
+      "simulasi-hidup/",
+      "shared/base.css",
+      "simulasi-hidup/css/hidup.css",
+      "shared/theme-boot.js",
+      "simulasi-hidup/js/main.js",
+      "simulasi-hidup/js/life.js",
+      "simulasi-hidup/js/data.js",
+      "simulasi-hidup/js/aktiviti.js",
+      "simulasi-hidup/js/kesan.js",
+      "simulasi-hidup/js/peluang.js",
+      "simulasi-hidup/js/art.js",
+      "shared/appswarga.js",
+      "shared/arked-link.js",
+      "shared/shared-store.js",
+      "shared/select.js",
+      "shared/reload.js",
+      "shared/profile.js",
+      "shared/profile-options.js",
       "shared/uuid.js",
       "shared/account.js",
       "shared/config.js",
@@ -575,6 +594,8 @@
       "shared/board.js",
       "shared/reload.js",
       "shared/touch-buttons.js"
+      "shared/rng.js",
+      "simulasi-hidup/js/sound.js"
     ]
   }
 }

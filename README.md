@@ -27,6 +27,7 @@ AppsWarga app (hub repo: `nullifye/arcade`). Static site on GitHub Pages, no bui
 | Karom (carrom in 3D, against the AI or a friend) | [`karom/`](karom/) | https://nullifye.github.io/warga-games/karom/ |
 | Teka Negara (name the country lit up on a 3D globe) | [`teka-negara/`](teka-negara/) | https://nullifye.github.io/warga-games/teka-negara/ |
 | Huffaz Cilik (revise Juz 'Amma by heart: written and oral tests with a 3D ustaz or ustazah) | [`huffaz-cilik/`](huffaz-cilik/) | https://nullifye.github.io/warga-games/huffaz-cilik/ |
+| Hikayat Warga (a life sim, year by year; the longest family legacy scores most) | [`simulasi-hidup/`](simulasi-hidup/) | https://nullifye.github.io/warga-games/simulasi-hidup/ |
 
 The site root redirects to the hub. Each game shows its version at the bottom of its home
 screen (tap it for a fresh reload); bump it when the game changes.
@@ -133,6 +134,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Karom | 2,000 | 200 |
 | Teka Negara | 300,000 | 2,500 |
 | Huffaz Cilik | 800 | 40 |
+| Hikayat Warga | 30,000 | 1,000 |
 
 ## Teka Kata
 
@@ -1150,3 +1152,377 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - Rules in `huffaz-cilik/js/rules.js`, questions in `js/bank.js`, matching in `js/arabic.js`, the
   teacher's lines in `js/lines.js`, all unit-tested (`huffaz-cilik/tests/`). Synthesised sounds
   (`js/sound.js`). `?debug` exposes `window.__hc` for browser tests.
+## Hikayat Warga
+
+(Its folder, game id and save keep the first name, `simulasi-hidup`.)
+
+
+- A life sim, played at your own pace: one life, a year at a time. **Tahun Depan** (the
+  calendar page at the bottom) ages the character a year: family, money, school and health move
+  on, a line goes in the diary, and sometimes an event asks for a choice (165 of them, in
+  `js/events.js`, each for an age range and sometimes a situation: a car, a job, university).
+  Most years (55%) one is drawn at random, a short age window weighing more than a long one
+  (1/√years), so a school event is not drowned by those that run for decades. A few school
+  milestones (`sure`: UASA, unit beruniform, aliran Tingkatan 4, stres SPM, berkhatan) come once
+  in every life they fit, in a year of their window, besides the year's random event; questions
+  in the same year wait their turn (`s.queue`), so the SPM year has events after the offer too.
+- Echoes (`ECHOES` in `js/events.js`): some choices are remembered (`h.remember(key, chance)`,
+  `s.memories`), and an echo, a `sure` event with `echoes: key`, brings them back years later
+  within its `gap` and `span`: the stranger helped on a dark road is the new director, the
+  bully sits across the interview table, the wallet kept belongs to the new neighbour, the
+  friend lent RM2,000 calls (to repay double, or to borrow more), the mule account brings the
+  police, the note passed in Form 4 meets you at the reunion, the blood bank's thank-you SMS.
+  A memory stays with its life; the heir starts with none.
+- Tension (`main.js`): a result worth waiting for (an interview, the JPJ test, a proposal,
+  IVF, adoption, a check-up, 4D, the SPM slip, a UPU appeal) comes after a short pause, a card
+  and a drum roll (`suspense`; shorter with reduced motion). Under 20% health the screen beats
+  red and a heartbeat follows each year. Near misses are told: an interview lost within
+  `NEAR_MISS` of a yes is the reserve list, a UPU place lost as narrowly too (and its appeal
+  has half as much again), and 4D sometimes comes up as one's own number turned round.
+- Every event offers three or four choices, and each choice moves at least one of the stats
+  (happiness, health, smarts, looks) as well as whatever else it touches (money, karma, a
+  habit, the bond with a partner).
+- The first years (1 to 4) have their own events: first steps, a coin on the floor, the first
+  taste of sambal, and (to 12) a scratch from a neighbour's cat or a stray dog's bite; for a
+  Melayu child the akikah and cukur jambul, nenek's buaian kain and Raya in the kampung; and the
+  government's help for small children: free immunisation at the Klinik Kesihatan (Program
+  Imunisasi Kebangsaan), Sumbangan Tunai Rahmah for a B40 home, KKM's food basket for an
+  underweight child (PPKZM), and an SSPN education savings account, paid out at 18 (`SSPN_SAVED`:
+  RM4,000, RM12,000 or RM30,000 by class).
+- Growing up (5 to 17) brings its own events. Conflict: fighting a sibling for the TV remote,
+  a quarrel with a best friend, bullying (tell a teacher, fight back or put up with it), parents
+  arguing over money, a forgotten homework, the prefects at the gate, and parents set on a
+  career the teen doesn't want. Peer pressure (pengaruh rakan sebaya): a vape behind the toilets,
+  night-time motorbike racing, branded shoes, copying in an exam, a viral challenge, joining a
+  gang, and the good kind, a study group. Rejection: a failed MRSM/boarding-school application
+  at 12, not picked for the school team, a crush who says no. A Melayu child also has a first
+  full month of fasting and (a boy) the khatan.
+- The teen years (13 to 19) also bring today's issues: an offer of RM300 to "borrow" a bank
+  account (akaun keldai, most likely ending in a police investigation), a game top-up on mum's
+  card, coursework written by AI, a deepfake of a classmate, being piled on online, a stranger
+  online asking for photos, SPM stress and the school counsellor, friends skipping SPM for gig
+  money, haze closing schools (PdPR), scrolling until dawn, a ten-step skincare trend, sweet
+  drinks, resold (maybe fake) concert tickets, a holiday job, selling on a live stream, a new
+  phone on buy-now-pay-later (refused under 18), online gambling ads, an e-sports tournament,
+  and (18 to 21) the first vote under Undi18.
+- Preschool (2 to 4): the parents choose TASKA KEMAS, PASTI, Little Caliph or Brainy Bunch (a
+  Melayu home), or TASKA KEMAS, Q-dees or Smart Reader Kids (the rest); the child carries on
+  there into tadika at 5 (TASKA KEMAS leads to TABIKA KEMAS).
+- Time together reads right for the player's age: a baby is carried and played with, a child
+  under 6 plays; only from 6 do they take someone out (or walk the dog).
+- Sounds (js/sound.js) are synthesised, with no files to download. Each new year turns a
+  page. What it brings is heard by the diary's tone (`cueFor`, unit-tested):
+  - a rising chime and bell for a good thing (`baik`: SPM, a degree, a job, a wedding, a child)
+  - coins for money
+  - a falling minor line for sad news
+  - a soft bell for other news
+  - a harp question when life asks something
+  A life begins with a music box and ends with three slow tolls; a child taking over rises
+  hopefully. The Bunyi switch on the home page (as in the other games) turns them off (`hidup.sound`).
+- The icon is on a warm parchment tile, not the usual purple. A family tree grows out of
+  an open book (the hikayat, a life's story), drawn in 3D with stacked page edges, a
+  leather cover and one page lifting. The tree's gnarled trunk sends roots across the pages
+  over a bed of moss, under a lush dome of leaves lit from the top left. The leaves are one
+  shape reused (`<use>`), grouped by shade. The hub's
+  `icons/simulasi-hidup.svg` is the same file. A grave on the memorial and for the family who
+  have died has a skull and crossbones, not a religious mark.
+- The look is its own: the character on a **Kad Warga** (an identity card: picture, name, age,
+  state, status, money), four stats (Kebahagiaan, Kesihatan, Kepintaran, Rupa), five tabs
+  (Hidup, the diary on lined paper; Kerjaya; Aset; Keluarga; Aktiviti), and the year's question,
+  the SPM offer letter and the memorial at death as documents over the game. People are drawn
+  in `js/art.js` at five stages of life (baby, child, teen, adult, elder).
+- Each new life is born in a random year from 2000 to this year (an heir carries on from the
+  year the parent died).
+- School by age: tadika at 5, Darjah 1 at 7, Tingkatan 1 at 13 (boarding school with smarts
+  78+), SPM at 17: nine subjects (the four core ones, Pendidikan Islam or Moral, and the stream
+  chosen in Form 4: Sains Tulen, Perakaunan or Sastera; without a choice, science from smarts
+  65), each graded A+ to G from smarts, the day's form and the paper's luck, shown
+  on the offer letter as a slip and summed up as "4A 3B 2C". University needs 3 credits (C or
+  better). With them: a public course the average mark reaches (a UiTM campus for Melayu and
+  Bumiputera Sabah/Sarawak only; another public university for everyone else), but UPU takes
+  the application only with a chance that grows with the A's and B's (5% with none, 11% more
+  for each, up to 95%; `publicChance`), and an appeal (rayuan UPU) wins half that chance back,
+  the letter coming back either way; PTPTN (RM5,000 debt and RM1,500 a year) or a scholarship
+  (7A or more). A private university (real ones: Taylor's, Sunway, UTAR, MMU, …) is open to
+  all with 3 credits and takes a mark 15 points lower (RM9,000 PTPTN a year, or paid by a T20
+  family). A Bumiputera with weak results (2 A's and B's at most) but 5 credits has a 60%
+  chance of UiTM's Pra-Diploma as well: a foundation year, then a three-year diploma (fail it
+  with weak smarts and it ends there). Everyone can go straight to work. Jobs from
+  18, some needing a degree, each with an interview against smarts; salaries rise 4% a year,
+  KWSP takes 24% and is paid out at 60, PTPTN is repaid from the salary. Cars lose 8% a year, houses gain 3%, ASB pays
+  5%.
+- Money: a baby has none; at 18 the parents give a start by class (B40 RM200, M40 RM2,500, T20
+  RM15,000). Until then the family pays for activities and a child's money never drops below
+  RM0. Without a job, living at home is free until 25 (with a parent alive); after that RM5,000
+  a year (RM8,000 retired), plus RM4,800 for each child under 18.
+- Pets: 40% of new lives start with a cat or dog at home, and the stray kitten and puppy events
+  can add one; they are rare (`weight` 0.1: in the running one year in ten) and only come to a
+  home without a pet, about once a life. A dog never comes to a Melayu home: a cat for Melayu, a cat or a dog for the rest
+  (`petKinds`). Pets age, may be played with once a year, die of old age from about 11, and
+  pass to the heir.
+- Illness (`DISEASES`), after Malaysia's leading causes of death and commonest long-term
+  conditions, weighed by gender: heart disease (more in men), high blood pressure, diabetes,
+  high cholesterol, chronic kidney disease, COPD (mostly men), TB (curable), and the cancers that
+  kill most: lung and colorectal (more in men), breast and cervix (women only), prostate (men
+  only), and nasopharynx (more among Chinese and Bumiputera Sabah/Sarawak). From 18 a small
+  chance a year (rising with age, higher in poor health) brings one; each takes health every
+  year and may kill (`risk`). The Aktiviti tab's Rekod kesihatan treats each once a year, at a
+  government hospital (RM50, RM500 for a cancer), a private one (RM800 to RM60,000) or a
+  consultant experienced in the illness (Doktor pakar, 2.5 × the private price, `TREATMENT.pakar`):
+  lower risk, half the toll, and for TB and the cancers a chance of a cure, best with the
+  consultant. TB and the cancers come in stages
+  (`stages`, `STAGE`): they start hidden with a warning sign in the diary ("Tanda awal": a cough
+  over two weeks and night sweats, a painless lump, a changed bowel habit, a nosebleed and a
+  blocked ear, …), shown in Rekod kesihatan as "Tanda-tanda luar biasa" until a doctor names it
+  (the clinic, RM50; a consultant, RM600; the clinic activity; the check-up at 40), once a year
+  each. A clinic doctor may take an early sign for nothing serious (finds it 60% of the time in
+  the first stage, then 80%, 95%, `STAGE.found`); the consultant never misses it. Untreated, it
+  moves on a stage most years (55%; 15% treated at a government hospital, 8% private, 4% by a
+  consultant) and the sign gets worse; the first
+  stage never kills, so the sign always comes at least a year before (about four at the median),
+  and the risk of death grows and the chance of a cure falls with each stage. Never seen by a
+  doctor, the cause reads "lewat dikesan". Seeing a doctor and being treated cuts deaths from
+  TB and cancer about in half. Untreated illness takes
+  about five years off the median life; treated, about the same life as without. Death in old
+  age without a serious illness is one of the leading causes for a man or a woman (pneumonia,
+  ischaemic heart disease, stroke, or simply old age), for the family too.
+- Misfortune (each a `weight` 0.25 event, about four in a life): a motorcycle in a downpour
+  (only for a rider who owns one: shelter under the flyover, ride on, or wait it out at the mamak), a road bully, a snatch
+  thief (ragut), a knife at the ATM, a knife fight at the pasar malam, a house fire at night (an
+  owned house loses 40% of its value), a break-in during balik kampung, a stolen car (wait for
+  the police, or claim 70% from insurance), food poisoning after a kenduri, and an old person's
+  fall in the bathroom (hospital or the tukang urut). The safe choice costs money or pride and
+  is still not quite safe (`unlucky`: 0.2% to 2%, as a hospital, the police or the clinic can
+  still come too late); the reckless one can cost the life far more often (`h.fatal`: the event
+  is written, then the death). Dengue kept at home can kill too. About 3% to 6% of lives end in
+  a misfortune.
+- Weather and the road are a gamble (`HAZARDS`, also `weight` 0.25): the careful choice lowers
+  the odds but never to zero, and the dice roll either way. A storm with the car under a big
+  tree (run out and move it, risking a falling branch on yourself; or wait inside, and the tree
+  may wreck the car, 12%, or dent it to 60% of its value, 25%), strong wind on the walk home,
+  a flash flood on the road (the engine may die, RM2,000 to RM6,000, or the car be swept
+  away), dozing at the wheel on the way to the kampung, a pothole on a dark road (riders only),
+  lightning on the football field, a cracked slope behind an owned house (move out, or wait and
+  maybe be buried), and kepala air at a waterfall. With the misfortunes, about five of these
+  come in a life, and 7% to 10% of lives end in one.
+- Crises (`CRISIS` in `js/events.js`) give each stage of life at least three, from Malaysian
+  life old and new. About four come in a life.
+  - **First years:** HFMD shutting the taska, a fit with a fever at midnight, measles where
+    children went unvaccinated.
+  - **Childhood:** a monsoon flood and the PPS, a stranger at the school gate, the family's
+    factory closing.
+  - **Teens:** bullying in the asrama, weeks of feeling empty (Talian Kasih 15999), a vape pod
+    laced with synthetic drugs.
+  - **Young adults:** a job abroad that is a scam compound, a degree with no job, city rents,
+    unpaid overtime.
+  - **Adults:** a layoff to AI and relocation (pay of two or three months, PERKESO's SIP; never a
+    civil servant, a gig worker or the owner), the cost of living (tariffs, the wider SST,
+    buy-now-pay-later), a relative's voice cloned by AI.
+  - **Middle years:** chest pain on the stairs (the emergency unit finds heart disease half the
+    time; waiting can kill), the KWSP Akaun Fleksibel, land left undivided once both parents
+    are gone.
+  - **Old age:** a stroke and its golden hour, a festival without the children (Raya, Chinese
+    New Year, Deepavali or Gawai, by the life's people), a partner who needs care.
+
+  The `loseJob` helper ends a job from an event.
+- Sudden death (`SUDDEN_DEATHS`, `suddenDeath`): from birth, a small chance a year (0.2% for a
+  baby, 0.15% to 4, 0.12% to 12, 0.3% from 13 to 29, 0.2% to 59, 0.3% after; doubled with health
+  under 40) that a life ends suddenly, the player's or anyone's in the family, a child's too
+  (about 1 life in 20 now ends before 18). Young lives end in their own ways: SIDS, pneumonia,
+  sepsis after a high fever, choking, a fall from a flat's window, a swimming pool, a car on the
+  way to school, a bicycle, a lombong, merempit at night. Older ones: a motorcycle crash on the way home, the
+  balik kampung rush on the highway, a pothole, a runaway lorry, an express bus at night; a
+  waterfall's kepala air, the monsoon sea, a flash flood; a heart attack on the futsal court, a
+  stroke, dengue, leptospirosis after a flood, heatstroke; a tree felled by a storm, lightning,
+  a landslide; a building site, a house fire from a short circuit, a sinkhole, a gas pipe blast,
+  a cobra, and a crocodile (Sabah and Sarawak only). Each cause fits an age range; road
+  accidents weigh the most. The memorial gives the cause. Adults in the family (parents,
+  partner, grown children) can be taken the same way, as "Berita mengejut" in the diary. About
+  one life in eight ends this way.
+- The dead are named by their ethnicity (`honorific`): Allahyarham or Allahyarhamah, with
+  Al-Fatihah, for a Melayu; Mendiang, with "Semoga bersemadi dengan aman", for everyone else
+  (a person is named by their own ethnicity, kept with them). The memorial heads the name with it.
+- The memorial's "Dikenang sebagai" is told from how the life was lived, not a fixed line
+  (`legacyWord`).
+  - **Who they were:** "Pesara Guru", a job title, a course still being studied, a graduate,
+    or a child who died young.
+  - **The two strongest marks of their lifestyle** (`LEGACY_TRAITS`): what they did year after
+    year in Aktiviti (counted in `s.tally`: gym and futsal, hiking, worship, charity, books,
+    cooking, travel, the mamak, sweet drinks, games, shopping, gambling, racing, vape), their
+    habits (a smoker, sugar, saving, debt, bankruptcy, Ah Long), a police record, wealth, many
+    children, divorces, a faithful marriage, pets, a long life, or the Dean's list.
+  - **What others felt (karma):** for example, "Pesara Guru, kuat bersukan hingga ke tua dan
+    kuat beribadat, tak lekang dari masjid; insan mulia, disenangi semua".
+- Love, from 18: look for a partner (Keluarga tab) or let mak find one (dijodohkan). A partner
+  is always of the player's own ethnicity (`meetPartner`). From 19 to 29 a proposal may come.
+  A partner proposes (`dilamar`): a man asks a woman, and a woman asks a man rather than wait.
+  Or, while single, someone comes to ask (`dipinang`): for a Melayu woman, the man's family
+  with sirih junjung. The answer can be yes (a wedding, RM4,000), an engagement, time to
+  think, or no; for a single life, getting to know them or asking the family. Dating brings
+  anniversaries, meeting the family, jealousy, temptation from the past and a long-distance love;
+  after a year together, "Bila nak langsung?" offers a big kenduri (RM25,000; merisik, bertunang
+  and hantaran for a Melayu), a modest one (RM8,000), a simple one (RM2,000), or waiting. A
+  marriage is solemnised (ijab kabul) when either is Melayu, else registered at the JPN.
+  Marriage brings quarrels over money, the in-laws staying a month and a forgotten anniversary;
+  with the bond under 55, a crisis: a counsellor, silence, or a divorce. A partner whose bond
+  falls under 20 may leave on their own (35% a year). A divorce costs RM3,000 in the Mahkamah
+  Syariah (a Muslim marriage) or the civil court; the one who left becomes the ex, who may come
+  back for a second chance.
+- Partners make a fuss too: whose kampung for raya, a day of unanswered messages ("Okey." "Tak
+  apa."), eyes on the phone at dinner, the dishes, a late night at the mamak with friends, a
+  branded bag a friend got, a forgotten birthday, a "like" on someone's photo, and (with the bond
+  under 75) a sulk with no reason given. Soothing (time, a treat, sharing the chores) raises the
+  bond; brushing it off lowers it, and a low bond can end in a break-up.
+- Children (Rancang anak, once a year when married): about one couple in seven (`INFERTILE`)
+  can never conceive on their own, found out only by trying; the rest conceive with a chance
+  that falls with the mother's age (70% under 30, 60%, 45%, 25% to 45, none after). After three
+  years without a child the doctor explains, and two more ways open: IVF (RM20,000, 40% under 35,
+  less with age, in place of trying that year) and adoption through the Jabatan Kebajikan
+  Masyarakat (RM2,000, sometimes a waiting list; a child up to 3, named "bin/binti Abdullah" in a
+  Melayu home).
+- Hidden habits (`HABITS`, `s.habits`, 0 to 100): sugar, lungs, debt, fitness and saving. Events
+  move them (the canteen's canned drinks, teh tarik kaw, a vape or a cigarette at the mamak, BNPL,
+  a uniformed unit, the gym, ASB), and each fades a little a year (a smoker's lungs only get
+  worse). Nothing shows at once; the bill comes years later (`yearHabits`): a check-up at 40 that
+  says what it finds, diabetes from 40 with sugar at 40+ (a foot lost to it from 65 at 75+), COPD
+  or heart disease from 50 with lungs at 35+ and a harder old age past 75, a CTOS/CCRIS blacklist
+  at debt 50+ (no loans, less happy each year, cleared under 25), a slower decline from 50 and
+  a longer old age with fitness 50+, and a "pesara T20" at 55 with saving 50+ and RM500,000. The
+  illnesses already in the game weigh more with the matching habit. The Aktiviti tab's **Pemantau
+  gaya hidup** shows each as a bar in words (Terkawal, Berhati-hati, Bahaya; Baik, Sederhana,
+  Lemah), with smoking, the licence, CTOS and the wasiat. Lives reach 100 with a centenary.
+- The licence and loans: the JPJ test from 17 (RM1,800, paid by the family under 18; once a year,
+  passed with a chance from smarts) is needed for any vehicle. A car or a house can be bought for
+  cash or on a loan (`buyOnLoan`): 10% down, with a job and no blacklist; the loan is the rest with
+  the bank's profit (×1.35) or, for a house and a civil servant, LPPSA's (×1.15), paid in equal
+  yearly instalments over 9 years (a car) or 30 (a house). Selling it pays the bank first; the
+  net worth counts what is still owed. Buying beyond the salary (a car over a year's pay, a house
+  over seven) pushes the debt habit.
+- Life stages (`STAGES` in `js/events.js`): UASA at the end of Darjah 6, pocket money and the
+  canteen, a uniformed unit, the Form 4 stream, SPM night classes, the JPJ test, a first
+  cigarette (and a stop-smoking programme later), teh tarik kaw, Minggu Destini Siswa at UiTM,
+  industrial training and the final year project, the first car and the first house, taska fees,
+  a child's SPM tuition, ageing parents (the sandwich years), umrah or haji (Melayu) or a family
+  holiday, community work after retiring, a kebun, grandchildren, stories for them, the wasiat,
+  and frailty in the late 80s. Retiring brings a farewell ceremony; a UiTM graduate's
+  convocation is at Dewan Agung Tuanku Canselor.
+- Activities (`ACTIVITIES` in `js/aktiviti.js`, once a year each, paid by the family under 18) are
+  grouped on the Aktiviti tab by what they are (`ACTIVITY_GROUPS`: Sukan dan riadah, Makan dan
+  minum, Diri dan penampilan, Hiburan dan percutian, Wang dan gaya hidup, Ilmu dan masyarakat), so
+  the good and the bad sit side by side. A row shows only a plain hint and the price: nothing says
+  what an activity does or risks, and the notice after it says only "<name>: selesai" (or what
+  happened: an injury, a win, a fine). The player learns from the diary, the stats and the
+  Pemantau gaya hidup. Behind them (`kind`, not shown), healthy: the clinic, sleeping early
+  without the phone, the library, the gym, futsal (10% a sprained knee), hiking Broga or Gunung
+  Datuk (6% a fall, and a rare heart attack from 50), cooking at home (less sugar, RM600 saved),
+  the mosque's kuliah (Melayu) or a house of worship, charity, volunteering at a flood or a food
+  bank, a skills course (30% a 3% raise), a traditional massage, and holidays; temptations, fun
+  now and a price later: the mamak until 3 a.m., a boba or iced coffee every day (sugar +15), an
+  all-you-can-eat buffet (8% food poisoning), gaming until dawn, shopping on impulse (debt), viral
+  slimming pills and whitening cream (25% poisoned by mercury or sibutramine), vaping (35% becomes
+  a smoker), online gambling (35% a win, else a loss and sometimes chasing it; 6% a police fine of
+  RM5,000; a loss on average), 4D at a licensed outlet (from 21, not for a Melayu), and illegal
+  racing (a motorcycle needed, to 40: 2% death, 12% a crash, 10% Ops Samseng Jalanan).
+- Debt (hutang keliling pinggang; terms in `DEBT` in `js/data.js`, rules in `js/kesan.js`, offers
+  in `js/events.js`). Each year in the red costs happiness, and the overdraft grows by 10% in
+  interest and charges while feeding the debt habit (towards CTOS). A car or house instalment is
+  paid only from money there is; one that isn't is in arrears (`s.arrears`), and after two years
+  the bank takes back the car, after three it auctions the house (lelong), at 60% and 70% of their
+  value, the sale paying the loan first. AKPK (an event when deep in the red or on CTOS) turns the
+  overdraft into a five-year plan with no new loans meanwhile, then clears the record. Ah Long (an
+  event when broke) gives RM5,000 or RM20,000 for twice that within the year; unpaid, the debt
+  grows by 80% a year with red paint on the door, posters and threats (10% a beating), until it is
+  paid (Aset tab) or the police break the syndicate (25% a year). Over RM100,000 of unsecured debt
+  (the overdraft and Ah Long), a creditor files for bankruptcy (50% a year): the Official Assignee
+  sells the cars and houses and takes the ASB, and for three years there are no loans, no property
+  and no travel abroad (the activity is closed), with 10% of the pay to the Insolvency Department,
+  then the discharge. Three years in a row in the red cost health and happiness each year and may
+  bring high blood pressure, and the diary points once to Talian Kasih 15999. In simulated lives,
+  a working life almost never comes to it (6% go into the red, 0.1% bankrupt); a life that never
+  works loses about five years.
+- Yes or no (`PELUANG` in `js/peluang.js`, `chanceOf` in `life.js`): UPU, a private university, a
+  job interview, looking for love and a proposal each answer by chance, built from the life's own
+  record and never shown. A base (UPU: the A's and B's; a job: smarts against what the post wants;
+  love: looks; a proposal: the bond), capped first so a reason against always counts, then each
+  criterion that fits multiplies it, and the one
+  that lowers it most is the reason given for a no, in the diary, the toast or the offer letter.
+  UPU counts the co-curriculum (`edu.koko`, a year of school clubs each: none costs, three or more
+  help) and a hard fight for the most wanted courses; a private university mostly says yes, less
+  often to a bare pass. An employer weighs experience, the Dean's list, UiTM alumni at UiTM, looks
+  at a counter (`front`), spirit, health, age (from 45, much more from 55, near the retirement
+  age of 60; not for gig work, `gig`, or one's own business), bankruptcy (a civil servant's vetting,
+  a company director), CTOS at a finance firm (`finance`), a police record (`s.record`: caught
+  gambling or racing), and for one's own business the money to start it (`capital`). The civil
+  service takes no one past `GOV_ENTRY_MAX` (57: two years before retiring at 60), not even a civil
+  servant moving post, and a teacher (`cikgu`) only up to `entryMax` 40 (`jobBlock`). Love turns
+  away the broke, the bankrupt, someone chased by Ah Long, the jobless, the unhappy and the ill,
+  the older, a bad name, a smoker and two divorces, and favours a big salary and a fit body. A
+  proposal (Pinang dan kahwin for a man, Ajak kahwin for a woman; once a year) needs the partner and the family: too soon, no job,
+  debt, bankruptcy, Ah Long, a divorce or a bad name all count against, and a civil servant's
+  steady job for; a no costs bond and happiness, not the RM8,000. In the red, a partner quarrels
+  over money and the bond wears down (`gaduh-duit` in `kesan.js`). A new criterion is one more
+  factor in `PELUANG`.
+- Most things can be done once a year (`s.done`): study, a club, working hard, each job
+  application, each activity, time with each person, looking for a partner, planning a child.
+- Death from poor health or old age (from 70, more likely each year; at the latest 110). The
+  estate (net worth less 10%, or 2% with a wasiat and hibah made from 55) is shared by the children, and the player may carry on as one of
+  them (`continueAs`), the next generation: siblings, both parents (the other parent is the
+  husband or wife now, or else the last one, late or divorced) and the share come along. A married heir also brings their spouse and their children.
+- Grown children live lives of their own (`childLife`, `KIN`). From 24 to 40 a child may marry
+  (13% a year), always within the family's own ethnicity. Until 42 a married child may have
+  children (24% a year) up to a number settled at the wedding (`cucuWant`): none 40%, one 45%,
+  two 15%, never more. The diary notes each menantu and cucu, and the Keluarga tab
+  shows a child's spouse and how many children they have. The events about in-laws and
+  grandchildren wait for these: raya at the mentua's (`raya-sunyi`) needs a married child, and
+  names them; a grandchild at the weekend (`jaga-cucu`) and the diary's "Cucu datang melawat"
+  need a grandchild; stories of the old days (`kisah-zaman-muda`) need two grandchildren aged 5
+  or more.
+- The life is saved on the phone after every change (`hidup.save` in localStorage). It writes
+  `arked.game.simulasi-hidup.lastPlayedAt` for the hub's Sambung bermain card. No Cabaran
+  Harian.
+- A life is a round. When it ends, its points (`lifeScore`, `SCORE` in `life.js`) are shown on
+  the memorial, part by part, and sent once to the Papan Markah with the player's profile:
+  Umur (10 a year, to 1,200), Pendidikan (20 an SPM A, 300 a degree, 100 a Dean's award, to
+  900), Kerjaya (the best post's monthly pay / 6, to 2,000), Harta (RM4,000 of the estate a
+  point, to 3,000), Keluarga (200 married, 150 a child up to six), Nama baik (karma × 10) and
+  Kebahagiaan (happiness × 5); bankruptcy (−500), a police record (−300) and an Ah Long debt
+  (−300) cost points, never below 0. Each generation that carries the family on multiplies its
+  own life's points: × 1.25 for Generasi 2, × 1.5 for 3, up to × 3 from 9 (`SCORE_MAX`,
+  29,100). The memorial also shows the family's total over its generations (`legacy`, carried
+  by `continueAs`). In a simulation of 300 played families, a first life scores about 4,400
+  (2,800 to 5,800); a family that reaches Generasi 6 about 44,000 in all.
+- The round's seconds are the time spent playing that life (taps on the game screen; a gap over
+  a minute, or a hidden page, is left out). No profile yet: the memorial offers to set one and
+  sends then; a failed send has Cuba semula. A save from before scores: an ended life scores
+  nothing; a living one counts two seconds a year already played.
+- The people and events are made up; universities are real, other places generic (no brands).
+- Rules in `simulasi-hidup/js/life.js` (pure, with the randomness passed in), unit-tested with a
+  seeded generator, including 60 whole lives (`simulasi-hidup/tests/`).
+- Plug-ins: the engine (`life.js`) only runs lists, so new content is a new object in one of
+  them, with no change to the engine:
+  - an event: `js/events.js` (`EVENTS`; ages, `when`, `weight`, three or four choices that
+    each move a stat; the `title`, the `text` and a choice's `label` may be `(s) => words` when they depend on the life (a price, or who is in
+    it: an event never speaks of children, a partner or siblings the life does not have); `parents` (`ibu`, `bapa`, `both`,
+    `any`) when its words have the mother or father in them, so it comes only while they are
+    alive: a legacy life can start without its late mother);
+  - an activity: `js/aktiviti.js` (`ACTIVITIES`; its tab group from `ACTIVITY_GROUPS`, its
+    hidden `kind` from `ACTIVITY_KINDS`; hints plain, with no benefit or risk);
+  - a kesan-akibat rule (something that comes due in a year: ages, `when`, `chance`, `once`,
+    `do`) or a change to the old-age chance (`PANJANG_UMUR`): `js/kesan.js`;
+  - a habit (shown on the Pemantau gaya hidup at once, as its level only: a bar and a
+    word (Baik/Sederhana/Lemah, or Terkawal/Berhati-hati/Bahaya), by `warn`; `start`, `drift`, `warn`): `HABITS` in
+    `js/data.js`;
+  - an illness (`habitRisk` for the habits that bring it; `stages` and `signs` for one that
+    creeps up): `DISEASES` in `js/data.js`.
+  - a criterion for a yes or a no (a university, an interview, love, a proposal): a factor in
+    `PELUANG` in `js/peluang.js` (`when`, `times`, and `why` when it lowers the chance).
+  - a diary line for a quiet year: `AMBIENT` in `js/data.js` (ages, `when`; `once` for a
+    milestone such as the first word, written once and in its years). A line is not written
+    again within `AMBIENT_MEMORY` quiet years.
+
+  Every change goes through one set of helpers (`h`, `helpers` in `life.js`): `h.stat`,
+  `h.habit`, `h.money`, `h.bill`, `h.karma`, `h.log`, `h.chance`, `h.int`, `h.pick`,
+  `h.diagnose`, `h.checkUp`, `h.fatal` (the life ends after the event, activity or year), and
+  more; a new kind of change is added there once. The "plug-ins" tests check every entry of
+  every list (unique ids, its fields, that it runs, and that each `h.<name>` it calls exists),
+  so a new one is tested without a new test.
