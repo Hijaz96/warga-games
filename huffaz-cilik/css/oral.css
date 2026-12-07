@@ -1,0 +1,214 @@
+/* Huffaz Cilik, the oral test: choosing the ayat, the words lighting up as they are recited, the mic and the result.
+   Loaded after huffaz.css, in the order index.html gives (huffaz, round, oral, result, motion):
+   together they are one stylesheet, split for reading. */
+
+/* ---------- the oral test ---------- */
+.hc-oral-setup {
+  display: grid;
+  gap: 12px;
+  padding: 10px 2px;
+}
+
+.hc-oral-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+/* In the note, when the browser's speech service failed before: a link to try it again. */
+.hc-oral-retry {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.hc-oral-run {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.hc-oral-run[hidden] {
+  display: none;
+}
+
+.hc-mushaf-oral {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.hc-oral-ayah {
+  margin: 0 0 4px;
+  direction: rtl;
+  font-family: var(--hc-ayah-font);
+  font-size: 1.5rem;
+  line-height: 2.2;
+}
+
+.hc-oral-ayah.cue {
+  opacity: 0.6;
+}
+
+.hc-w {
+  display: inline-block;
+  margin: 0 0.12em;
+  padding: 0 0.12em;
+  border-radius: 8px;
+  transition: color 0.2s, background 0.2s;
+}
+
+.hc-w.hide {
+  color: transparent;
+  background: color-mix(in srgb, var(--hc-frame) 26%, transparent);
+  text-shadow: none;
+}
+
+.hc-w.next {
+  box-shadow: 0 0 0 2px var(--hc-green-2);
+}
+
+.hc-w.ok {
+  color: var(--ok);
+}
+
+.hc-w.help {
+  color: #b57d00;
+  background: color-mix(in srgb, var(--gold-2) 28%, transparent);
+}
+
+.hc-w.miss {
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 12%, transparent);
+}
+
+/* Not by colour alone: a missed word is struck through, a helped one underlined with dots. */
+.hc-w.miss {
+  text-decoration: line-through 2px;
+}
+
+.hc-w.help {
+  text-decoration: underline dotted 2px;
+  text-underline-offset: 0.35em;
+}
+
+.hc-w.tap:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.hc-w.tap {
+  cursor: pointer;
+}
+
+.hc-oral-controls {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.hc-oral-controls[hidden] {
+  display: none;
+}
+
+/* Fixed columns, so the mic stays in the middle when Bantu is hidden (Semak Sendiri). */
+#oral-help {
+  grid-column: 1;
+  justify-self: end;
+}
+
+.hc-oral-controls .hc-mic {
+  grid-column: 2;
+}
+
+#oral-done {
+  grid-column: 3;
+  justify-self: start;
+}
+
+/* The result needs the room: a smaller class above it. */
+.screen-oral:has(#oral-result:not([hidden])) .hc-class-game {
+  --stage-h: clamp(70px, 13dvh, 120px);
+}
+
+.hc-mic {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  border: 3px solid var(--hc-ink);
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  color: var(--gold-ink);
+  display: grid;
+  place-items: center;
+  box-shadow: 3px 3px 0 var(--hc-ink);
+}
+
+.hc-mic svg {
+  width: 32px;
+  height: 32px;
+}
+
+.hc-mic.on {
+  background: linear-gradient(180deg, #ff8a80, var(--bad));
+  color: #fff;
+  animation: ring 1.2s ease-out infinite;
+}
+
+.hc-mic.self {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.hc-oral-result {
+  display: grid;
+  gap: 8px;
+  text-align: center;
+}
+
+.hc-oral-result[hidden] {
+  display: none;
+}
+
+.hc-oral-score {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.hc-oral-score b {
+  font-size: 1.6rem;
+}
+
+.hc-legend {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+
+.hc-legend span::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 3px;
+  background: var(--c);
+}

@@ -138,3 +138,16 @@ test('Suai Padan by meanings: all of one surah names it; a mix names none', () =
   }
   assert.ok(one > 0 && mixed > 0, `both kinds seen (${one}, ${mixed})`);
 });
+
+test("Isi Tempat Kosong on Mudah takes its wrong options from across the juz, not only the first surahs", () => {
+  const from = new Set();
+  const wordSurah = new Map();
+  for (const n of ORDER) surahOf(n).ayat.forEach(([u]) => { for (const w of words(u)) if (!wordSurah.has(w)) wordSurah.set(w, n); });
+  for (let seed = 1; seed <= 300; seed++) {
+    const q = TYPES.isi.make({ rng: mulberry32(seed), level: 'mudah', maksud: null }, 114);
+    if (!q) continue;
+    q.options.forEach((o, i) => { if (i !== q.answer) from.add(wordSurah.get(o.text)); });
+  }
+  // Under the old pool (the first 400 words), An-Nas's options came from a handful of surahs only.
+  assert.ok(from.size >= 20, `options from ${from.size} surahs`);
+});

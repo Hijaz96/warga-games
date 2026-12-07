@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import {
   gradeFor, percent, partFor, timeLimit, timeBonus, combo, pointsFor, summary, oralPercent,
   updateSurah, isHafal, starsFor, dueToday, updateStreak, streakNow, addDays, nameKey, judgeName, oralCovered,
-  MAX_EACH, MAX_POINTS, MAX_PER_SEC, BOARD_LIMITS, ROUND, LEVELS, MIN_ANSWER_S, SKIP_PART,
+  MAX_EACH, MAX_POINTS, MAX_PER_SEC, BOARD_LIMITS, ROUND, LEVELS, FASTEST_S, SKIP_PART,
+  dailyLevel, DAILY_LEVELS, dueCount,
 } from '../js/rules.js';
 import { NAMES } from '../js/names.js';
 
@@ -64,7 +65,7 @@ test('the limits follow from the rules and stay within the board\'s', () => {
     assert.ok(pointsFor({ part: 1, level, left: 100, limit: 20, streak }) <= MAX_EACH);
   }
   // A perfect round answered as fast as allowed stays within the per-second limit.
-  assert.ok(MAX_POINTS / (ROUND * MIN_ANSWER_S) <= BOARD_LIMITS.maxPerSec);
+  assert.ok(MAX_POINTS / (ROUND * FASTEST_S) <= BOARD_LIMITS.maxPerSec);
 });
 
 test('Langkau: 2 marks off the question, 2, 4 or 6 points off, and worse than a wrong answer', () => {
@@ -204,4 +205,28 @@ test('oral marks by ayah: a part of a surah can\'t pass all of it', () => {
   assert.equal(p.lisanAyat[1], 100);
   assert.equal(p.lisanAyat[41], undefined);
   assert.equal(p.lisan, 85);
+});
+
+test("Cabaran Harian's level goes by the day of the week", () => {
+  assert.equal(dailyLevel('2026-12-05'), 'mudah'); // Sabtu
+  assert.equal(dailyLevel('2026-12-06'), 'mudah'); // Ahad
+  for (const d of ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']) assert.equal(dailyLevel(d), 'sederhana'); // Isnin–Khamis
+  assert.equal(dailyLevel('2026-12-11'), 'mahir'); // Jumaat
+  assert.equal(DAILY_LEVELS.length, 7);
+  for (const l of DAILY_LEVELS) assert.ok(LEVELS.includes(l));
+});
+
+test('dueCount counts every started surah that is due, not just the three listed', () => {
+  const today = '2026-12-07';
+  const p = {
+    114: { last: '2026-12-01', due: '2026-12-02' },
+    113: { last: '2026-12-01', due: '2026-12-07' },
+    112: { last: '2026-12-06', due: '2026-12-08' },
+    111: { last: '2026-12-01', due: '2026-12-03' },
+    110: { last: '2026-12-01', due: '2026-12-04' },
+  };
+  const order = [110, 111, 112, 113, 114, 109];
+  assert.equal(dueCount(p, today, order), 4);
+  assert.equal(dueToday(p, today, order).length, 3);
+  assert.equal(dueCount({}, today, order), 0);
 });

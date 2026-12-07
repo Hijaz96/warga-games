@@ -101,8 +101,11 @@ export const timeBonus = (left, limit) => (limit > 0 ? MAX_TIME_BONUS * Math.max
 /** The streak's multiplier: ×1.5 from 3 right in a row, ×2 from 6. */
 export const combo = (streak) => (streak >= 6 ? 2 : streak >= 3 ? 1.5 : 1);
 
-/** An answer counts only this long after its question shows, so tapping at random earns little a second. */
-export const MIN_ANSWER_S = 2;
+/**
+ * The fastest a person answers a question (reading it, a tap, then Seterusnya): for the board's
+ * per-second limit only. The game itself never holds an answer back.
+ */
+export const FASTEST_S = 1;
 
 /**
  * Points for one question: 10 × part right × the level's worth × (1 + time bonus) × the combo.
@@ -121,13 +124,23 @@ export function pointsFor({ part, level, left, limit, streak }) {
 export const MAX_EACH = Math.round(MARKS_EACH * LEVEL_X.mahir * (1 + MAX_TIME_BONUS) * combo(Infinity));
 /** The most a round can earn: 780. The board's limit (hub arked_games) is 800. */
 export const MAX_POINTS = ROUND * MAX_EACH;
-/** The most a second: one question's best in MIN_ANSWER_S, 39. The board's limit is 40. */
-export const MAX_PER_SEC = MAX_EACH / MIN_ANSWER_S;
-export const BOARD_LIMITS = { maxPoints: 800, maxPerSec: 40 };
+/** The most a second: one question's best in FASTEST_S, 78. The board's limit is 80. */
+export const MAX_PER_SEC = MAX_EACH / FASTEST_S;
+export const BOARD_LIMITS = { maxPoints: 800, maxPerSec: 80 };
 
 // ---------- the round ----------
 
 export const dailySeed = (date) => hashString(`${GAME_ID}:${date}`);
+
+/**
+ * Cabaran Harian's level by the day of the week (the same for every player that day): Mudah at
+ * the weekend, Sederhana on school days, Mahir on Friday. Indexed by getUTCDay(), Ahad first.
+ */
+export const DAILY_LEVELS = ['mudah', 'sederhana', 'sederhana', 'sederhana', 'sederhana', 'mahir', 'mudah'];
+export const dailyLevel = (date) => DAILY_LEVELS[new Date(`${date}T00:00:00Z`).getUTCDay()] ?? 'sederhana';
+
+/** How many surahs started are due for revision on `today` (all of them, not just those listed). */
+export const dueCount = (progress, today, order) => order.filter((no) => progress[no]?.last && (!progress[no].due || progress[no].due <= today)).length;
 
 /**
  * A written round's summary from its questions and answers: marks, percentage and grade, points,

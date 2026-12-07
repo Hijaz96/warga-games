@@ -10,9 +10,14 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&family=Amiri+Quran&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap">
+  <link rel="preload" href="fonts/amiri-quran-arabic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../shared/base.css">
   <link rel="stylesheet" href="css/huffaz.css">
+  <link rel="stylesheet" href="css/round.css">
+  <link rel="stylesheet" href="css/oral.css">
+  <link rel="stylesheet" href="css/result.css">
+  <link rel="stylesheet" href="css/motion.css">
   <!-- modulepreload:start (tools/preload.mjs) -->
   <link rel="modulepreload" href="js/rules.js">
   <link rel="modulepreload" href="../shared/rng.js">
@@ -25,18 +30,21 @@
   <link rel="modulepreload" href="js/art.js">
   <link rel="modulepreload" href="js/sound.js">
   <link rel="modulepreload" href="js/qari.js">
-  <link rel="modulepreload" href="js/recite.js">
-  <link rel="modulepreload" href="../shared/icons.js">
-  <link rel="modulepreload" href="../shared/keyboard.js">
-  <link rel="modulepreload" href="../shared/appswarga.js">
-  <link rel="modulepreload" href="../shared/arked-link.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/store.js">
   <link rel="modulepreload" href="../shared/profile.js">
   <link rel="modulepreload" href="../shared/shared-store.js">
   <link rel="modulepreload" href="../shared/profile-options.js">
   <link rel="modulepreload" href="../shared/select.js">
+  <link rel="modulepreload" href="../shared/appswarga.js">
   <link rel="modulepreload" href="../shared/uuid.js">
   <link rel="modulepreload" href="../shared/account.js">
   <link rel="modulepreload" href="../shared/config.js">
+  <link rel="modulepreload" href="js/oral.js">
+  <link rel="modulepreload" href="js/recite.js">
+  <link rel="modulepreload" href="../shared/icons.js">
+  <link rel="modulepreload" href="../shared/keyboard.js">
+  <link rel="modulepreload" href="../shared/arked-link.js">
   <link rel="modulepreload" href="../shared/leaderboard.js">
   <link rel="modulepreload" href="../shared/board.js">
   <link rel="modulepreload" href="../shared/reload.js">
@@ -100,7 +108,7 @@
             <span class="tag tag-gold">Cabaran Harian</span>
             <span class="hc-card-date" id="daily-date"></span>
           </div>
-          <p class="hc-card-text" id="daily-status">10 soalan dari serata Juz 'Amma, tahap Sederhana. Sama untuk semua pemain, satu cubaan sehari.</p>
+          <p class="hc-card-text" id="daily-status">10 soalan dari serata Juz 'Amma. Sama untuk semua pemain, satu cubaan sehari.</p>
           <button type="button" class="btn btn-gold" id="btn-daily">Mula</button>
         </article>
         <article class="hc-card hc-card-review">
@@ -108,6 +116,7 @@
             <span class="tag">Ulang Kaji</span>
             <span class="hc-streak" id="streak" hidden></span>
           </div>
+          <p class="hc-card-text" id="due-status"></p>
           <div class="hc-chips" id="due-list"></div>
           <button type="button" class="btn btn-primary" id="btn-review">Uji Surah Ini</button>
         </article>
@@ -117,6 +126,8 @@
           </div>
           <div class="hc-juzbar" aria-hidden="true"><span id="juz-fill"></span></div>
           <p class="hc-card-text" id="juz-status">0 / 37 surah dihafal</p>
+          <div class="hc-juzgrid" id="juz-grid" role="group" aria-label="Kemajuan setiap surah"></div>
+          <p class="hc-juzkey" aria-hidden="true"><i class="m1"></i>Dimulakan <i class="m3"></i>Bertulis baik <i class="m5"></i>Dihafal</p>
           <button type="button" class="btn btn-ghost" id="btn-map">Buka Peta</button>
         </article>
       </div>
@@ -268,7 +279,7 @@
           <button type="button" role="radio" data-mode="ingat" aria-checked="true">Baca dari Ingatan</button>
           <button type="button" role="radio" data-mode="sambung" aria-checked="false">Sambung Ayat</button>
         </div>
-        <p class="hc-oral-note" id="oral-note">Semakan hafazan (perkataan dan susunan), bukan tajwid.</p>
+        <p class="hc-oral-note" id="oral-note">Semakan suara (beta): menyemak perkataan dan susunan, bukan tajwid.</p>
         <button type="button" class="btn btn-gold btn-wide" id="oral-start">Mula</button>
       </div>
       <!-- During and after: the ayat, their words showing as they are recited. -->
@@ -379,9 +390,10 @@
       <li><b>Mata</b> Papan Markah: lebih tinggi bagi tahap lebih sukar, jawapan cepat (+30%) dan betul berturut-turut (×1.5, ×2).</li>
       <li><b>Ujian Lisan</b>: baca dari ingatan, perkataan menyala bila dibaca betul. Ia menyemak perkataan dan susunan, bukan tajwid.</li>
       <li>Surah <b>dihafal</b> bila bertulis dan lisan kedua-duanya 80% ke atas. <b>Ulang Kaji Hari Ini</b> mengingatkan surah yang perlu diulang.</li>
-      <li><b>Cabaran Harian</b>: 10 soalan yang sama untuk semua, satu cubaan sehari.</li>
+      <li><b>Cabaran Harian</b>: 10 soalan yang sama untuk semua, satu cubaan sehari. Tahapnya ikut hari: <b>Mudah</b> pada Sabtu dan Ahad, <b>Sederhana</b> Isnin hingga Khamis, <b>Mahir</b> pada Jumaat.</li>
+      <li><b>Peta Juz 'Amma</b>: setiap petak satu surah. Warnanya bertambah apabila markah meningkat, dan menjadi emas apabila surah itu dihafal.</li>
     </ol>
-    <p class="hc-credit">Teks al-Quran: <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a> (CC BY 3.0, tanpa pengubahsuaian). Bacaan: Mishary Rashid Alafasy (everyayah.com). Maksud: Abdullah Muhammad Basmeih, Tafsir Pimpinan Ar-Rahman.</p>
+    <p class="hc-credit">Teks al-Quran: <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a> (CC BY 3.0, tanpa pengubahsuaian). Bacaan: Mishary Rashid Alafasy (everyayah.com). Maksud: Abdullah Muhammad Basmeih, Tafsir Pimpinan Ar-Rahman (melalui Tanzil.net, untuk kegunaan bukan komersial). Fon: Amiri Quran (SIL Open Font License).</p>
     <div class="dialog-actions">
       <button type="button" class="btn btn-primary" id="help-close">Faham!</button>
     </div>

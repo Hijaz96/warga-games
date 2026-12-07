@@ -1,21 +1,24 @@
 // Huffaz Cilik: screens, the class (the teacher and their bubbles), the written rounds and their
-// clock, the oral test, results and the board. The rules are in rules.js, the questions in
-// bank.js and the matching of Arabic in arabic.js (all pure, unit-tested); this file drives them.
+// clock, results and the board. The rules are in rules.js, the questions in bank.js and the
+// matching of Arabic in arabic.js (all pure, unit-tested); the oral test is in oral.js, what is
+// kept on the phone in store.js and the small DOM helpers in ui.js. This file drives them.
 import {
-  GAME_ID, ROUND, LEVELS, LEVEL_NAME, SOON_S, MIN_ANSWER_S, partFor, pointsFor, timeLimit, summary, combo,
-  gradeFor, oralPercent, updateSurah, isHafal, starsFor, dueToday, updateStreak, streakNow, judgeName,
-  dailySeed, SKIP_PART, MARKS_EACH, oralCovered,
+  GAME_ID, ROUND, LEVELS, LEVEL_NAME, SOON_S, partFor, pointsFor, timeLimit, summary, combo,
+  gradeFor, isHafal, starsFor, dueToday, updateSurah, updateStreak, streakNow, judgeName,
+  dailySeed, dailyLevel, dueCount, SKIP_PART, MARKS_EACH, oralCovered,
 } from './rules.js';
 import { makeRound, ORDER, surahOf, nameOf } from './bank.js';
 import { BASMALAH } from './juz30.js';
 import { NAMES } from './names.js';
 import { words, tokenize, judgeWord, align } from './arabic.js';
-import { LINES, GURU, say } from './lines.js';
+import { LINES } from './lines.js';
 import { createBubble, reply } from './dialog.js';
 import { guruSvg, rosette, stars, ICONS } from './art.js';
 import { setMuted, setQuiet, unlockSound, play as playSound } from './sound.js';
-import { playAyah, playAyat, stopAll, qariAvailable, onQari } from './qari.js';
-import { createReciter, speechSupported } from './recite.js';
+import { playAyah, playAyat, stopAll, qariAvailable, onQari, preloadAyah, isBlocked } from './qari.js';
+import { $, h, button, arabic, svgInto, toast, fmt, formatTime, line, ayahOf, wait } from './ui.js';
+import { K, storeGet, storeSet, settings, saveSetting, progress, stats, todaysDaily } from './store.js';
+import { initOral, currentOral, pauseListening, renderOral, leaveOral, setOralMode, micPressed, helpWord, finishOral } from './oral.js';
 import { icon } from '../../shared/icons.js';
 import { randomSeed, todayKL } from '../../shared/rng.js';
 import { initKeyboard } from '../../shared/keyboard.js';
@@ -32,23 +35,12 @@ const TITLE = 'Huffaz Cilik';
 const PROGRESS_KEY = gameKey(GAME_ID);
 const board = createBoard({ game: GAME_ID });
 const SCREENS = ['home', 'map', 'surah', 'read', 'game', 'oral', 'result', 'board'];
-const K = {
-  settings: 'huffaz-cilik.settings',
-  progress: 'huffaz-cilik.progress',
-  streak: 'huffaz-cilik.streak',
-  daily: 'huffaz-cilik.daily',
-  stats: 'huffaz-cilik.stats',
-};
-const $ = (sel) => document.querySelector(sel);
-
-function storeGet(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
-function storeSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* unavailable */ } }
-
-const settings = () => ({ sound: true, guru: 'ustaz', level: 'mudah', micOk: false, meaning: false, ...storeGet(K.settings, {}) });
-const saveSetting = (patch) => storeSet(K.settings, { ...settings(), ...patch });
-const progress = () => storeGet(K.progress, {});
-const stats = () => ({ played: 0, best: 0, ...storeGet(K.stats, {}) });
-const todaysDaily = () => { const d = storeGet(K.daily, null); return d?.date === todayKL() ? d : null; };
+/**
+ * ?debug works only on this machine (as in Sudoku): it can answer for the player, so it is never
+ * offered where the board counts, and a round played with it is not sent to the board.
+ */
+const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || location.hostname.endsWith('.localhost');
+const DEBUG = LOCAL && new URLSearchParams(location.search).has('debug');
 
 // The meanings are loaded on their own: without the file (if its terms don't allow it) the game
 // just leaves out the questions on meaning.
@@ -58,52 +50,6 @@ const maksudReady = import('./terjemahan.js').then((m) => { MAKSUD = m.MAKSUD; }
 let round = null; // the written round under way
 let pendingRound = null; // a round asked for, started once the profile is there
 let lastResult = null;
-let oral = null; // the oral test under way
-let toastTimer = 0;
-
-// ---------- helpers ----------
-
-function h(tag, className, text) {
-  const e = document.createElement(tag);
-  if (className) e.className = className;
-  if (text != null) e.textContent = text;
-  return e;
-}
-
-function button(className, text, onClick) {
-  const b = h('button', className, text);
-  b.type = 'button';
-  if (onClick) b.addEventListener('click', onClick);
-  return b;
-}
-
-/** Arabic text in the Quran's font, right to left. */
-function arabic(tag, text, className = '') {
-  const e = h(tag, `ayah-text ${className}`.trim(), text);
-  e.lang = 'ar';
-  e.dir = 'rtl';
-  return e;
-}
-
-function svgInto(el, svg) {
-  el.innerHTML = svg;
-  return el;
-}
-
-function toast(msg) {
-  const t = $('#toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
-}
-
-const fmt = (n) => Number(n).toLocaleString('ms-MY');
-const formatTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const vars = () => ({ saya: GURU[settings().guru]?.saya ?? 'Ustaz', nama: loadProfile()?.nickname ?? 'adik' });
-const line = (list, extra = {}) => say(list, { ...vars(), ...extra });
-const ayahOf = (no, a) => surahOf(no).ayat[a - 1];
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- the class: the teacher on the stage ----------
 
@@ -136,7 +82,7 @@ function loadStage() {
       stageEl.classList.add('three');
     })
     .catch((err) => {
-      if (new URLSearchParams(location.search).has('debug')) console.warn('3D class unavailable', err);
+      if (DEBUG) console.warn('3D class unavailable', err);
     });
   return stageLoading;
 }
@@ -159,6 +105,9 @@ const bubbles = {
   oral: createBubble($('#oral-bubble'), { onTalk: teacher.talk }),
   result: createBubble($('#res-bubble'), { onTalk: teacher.talk }),
 };
+
+// The oral test (oral.js) happens in this class.
+initOral({ show: (name) => show(name), mountStage: (name) => mountStage(name), caption, teacher, bubble: bubbles.oral });
 
 // ---------- routing (as in the other games: no game entry is left under home) ----------
 
@@ -258,7 +207,7 @@ function renderHome() {
     $('#daily-status').textContent = `Selesai: ${d.result.grade?.name ?? ''} ${d.result.pct}% · ${fmt(d.result.points)} mata. Cabaran baharu esok!`;
     $('#btn-daily').textContent = 'Keputusan';
   } else {
-    $('#daily-status').textContent = `${ROUND} soalan dari serata Juz 'Amma, tahap Sederhana. Sama untuk semua pemain, satu cubaan sehari.`;
+    $('#daily-status').textContent = `${ROUND} soalan dari serata Juz 'Amma, tahap ${LEVEL_NAME[dailyLevel(today)]} hari ini. Sama untuk semua pemain, satu cubaan sehari.`;
     $('#btn-daily').textContent = 'Mula';
   }
   // What to revise today.
@@ -270,12 +219,17 @@ function renderHome() {
   }));
   $('#btn-review').textContent = due.length > 1 ? `Uji ${due.length} Surah` : 'Uji Surah Ini';
   $('#btn-review').dataset.scope = due.join(',');
+  const owed = dueCount(p, today, ORDER);
+  $('#due-status').textContent = owed
+    ? `${owed} surah perlu diulang hari ini.`
+    : Object.keys(p).length ? 'Tiada surah perlu diulang hari ini. Cuba surah baharu:' : 'Mulakan dengan surah-surah pendek ini:';
   const streak = streakNow(storeGet(K.streak, null), today);
   $('#streak').hidden = !streak;
   $('#streak').replaceChildren(svgInto(h('span'), ICONS.flame), `${streak} hari`);
   const hafal = ORDER.filter((no) => isHafal(p[no])).length;
   $('#juz-fill').style.width = `${(hafal / ORDER.length) * 100}%`;
   $('#juz-status').textContent = `${hafal} / ${ORDER.length} surah dihafal`;
+  renderJuzGrid(p, today);
   // The teacher says hello, once a visit.
   if (!greeted) {
     greeted = true;
@@ -283,6 +237,29 @@ function renderHome() {
     teacher.pose('wave');
     bubbles.home.say(line(fresh ? LINES.salamBaru : LINES.salam)).then(() => setTimeout(() => teacher.pose('idle'), 1200));
   } else teacher.pose('idle');
+}
+
+const MASTERY = { 0: 'belum', 1: 'mula', 2: 'jayyid', 3: 'jayyid-jiddan', 4: 'mumtaz', 5: 'hafal' };
+
+/** A surah's step towards Hafal, 0–5: not started, started, then its written stars, then Hafal. */
+function masteryOf(s) {
+  if (!s?.last) return 0;
+  if (isHafal(s)) return 5;
+  return 1 + starsFor(s);
+}
+
+/** The whole juz at a glance: a square for each surah, coloured by how far it has come. */
+function renderJuzGrid(p, today) {
+  const cells = [...ORDER].sort((a, b) => a - b).map((no) => {
+    const s = p[no];
+    const m = masteryOf(s);
+    const due = Boolean(s?.due && s.due <= today);
+    const b = button(`hc-juzcell m${m}${due ? ' due' : ''}`, String(no), () => go(`surah/${no}`));
+    b.title = nameOf(no);
+    b.setAttribute('aria-label', `${nameOf(no)}: ${MASTERY[m]}${due ? ', perlu diulang' : ''}`);
+    return b;
+  });
+  $('#juz-grid').replaceChildren(...cells);
 }
 
 /** Tells Arked Warga what was played (arked.game.huffaz-cilik): when, and today's Cabaran Harian. */
@@ -489,8 +466,8 @@ async function startDaily() {
   }
   await maksudReady;
   const date = todayKL();
-  // The same for everyone: every surah, Sederhana, the meanings in, the listening out.
-  startRound({ scope: [], title: 'Cabaran Harian', level: 'sederhana', daily: true, date, seed: dailySeed(date), online: false });
+  // The same for everyone: every surah, the day's level, the meanings in, the listening out.
+  startRound({ scope: [], title: 'Cabaran Harian', level: dailyLevel(date), daily: true, date, seed: dailySeed(date), online: false });
 }
 
 function startRound({ scope, title, level, daily = false, date = null, seed = randomSeed(), online = qariAvailable() }) {
@@ -558,9 +535,8 @@ function ask(i) {
   if (!r || r.finished) return;
   r.i = i;
   const q = r.questions[i];
-  r.phase = 'ask';
+  r.phase = 'ask'; // while the question is drawn; 'answer' once it shows
   r.tries = 0;
-  r.shownAt = performance.now();
   r.limit = timeLimit(q, r.level);
   r.clock = { left: r.limit, running: false, warned: false, lastTick: 0 };
   renderSub();
@@ -569,20 +545,24 @@ function ask(i) {
   reply($('#game-reply'));
   setFoot(null);
   renderQuestion(q);
-  enableAnswers(false);
+  // The answers open at once: no waiting for the teacher. The clock starts once they have asked,
+  // so an answer before that keeps all its time (and its whole time bonus).
+  r.phase = 'answer';
+  enableAnswers(true);
   teacher.pose('point');
   const prompt = line(LINES.ask[q.type] ?? [q.ask], { surah: nameOf(q.surah) });
-  bubbles.game.say(prompt).then(async () => {
-    // An answer counts only MIN_ANSWER_S after the question shows.
-    const since = (performance.now() - r.shownAt) / 1000;
-    if (since < MIN_ANSWER_S) await wait((MIN_ANSWER_S - since) * 1000);
-    if (round !== r || r.i !== i || r.phase !== 'ask') return;
-    r.phase = 'answer';
-    enableAnswers(true);
+  bubbles.game.say(prompt).then(() => {
+    // Already answered (or left) while the teacher spoke: no clock, and no ayah to play.
+    if (round !== r || r.i !== i || r.phase !== 'answer') return;
     startClock();
     setTimeout(() => { if (round === r && r.i === i && r.phase === 'answer') teacher.pose('idle'); }, 1500);
     if (q.show?.audio) playQuestionAudio(q);
+    // Fetch the next question's ayah meanwhile, so it starts at once.
+    const nq = r.questions[i + 1];
+    if (nq?.show?.audio) preloadAyah(...nq.show.ayah);
   });
+  // The first question's ayah: fetched while the teacher asks.
+  if (q.show?.audio) preloadAyah(...q.show.ayah);
 }
 
 // ---------- the question card and its answers ----------
@@ -677,13 +657,17 @@ async function playQuestionAudio(q) {
   const b = $('#q-listen');
   b?.classList.add('on');
   setQuiet(true);
+  let blocked = false;
   try {
     await playAyah(no, a);
-  } catch {
-    if (round?.questions[round.i] === q) toast('Bacaan tidak dapat dimainkan. Cuba ketik Dengar.');
+  } catch (err) {
+    blocked = isBlocked(err);
+    // The browser wants a tap before any sound: point at the button rather than call it broken.
+    if (round?.questions[round.i] === q) toast(blocked ? 'Ketik Dengar ayat untuk mendengar bacaan.' : 'Bacaan tidak dapat dimainkan. Cuba ketik Dengar.');
   }
   setQuiet(false);
   b?.classList.remove('on');
+  b?.classList.toggle('nudge', blocked);
 }
 
 // Choices.
@@ -799,12 +783,15 @@ function renderMatch(q, box) {
     const b = button(`hc-match-item${t.ar ? ' ar' : ''}`, t.text, () => pickMatch('L', i));
     b.dataset.side = 'L';
     b.dataset.i = String(i);
+    // One grid for both columns (.hc-match-col is display: contents): a row is as tall as its taller item.
+    b.style.gridArea = `${i + 1} / 1`;
     left.append(b);
   });
   q.right.forEach((t, i) => {
     const b = button(`hc-match-item${t.ar ? ' ar' : ''}`, t.text, () => pickMatch('R', i));
     b.dataset.side = 'R';
     b.dataset.i = String(i);
+    b.style.gridArea = `${i + 1} / 2`;
     right.append(b);
   });
   wrap.append(left, right);
@@ -877,46 +864,51 @@ function checkMatch(end = null) {
 }
 
 // Typing: Arabic (a word, or a whole ayah), a surah's name in Rumi, or a number.
+// Laid out as Arked Warga's other keyboards (Duga Kata, Teka Negara): the last row starts with
+// the wide action key in the game's colour (SEMAK, as Duga Kata's TEKA) and ends with Padam.
+// '+' is Semak, '-' Padam, '_' the space (Arabic only: Tulis Ayat types a whole ayah; a surah's
+// name is matched without its spaces and hyphens, so Rumi needs none).
 const KB = {
-  ar: ['ضصثقفغعهخحج', 'شسيبلاتنمكط', 'ئءؤرىةوزظدذ', 'أإآ'],
-  latin: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
-  digits: ['123', '456', '789'],
+  ar: ['ضصثقفغعهخحج', 'شسيبلاتنمكط', 'ئءؤرىةوزظدذ', '+أإآ_-'],
+  latin: ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'],
+  digits: ['123', '456', '789', '+0-'],
 };
 let kbReady = false;
+
+function keyButton(k, script) {
+  if (k === '+') {
+    const go = button('key key-wide key-enter', 'SEMAK');
+    go.dataset.key = 'go';
+    return go;
+  }
+  if (k === '-') {
+    const back = button('key key-wide');
+    back.dataset.key = 'back';
+    back.dataset.repeat = ''; // held down, it keeps deleting
+    back.setAttribute('aria-label', 'Padam');
+    back.innerHTML = ICONS.back;
+    return back;
+  }
+  if (k === '_') {
+    const space = button('key key-space');
+    space.dataset.key = ' ';
+    space.setAttribute('aria-label', 'Jarak');
+    space.innerHTML = ICONS.space;
+    return space;
+  }
+  // Rumi letters show in capitals, as on Duga Kata's keys; they type in small letters.
+  const b = button('key', script === 'latin' ? k.toUpperCase() : k);
+  b.dataset.key = k;
+  return b;
+}
 
 function buildKeyboard(script) {
   const kb = $('#keyboard');
   // kb-native is the kit's keyboard look (initKeyboard adds it once): keep it.
   kb.className = `hc-kb kb-native ${script}`;
-  const rows = KB[script].map((letters, n) => {
+  const rows = KB[script].map((keys) => {
     const row = h('div', 'kb-row');
-    for (const k of letters) {
-      const b = button('key', k);
-      b.dataset.key = k;
-      row.append(b);
-    }
-    if (n === KB[script].length - 1) {
-      if (script === 'digits') {
-        const zero = button('key', '0');
-        zero.dataset.key = '0';
-        row.append(zero);
-      }
-      if (script !== 'digits') {
-        const space = button('key key-wide');
-        space.dataset.key = ' ';
-        space.setAttribute('aria-label', 'Ruang');
-        space.innerHTML = ICONS.space;
-        row.append(space);
-      }
-      const back = button('key key-wide');
-      back.dataset.key = 'back';
-      back.dataset.repeat = '';
-      back.setAttribute('aria-label', 'Padam');
-      back.innerHTML = ICONS.back;
-      const go = button('key key-go', 'Semak');
-      go.dataset.key = 'go';
-      row.append(back, go);
-    }
+    for (const k of keys) row.append(keyButton(k, script));
     return row;
   });
   kb.replaceChildren(...rows);
@@ -1045,6 +1037,25 @@ function resetClockBase() {
 /** The clock stands still while a dialog is open or the page is out of sight. */
 const clockHeld = () => document.hidden || Boolean(document.querySelector('dialog[open]'));
 
+/**
+ * The player left the game (another app, another tab) while a question was open. The clock stood
+ * still, so the time it took isn't charged, but the answer could have been looked up meanwhile:
+ * that question earns no time bonus.
+ */
+function leftQuestion() {
+  const r = round;
+  if (r?.phase !== 'answer' || !r.clock || r.clock.away) return;
+  r.clock.away = true;
+  r.clock.toldAway = false;
+}
+
+function backToQuestion() {
+  const r = round;
+  if (r?.phase !== 'answer' || !r.clock?.away || r.clock.toldAway) return;
+  r.clock.toldAway = true;
+  toast('Anda keluar semasa soalan dibuka: tiada bonus masa untuk soalan ini.');
+}
+
 function tickClock() {
   const r = round;
   if (!r?.clock?.running) return;
@@ -1054,7 +1065,8 @@ function tickClock() {
   const dt = Math.min((now - r.clock.last) / 1000, 0.5);
   r.clock.last = now;
   if (clockHeld()) return;
-  r.clock.left = Math.max(0, r.clock.left - dt);
+  if (r.clock.away && !r.clock.toldAway) backToQuestion();
+  r.clock.left =Math.max(0, r.clock.left - dt);
   renderClock(r.clock.left / r.limit, r.clock.left);
   const whole = Math.ceil(r.clock.left);
   if (r.clock.left <= SOON_S && r.clock.left > 0) {
@@ -1131,7 +1143,8 @@ function finishQuestion(answer) {
   r.phase = 'feedback';
   stopClock();
   const q = r.questions[r.i];
-  const left = r.clock?.left ?? 0;
+  // Away from the game during the question (leftQuestion): no time bonus.
+  const left = r.clock?.away ? 0 : r.clock?.left ?? 0;
   const part = partFor(q, answer);
   r.streak = part >= 1 ? r.streak + 1 : 0;
   r.bestStreak = Math.max(r.bestStreak, r.streak);
@@ -1384,16 +1397,19 @@ function renderMissed(r) {
     head.append(h('span', null, m.surah ? `Surah ${nameOf(m.surah)}${m.ayah ? ` · ayat ${m.ayah}` : ''}` : m.ask));
     if (m.surah) head.append(arabic('span', `سورة ${surahOf(m.surah).ar}`, 'hc-miss-ar'));
     if (m.skipped) head.firstChild.append(h('small', 'hc-miss-skip', ' · dilangkau'));
+    item.append(head);
+    // The ayah (or the answer's note), with the play button at the card's bottom left.
+    const body = h('div', 'hc-miss-body');
+    if (m.surah && m.ayah && m.type !== 'bilangan' && m.type !== 'padan') body.append(arabic('p', ayahOf(m.surah, m.ayah)[0]));
+    else if (m.note) body.append(h('p', null, m.note));
     if (online && m.surah && m.ayah) {
       const play = button('hc-miss-play');
       play.setAttribute('aria-label', 'Dengar ayat');
       play.innerHTML = ICONS.speaker;
       play.addEventListener('click', () => listenOnce(m.surah, m.ayah));
-      head.append(play);
+      body.append(play);
     }
-    item.append(head);
-    if (m.surah && m.ayah && m.type !== 'bilangan' && m.type !== 'padan') item.append(arabic('p', ayahOf(m.surah, m.ayah)[0]));
-    else if (m.note) item.append(h('p', null, m.note));
+    if (body.childElementCount) item.append(body);
     box.append(item);
   }
 }
@@ -1419,6 +1435,8 @@ function renderSubmit() {
       return msg('Jawab sekurang-kurangnya satu soalan dengan betul untuk direkodkan.');
     case 'offline':
       return msg('Papan markah belum dikonfigurasi.');
+    case 'debug':
+      return msg('Mod nyahpepijat: markah tidak dihantar ke papan.');
     case 'pending':
     case 'sending':
       return msg('Menghantar markah…', 'busy');
@@ -1435,6 +1453,13 @@ function renderSubmit() {
 
 async function submitResult(r) {
   const profile = loadProfile();
+  if (DEBUG) {
+    // Never sent later either (resendDaily): today's try was played with ?debug.
+    r.submit = { status: 'debug' };
+    const d = storeGet(K.daily, null);
+    if (r.daily && d?.date === r.date && d.status === 'done') storeSet(K.daily, { ...d, sent: true });
+    return renderSubmit();
+  }
   if (!lb.boardsConfigured() || !profile) {
     r.submit = { status: 'offline' };
     return renderSubmit();
@@ -1490,396 +1515,6 @@ function againFromResult() {
   if (!r) return go('');
   if (r.daily) return askRound({ scope: [], title: 'Juz \'Amma', level: settings().level });
   askRound({ scope: r.scope ?? [], title: r.title, level: r.level });
-}
-
-// ---------- the oral test ----------
-
-const CHUNK = 10;
-
-function renderOral(no) {
-  show('oral');
-  mountStage('oral');
-  leaveOral();
-  const s = surahOf(no);
-  $('#oral-title').textContent = `Lisan · ${nameOf(no)}`;
-  $('#oral-sub').textContent = `${s.ayat.length} ayat`;
-  $('#oral-setup').hidden = false;
-  $('#oral-run').hidden = true;
-  caption('Ujian Lisan');
-  // The ayat to recite: the whole surah if short, else in tens.
-  const select = $('#oral-range');
-  const ranges = [];
-  if (s.ayat.length <= CHUNK + 2) ranges.push([1, s.ayat.length]);
-  else for (let a = 1; a <= s.ayat.length; a += CHUNK) ranges.push([a, Math.min(s.ayat.length, a + CHUNK - 1)]);
-  select.replaceChildren(...ranges.map(([a, b]) => {
-    const o = h('option', null, a === 1 && b === s.ayat.length ? `Semua (${b} ayat)` : `Ayat ${a}–${b}`);
-    o.value = `${a}-${b}`;
-    return o;
-  }));
-  $('#oral-range-field').hidden = ranges.length === 1;
-  setOralMode('ingat');
-  $('#oral-mode').querySelector('[data-mode="sambung"]').hidden = s.ayat.length < 2;
-  const can = speechSupported();
-  $('#oral-note').textContent = can
-    ? 'Semakan hafazan (perkataan dan susunan), bukan tajwid.'
-    : 'Pelayar ini tiada pengecaman suara, jadi anda akan Semak Sendiri. Untuk semakan AI, buka dalam Chrome atau Safari.';
-  $('#oral-start').onclick = () => startOralFrom(no);
-  teacher.pose('idle');
-  bubbles.oral.say(line(LINES.lisanMula));
-}
-
-function setOralMode(mode) {
-  for (const b of document.querySelectorAll('#oral-mode button')) b.setAttribute('aria-checked', String(b.dataset.mode === mode));
-}
-
-const oralMode = () => document.querySelector('#oral-mode [aria-checked="true"]')?.dataset.mode ?? 'ingat';
-
-function startOralFrom(no) {
-  unlockSound();
-  const [from, to] = $('#oral-range').value.split('-').map(Number);
-  const mode = oralMode();
-  if (!speechSupported()) return beginOral({ no, from, to, mode, method: 'self' });
-  if (settings().micOk) return beginOral({ no, from, to, mode, method: 'ai' });
-  const dlg = $('#dlg-mic');
-  $('#mic-ok').onclick = () => {
-    dlg.close();
-    saveSetting({ micOk: true });
-    beginOral({ no, from, to, mode, method: 'ai' });
-  };
-  $('#mic-self').onclick = () => {
-    dlg.close();
-    beginOral({ no, from, to, mode, method: 'self' });
-  };
-  dlg.showModal();
-}
-
-/**
- * Starts reciting ayat `from`–`to` of surah `no`. 'ingat': all of them from memory. 'sambung':
- * the first is heard (and shown), then up to three after it from memory.
- */
-function beginOral({ no, from, to, mode, method }) {
-  leaveOral();
-  let cue = null;
-  let first = from;
-  let last = to;
-  if (mode === 'sambung') {
-    cue = from;
-    first = from + 1;
-    last = Math.min(to, from + 3);
-    if (first > last) { cue = null; first = from; }
-  }
-  const ayat = [];
-  for (let a = first; a <= last; a++) ayat.push(a);
-  const expected = [];
-  const wordEls = [];
-  const ayahAt = []; // each expected word's ayah
-  const box = $('#oral-text');
-  box.replaceChildren();
-  if (from === 1 && !cue) box.append(arabic('p', BASMALAH[0], 'hc-basmalah'));
-  if (cue) {
-    const p = arabic('p', `${ayahOf(no, cue)[0]} `, 'hc-oral-ayah cue');
-    p.insertAdjacentHTML('beforeend', rosette(cue));
-    box.append(p);
-  }
-  for (const a of ayat) {
-    const [u, c] = ayahOf(no, a);
-    const p = h('p', 'hc-oral-ayah');
-    p.lang = 'ar';
-    p.dir = 'rtl';
-    const uw = words(u);
-    const cw = tokenize(c);
-    uw.forEach((w, i) => {
-      const span = h('span', 'hc-w hide', w);
-      span.dataset.k = String(expected.length);
-      span.addEventListener('click', () => toggleSelfMark(Number(span.dataset.k)));
-      // Semak Sendiri: a key-operable control too (renderOralWords makes it focusable then).
-      span.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault();
-        toggleSelfMark(Number(span.dataset.k));
-      });
-      expected.push(cw[i]);
-      wordEls.push(span);
-      ayahAt.push(a);
-      p.append(span, ' ');
-    });
-    p.insertAdjacentHTML('beforeend', rosette(a));
-    box.append(p);
-  }
-  oral = {
-    no, from, to, mode, method, cue, ayat, expected, wordEls, ayahAt,
-    base: { status: expected.map(() => null), next: 0 }, view: null,
-    helped: new Set(), // Bantu pressed ahead of words still being recognised: help, once they settle
-    hintAt: -1, lastProgress: performance.now(), started: performance.now(),
-    reciter: null, timer: 0, revealed: false, done: false, finishing: false,
-  };
-  $('#oral-setup').hidden = true;
-  $('#oral-run').hidden = false;
-  $('#oral-result').hidden = true;
-  $('#oral-controls').hidden = false;
-  $('#oral-help').hidden = false;
-  renderOralWords();
-  renderMic();
-  if (cue && qariAvailable()) {
-    bubbles.oral.say(line(LINES.lisanSambung));
-    setQuiet(true);
-    playAyah(no, cue).catch(() => {}).finally(() => setQuiet(false));
-  } else bubbles.oral.say(line(method === 'self' ? LINES.sendiri : LINES.lisanMula));
-}
-
-function renderMic() {
-  const mic = $('#oral-mic');
-  if (!oral) return;
-  if (oral.method === 'self') {
-    mic.className = 'hc-mic self';
-    mic.innerHTML = oral.revealed ? ICONS.check : ICONS.book;
-    mic.setAttribute('aria-label', oral.revealed ? 'Selesai menanda' : 'Buka ayat untuk semak');
-    $('#oral-help').hidden = oral.revealed;
-    return;
-  }
-  const on = Boolean(oral.reciter?.running);
-  mic.className = `hc-mic${on ? ' on' : ''}`;
-  mic.innerHTML = on ? ICONS.stop : ICONS.mic;
-  mic.setAttribute('aria-label', on ? 'Berhenti mendengar' : 'Mula membaca');
-}
-
-const WORD_STATE = { ok: 'betul', help: 'dibantu', miss: 'tersilap' };
-
-/** Where the reciter is: past what was heard (settled or still being heard) and any word given by Bantu. */
-function oralCursor(o) {
-  let k = o.view?.next ?? o.base.next;
-  while (o.helped.has(k)) k++;
-  return k;
-}
-
-function renderOralWords() {
-  const o = oral;
-  if (!o) return;
-  const st = (o.view?.status ?? o.base.status).slice();
-  for (const k of o.helped) st[k] = 'help';
-  const next = oralCursor(o);
-  const tap = o.method === 'self' && o.revealed && !o.done;
-  o.wordEls.forEach((el, k) => {
-    const s = st[k];
-    el.className = 'hc-w';
-    if (s === 'ok' || s === 'help' || s === 'miss') el.classList.add(s);
-    else if (!o.revealed && !o.done) el.classList.add('hide');
-    if (k === next && !o.done && !o.revealed) el.classList.add('next');
-    // Semak Sendiri's words are buttons: focusable, worked by Enter or Space, their state in words.
-    if (tap) {
-      el.classList.add('tap');
-      el.tabIndex = 0;
-      el.setAttribute('role', 'button');
-    } else {
-      el.removeAttribute('tabindex');
-      el.removeAttribute('role');
-    }
-    const shown = !el.classList.contains('hide');
-    if (shown && WORD_STATE[s]) el.setAttribute('aria-label', `${el.textContent}: ${WORD_STATE[s]}`);
-    else if (shown) el.removeAttribute('aria-label');
-    else el.setAttribute('aria-label', 'perkataan tersembunyi');
-  });
-  const cur = o.wordEls[next];
-  if (cur && !o.done) cur.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-}
-
-function micPressed() {
-  const o = oral;
-  if (!o || o.done) return;
-  unlockSound();
-  if (o.method === 'self') {
-    if (!o.revealed) {
-      // Recited from memory: now open the ayat, and mark what slipped.
-      o.revealed = true;
-      o.base.status = o.base.status.map((s) => s ?? 'ok');
-      bubbles.oral.say('Ketik perkataan yang tersilap atau tertinggal. Ketik lagi untuk "dibantu".');
-      renderOralWords();
-      renderMic();
-      return;
-    }
-    return finishOral();
-  }
-  if (o.reciter?.running) {
-    o.reciter.stop();
-    renderMic();
-    teacher.pose('idle');
-    return;
-  }
-  stopAll();
-  // Bound to this test: words a stopped recognizer hands over late never reach a later test.
-  o.reciter ??= createReciter({
-    onHeard: (settled, interim) => heard(o, settled, interim),
-    onState: () => { if (oral === o) renderMic(); },
-    onError: (code) => {
-      if (oral !== o || o.done) return;
-      renderMic();
-      if (code === 'denied' || code === 'unsupported' || code === 'network' || code === 'audio-capture' || code === 'start') {
-        toast(code === 'network' ? 'Semakan suara perlukan internet. Beralih ke Semak Sendiri.' : 'Mikrofon tidak dapat digunakan. Beralih ke Semak Sendiri.');
-        o.method = 'self';
-        o.view = null; // what was only being heard is no longer shown: the player marks it now
-        clearInterval(o.timer);
-        renderOralWords();
-        renderMic();
-        bubbles.oral.say(line(LINES.sendiri));
-      }
-    },
-  });
-  playSound('mic');
-  o.reciter.start();
-  o.lastProgress = performance.now();
-  teacher.pose('listen');
-  bubbles.oral.say(line(LINES.lisanDengar));
-  clearInterval(o.timer);
-  o.timer = setInterval(watchStuck, 1000);
-  renderMic();
-}
-
-/** What recognition heard: the settled words move the place on; the rest only show. */
-function heard(o, settled, interim) {
-  if (oral !== o || o.done) return;
-  const before = oralCursor(o);
-  if (settled) o.base = align(o.expected, tokenize(settled), o.base.next, o.base.status);
-  o.view = interim ? align(o.expected, tokenize(interim), o.base.next, o.base.status) : null;
-  // A word found after its hint counts as helped.
-  for (const st of [o.base.status, o.view?.status].filter(Boolean)) if (o.hintAt >= 0 && st[o.hintAt] === 'ok') st[o.hintAt] = 'help';
-  settleHelped(o);
-  if (oralCursor(o) > before) o.lastProgress = performance.now();
-  renderOralWords();
-  // Every word settled (or given): done. finishOral() takes in any last words still arriving.
-  if (!o.finishing && o.base.next >= o.expected.length) finishOral();
-}
-
-/**
- * Words given by Bantu while the words before them were still being recognised: once those
- * settle and the cursor reaches a given word, it becomes 'help' and the cursor goes past it.
- */
-function settleHelped(o) {
-  for (const k of [...o.helped].sort((a, b) => a - b)) {
-    if (k > o.base.next) break;
-    o.base.status[k] = 'help';
-    if (k === o.base.next) o.base.next = k + 1;
-    o.helped.delete(k);
-  }
-}
-
-function watchStuck() {
-  const o = oral;
-  if (!o || o.done || !o.reciter?.running) return;
-  const next = oralCursor(o);
-  if (performance.now() - o.lastProgress > 6000 && o.hintAt !== next && next < o.expected.length) {
-    o.hintAt = next;
-    const w = o.wordEls[next].textContent;
-    bubbles.oral.say(line(LINES.lisanBantu), { extra: arabic('span', `${[...w].slice(0, 2).join('')}…`) });
-  }
-}
-
-/** Bantu: shows the next word, which counts half. */
-function helpWord() {
-  const o = oral;
-  if (!o || o.done) return;
-  const k = oralCursor(o);
-  if (k >= o.expected.length) return;
-  // The words before it may still be only heard (not settled): keep them, and the given word
-  // waits as helped until they settle (settleHelped), so none is lost or counted missed.
-  o.helped.add(k);
-  settleHelped(o);
-  o.lastProgress = performance.now();
-  playSound('tap');
-  renderOralWords();
-  if (o.method === 'ai' && o.base.next >= o.expected.length) finishOral();
-}
-
-/** Semak Sendiri: a tap cycles a word through right, missed and helped. */
-function toggleSelfMark(k) {
-  const o = oral;
-  if (!o || o.method !== 'self' || !o.revealed || o.done) return;
-  const order = ['ok', 'miss', 'help'];
-  const now = o.base.status[k] ?? 'ok';
-  o.base.status[k] = order[(order.indexOf(now) + 1) % order.length];
-  playSound('tap');
-  renderOralWords();
-}
-
-async function finishOral() {
-  const o = oral;
-  if (!o || o.done || o.finishing) return;
-  o.finishing = true;
-  clearInterval(o.timer);
-  $('#oral-controls').inert = true;
-  // Stopping hands over the words still being heard as final: take them in before marking.
-  if (o.reciter) await o.reciter.stop();
-  if (oral !== o) return; // left the test meanwhile
-  // Words shown as heard that never settled (recognition ended without saying) still count.
-  if (o.view) {
-    o.base = { status: o.view.status, next: o.view.next };
-    o.view = null;
-    settleHelped(o);
-  }
-  for (const k of o.helped) o.base.status[k] = 'help';
-  o.helped.clear();
-  o.done = true;
-  $('#oral-controls').inert = false;
-  o.base.status = o.base.status.map((s) => (s === 'ok' || s === 'help' ? s : 'miss'));
-  renderOralWords();
-  const pct = oralPercent(o.base.status);
-  const grade = gradeFor(pct);
-  const today = todayKL();
-  // Each ayah recited gets its own mark; the surah's oral mark waits for all of them (updateSurah).
-  const perAyah = {};
-  for (const a of o.ayat) perAyah[a] = oralPercent(o.base.status.filter((_, k) => o.ayahAt[k] === a));
-  const p = progress();
-  p[o.no] = updateSurah(p[o.no], { kind: 'lisan', pct, date: today, ayat: perAyah, total: surahOf(o.no).ayat.length });
-  storeSet(K.progress, p);
-  storeSet(K.streak, updateStreak(storeGet(K.streak, null), today));
-  $('#oral-controls').hidden = true;
-  const res = $('#oral-result');
-  res.hidden = false;
-  const score = h('div', 'hc-oral-score');
-  score.append(h('b', null, `${pct}%`), h('span', null, `${grade.name}${o.method === 'self' ? ' (semak sendiri)' : ''}`));
-  const starRow = h('div', 'hc-stars');
-  starRow.innerHTML = stars(grade.stars);
-  const legend = h('div', 'hc-legend');
-  for (const [c, t] of [['var(--ok)', 'Betul'], ['var(--gold)', 'Dibantu'], ['var(--bad)', 'Tersilap']]) {
-    const s = h('span', null, t);
-    s.style.setProperty('--c', c);
-    legend.append(s);
-  }
-  const actions = h('div', 'res-row');
-  actions.append(
-    button('btn btn-primary', 'Ulang', () => beginOral({ no: o.no, from: o.from, to: o.to, mode: o.mode, method: speechSupported() && o.method === 'ai' ? 'ai' : 'self' })),
-    button('btn btn-ghost', 'Pilih Ayat', () => renderOral(o.no)),
-  );
-  const parts = [starRow, score, legend];
-  if (qariAvailable()) {
-    const listen = button('hc-listen', null, () => {
-      setQuiet(true);
-      playAyat(o.no, o.ayat).catch(() => toast('Tidak dapat memainkan bacaan.')).finally(() => setQuiet(false));
-    });
-    listen.append(svgInto(h('span'), ICONS.speaker), 'Dengar bacaan qari');
-    parts.push(listen);
-  }
-  parts.push(h('p', 'hc-oral-note', 'Semakan hafazan (perkataan dan susunan), bukan tajwid.'), actions);
-  res.replaceChildren(...parts);
-  teacher.pose('idle');
-  if (grade.key === 'mumtaz') {
-    teacher.gesture('cheer');
-    playSound('cheer');
-  } else if (grade.key === 'ulang') teacher.gesture('shake');
-  else {
-    teacher.gesture('nod');
-    playSound('end');
-  }
-  bubbles.oral.say(line(LINES.tamat[grade.key]));
-  appsWargaHaptic('notification', pct >= 50 ? 'success' : 'warning');
-}
-
-function leaveOral() {
-  const o = oral;
-  if (!o) return;
-  o.reciter?.dispose(); // nothing it hears later reaches another test
-  clearInterval(o.timer);
-  stopAll();
-  oral = null;
 }
 
 // ---------- leaderboard ----------
@@ -2032,16 +1667,19 @@ function init() {
   // The phone's own dialogs or the app going to the background stop the oral test listening.
   document.addEventListener('visibilitychange', () => {
     resetClockBase();
-    if (document.hidden && oral?.reciter?.running) { oral.reciter.stop(); renderMic(); }
+    if (document.hidden) leftQuestion();
+    else backToQuestion();
+    if (document.hidden) pauseListening();
   });
   addEventListener('resize', drawMapPath);
   window.addEventListener('appswargaDeactivated', () => {
     resetClockBase();
-    if (oral?.reciter?.running) { oral.reciter.stop(); renderMic(); }
+    leftQuestion();
+    pauseListening();
   });
 
-  if (new URLSearchParams(location.search).has('debug')) {
-    window.__hc = { get round() { return round; }, get oral() { return oral; }, choose, timeUp, skip: skipQuestion, solve, LEVELS };
+  if (DEBUG) {
+    window.__hc = { get round() { return round; }, get oral() { return currentOral(); }, choose, timeUp, skip: skipQuestion, solve, LEVELS };
   }
 
   window.addEventListener('hashchange', route);

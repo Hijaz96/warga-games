@@ -100,3 +100,66 @@ test('dispose() ends it all: no more words, no restart', async () => {
   assert.equal(a.stopped, true);
   await reciter.stop(); // nothing left to wait for
 });
+
+test("Chromium without Google's speech service: 'network' while online is 'service'", () => {
+  FakeRecognition.made = [];
+  const errors = [];
+  const reciter = createReciter({ onHeard() {}, onError: (c) => errors.push(c), online: () => true });
+  reciter.start();
+  FakeRecognition.made[0].onerror({ error: 'network' });
+  assert.deepEqual(errors, ['service']);
+  assert.equal(reciter.running, false);
+});
+
+test("'network' while offline stays 'network'", () => {
+  FakeRecognition.made = [];
+  const errors = [];
+  const reciter = createReciter({ onHeard() {}, onError: (c) => errors.push(c), online: () => false });
+  reciter.start();
+  FakeRecognition.made[0].onerror({ error: 'network' });
+  assert.deepEqual(errors, ['network']);
+});
+
+test('a recognizer that ends at once, again and again, hearing nothing: no service (no endless restarts)', () => {
+  FakeRecognition.made = [];
+  const errors = [];
+  let t = 0;
+  const reciter = createReciter({ onHeard() {}, onError: (c) => errors.push(c), now: () => t });
+  reciter.start();
+  for (let n = 0; n < 5 && reciter.running; n++) {
+    t += 50; // ends 50 ms after it started
+    FakeRecognition.made.at(-1).end();
+  }
+  assert.deepEqual(errors, ['service']);
+  assert.equal(FakeRecognition.made.length, 3, 'stopped after three quick ends');
+  assert.equal(reciter.running, false);
+});
+
+test('ending after a silence, or after hearing words, keeps restarting as before', () => {
+  FakeRecognition.made = [];
+  const errors = [];
+  let t = 0;
+  const reciter = createReciter({ onHeard() {}, onError: (c) => errors.push(c), now: () => t });
+  reciter.start();
+  for (let n = 0; n < 5; n++) {
+    t += 5000; // a few seconds of silence, then it ends by itself
+    FakeRecognition.made.at(-1).end();
+  }
+  FakeRecognition.made.at(-1).say('قل', true);
+  t += 10;
+  FakeRecognition.made.at(-1).end(); // quick, but it heard a word
+  assert.deepEqual(errors, []);
+  assert.equal(FakeRecognition.made.length, 7);
+  assert.equal(reciter.running, true);
+});
+
+test("'service-not-allowed' (an app's web view) is no service, not a blocked microphone", () => {
+  FakeRecognition.made = [];
+  const errors = [];
+  const reciter = createReciter({ onHeard() {}, onError: (c) => errors.push(c) });
+  reciter.start();
+  FakeRecognition.made[0].onerror({ error: 'service-not-allowed' });
+  reciter.start();
+  FakeRecognition.made[1].onerror({ error: 'not-allowed' });
+  assert.deepEqual(errors, ['service', 'denied']);
+});

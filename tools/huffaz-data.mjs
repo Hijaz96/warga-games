@@ -153,8 +153,8 @@ function main(files) {
   const tOut = [
     '// The meaning of Juz 30 in Malay: Abdullah Muhammad Basmeih, Tafsir Pimpinan Ar-Rahman, as',
     '// published by the Tanzil Project (tanzil.net, ms.basmeih). Written by tools/huffaz-data.mjs: do',
-    '// not edit by hand. Check its terms of use before release; without this file the game leaves out',
-    '// the questions on meaning.',
+    '// not edit by hand. Tanzil allows its translations for non-commercial use only: Arked Warga is',
+    '// non-commercial and open source. Without this file the game leaves out the questions on meaning.',
     `// Source file SHA-256: ${sha256(files['tr-ms.txt'])}`,
     tNotice ? `//\n${tNotice}` : '',
     '',

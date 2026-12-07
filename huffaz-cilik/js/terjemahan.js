@@ -1,7 +1,7 @@
 // The meaning of Juz 30 in Malay: Abdullah Muhammad Basmeih, Tafsir Pimpinan Ar-Rahman, as
 // published by the Tanzil Project (tanzil.net, ms.basmeih). Written by tools/huffaz-data.mjs: do
-// not edit by hand. Check its terms of use before release; without this file the game leaves out
-// the questions on meaning.
+// not edit by hand. Tanzil allows its translations for non-commercial use only: Arked Warga is
+// non-commercial and open source. Without this file the game leaves out the questions on meaning.
 // Source file SHA-256: 51548b7d7c65f36c4b26b58d81c9c994d96869d06577efb350968968b4ab01b6
 //
 // --------------------------------------------------------------------

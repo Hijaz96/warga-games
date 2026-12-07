@@ -126,13 +126,16 @@ function isi(ctx, no) {
   const target = normalize(cw).replace(/ /g, '');
   const q = { type: 'isi', surah: no, ayah: a, ask: 'Lengkapkan perkataan yang tertinggal.', show: { ayah: [no, a], blank: i }, reveal: { word: uw } };
   if (ctx.level === 'mudah') {
-    // Other words of about the same length, from this surah first.
-    const pool = [no, ...ORDER.filter((n) => n !== no)].flatMap((n) => range(BY_NO[n].ayat.length).flatMap((x) => uWords(n, x)))
+    // Other words of about the same length: this surah's first (they sound like it), then from
+    // anywhere in the juz (not only the surahs near it), to make up three.
+    const near = (n) => range(BY_NO[n].ayat.length).flatMap((x) => uWords(n, x))
       .filter((w) => Math.abs(tokenize(w)[0]?.length - target.length) <= 2);
     // Neither spelling of the answer (Uthmani and Simple-Clean can differ by a letter) may come back as another option.
-    const others = distinct(ctx.rng, pool.slice(0, 400), 6, (w) => tokenize(w)[0], [target, tokenize(uw)[0]])
-      .filter((w) => !sameWord(target, tokenize(w)[0]))
-      .slice(0, 3);
+    const taken = [target, tokenize(uw)[0]];
+    const unlike = (w) => !sameWord(target, tokenize(w)[0]);
+    const own = distinct(ctx.rng, near(no), 2, (w) => tokenize(w)[0], taken).filter(unlike);
+    const rest = distinct(ctx.rng, ORDER.filter((n) => n !== no).flatMap(near), 6, (w) => tokenize(w)[0], [...taken, ...own.map((w) => tokenize(w)[0])]).filter(unlike);
+    const others = [...own, ...rest].slice(0, 3);
     if (others.length < 3) return null;
     const { options, answer } = place(ctx.rng, uw, others);
     return { ...q, input: 'choice', options: options.map((text) => ({ text, ar: true })), answer };
@@ -153,7 +156,6 @@ function susun(ctx, no) {
   const s = BY_NO[no];
   const fits = range(s.ayat.length).filter((a) => { const n = uWords(no, a).length; return n >= 3 && n <= 8; });
   let a;
-  let from = 0;
   let count;
   if (fits.length) {
     a = pick(ctx.rng, fits);
@@ -164,7 +166,7 @@ function susun(ctx, no) {
     count = Math.min(7, uWords(no, a).length);
     if (count < 3) return null;
   }
-  const right = uWords(no, a).slice(from, from + count);
+  const right = uWords(no, a).slice(0, count);
   let tiles = shuffle(right, ctx.rng);
   for (let t = 0; t < 5 && tiles.join(' ') === right.join(' '); t++) tiles = shuffle(right, ctx.rng);
   return {

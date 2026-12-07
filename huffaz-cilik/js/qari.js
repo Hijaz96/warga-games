@@ -9,6 +9,7 @@ export const audioUrl = (s, a) => `${BASE}${pad(s)}${pad(a)}.mp3`;
 
 let current = null;
 let failures = 0;
+let next = null; // the ayah fetched ahead (preloadAyah), kept until played or replaced
 let onChange = () => {};
 
 /** Whether the qari can be heard: online, and the files haven't failed again and again. */
@@ -28,10 +29,32 @@ export function stopQari() {
   onChange(false);
 }
 
-/** Plays one ayah; resolves when it ends (or is stopped), rejects if it can't be played. */
+/**
+ * The browser refused to start the sound without a tap (autoplay): the file is fine, so it is
+ * not a failure; the player taps Dengar instead.
+ */
+export const isBlocked = (err) => err?.name === 'NotAllowedError';
+
+/** Fetches an ayah ahead (the next question's), so it starts at once when played. */
+export function preloadAyah(s, a) {
+  if (!qariAvailable() || typeof Audio === 'undefined') return;
+  const src = audioUrl(s, a);
+  if (next?.src === src) return;
+  const audio = new Audio();
+  audio.preload = 'auto';
+  audio.src = src;
+  next = { src, audio };
+}
+
+/**
+ * Plays one ayah; resolves when it ends (or is stopped), rejects if it can't be played (an error
+ * with isBlocked(err) when only autoplay was refused).
+ */
 export function playAyah(s, a) {
   stopQari();
-  const audio = new Audio(audioUrl(s, a));
+  const src = audioUrl(s, a);
+  const audio = next?.src === src ? next.audio : new Audio(src);
+  if (next?.src === src) next = null;
   audio.preload = 'auto';
   current = audio;
   onChange(true);
@@ -48,7 +71,8 @@ export function playAyah(s, a) {
     audio.onended = () => { failures = 0; done(true); };
     audio.onerror = () => { failures++; done(false, new Error('audio')); };
     audio.addEventListener('stopped', () => done(true), { once: true });
-    audio.play().catch((err) => { if (current === audio) failures++; done(false, err); });
+    // Only a file that couldn't be had counts towards turning the qari off (qariAvailable).
+    audio.play().catch((err) => { if (current === audio && !isBlocked(err)) failures++; done(false, err); });
   });
 }
 
