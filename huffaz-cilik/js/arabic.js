@@ -24,6 +24,12 @@ export function normalize(s) {
     .trim();
 }
 
+/**
+ * A word's letters as spelt, for spelling it out: marks, tatweel and spaces off, but no letter
+ * folded (ة, ى and the hamza forms stay), unlike normalize(), which is for comparing.
+ */
+export const letters = (s) => String(s ?? '').replace(MARKS, '').replace(/\s+/g, '');
+
 /** The words of a text, as written (marks kept), with a lone vocative "يا" joined to the word after it. */
 export function words(text) {
   const out = [];

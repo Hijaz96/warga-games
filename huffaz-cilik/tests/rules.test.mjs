@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   gradeFor, percent, partFor, timeLimit, timeBonus, combo, pointsFor, summary, oralPercent,
-  updateSurah, isHafal, starsFor, dueToday, updateStreak, streakNow, addDays, nameKey, judgeName,
+  updateSurah, isHafal, starsFor, dueToday, updateStreak, streakNow, addDays, nameKey, judgeName, oralCovered,
   MAX_EACH, MAX_POINTS, MAX_PER_SEC, BOARD_LIMITS, ROUND, LEVELS, MIN_ANSWER_S, SKIP_PART,
 } from '../js/rules.js';
 import { NAMES } from '../js/names.js';
@@ -183,4 +183,25 @@ test('surah names typed in Rumi', () => {
     }
     for (const t of [n.ms, ...n.alias]) assert.equal(judgeName(Number(no), t), 'right', t);
   }
+});
+
+test('oral marks by ayah: a part of a surah can\'t pass all of it', () => {
+  const date = '2026-12-07';
+  // An-Naba' (40 ayat): ayat 1–10 perfect, then 11–20.
+  const first = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, 100]));
+  let p = updateSurah({ tulis: 100 }, { kind: 'lisan', pct: 100, date, ayat: first, total: 40 });
+  assert.equal(p.lisan, 0, 'no surah mark from 10 of 40 ayat');
+  assert.equal(oralCovered(p), 10);
+  assert.equal(isHafal(p), false);
+  // The rest, ayah by ayah best kept: once all 40 are in, the surah's mark is their average.
+  const rest = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i + 11, 80]));
+  p = updateSurah(p, { kind: 'lisan', pct: 80, date, ayat: rest, total: 40 });
+  assert.equal(oralCovered(p), 40);
+  assert.equal(p.lisan, 85);
+  assert.equal(isHafal(p), true);
+  // A worse later try of an ayah keeps its best; ayat outside the surah are ignored.
+  p = updateSurah(p, { kind: 'lisan', pct: 0, date, ayat: { 1: 0, 41: 100 }, total: 40 });
+  assert.equal(p.lisanAyat[1], 100);
+  assert.equal(p.lisanAyat[41], undefined);
+  assert.equal(p.lisan, 85);
 });

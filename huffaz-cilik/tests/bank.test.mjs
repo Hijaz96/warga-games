@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeRound, TYPES, typesFor, ORDER, surahOf } from '../js/bank.js';
 import { LEVELS, ROUND, judgeName } from '../js/rules.js';
-import { judgeWord, tokenize, align } from '../js/arabic.js';
+import { judgeWord, tokenize, align, words, letters } from '../js/arabic.js';
 import { MAKSUD } from '../js/terjemahan.js';
 import { mulberry32 } from '../../shared/rng.js';
 
@@ -24,11 +24,21 @@ function check(q) {
       assert.equal(q.tiles.length, q.answer.length, where);
       assert.deepEqual(q.tiles.map((t) => t.text).sort(), q.answer.slice().sort(), `${where}: tiles are the answer's`);
       assert.ok(q.tiles.length >= 2, where);
+      // Isi's letter tiles spell the word as written (ة, ى, hamza kept), not its matching form.
+      if (q.type === 'isi') {
+        const written = words(surahOf(q.surah).ayat[q.ayah - 1][1])[q.show.blank];
+        assert.equal(q.answer.join(''), letters(written), `${where}: spelt as written`);
+      }
       break;
     }
     case 'match': {
       assert.equal(q.left.length, q.right.length, where);
       assert.deepEqual(q.pairs.slice().sort(), q.right.map((_, i) => i), `${where}: one right for each left`);
+      // Each column unique: two alike on one side would make a right-looking pair count wrong.
+      assert.equal(new Set(q.left.map((t) => (t.ar ? tokenize(t.text).join(' ') : t.text))).size, q.left.length, `${where}: left repeats`);
+      assert.equal(new Set(q.right.map((t) => t.text)).size, q.right.length, `${where}: right repeats`);
+      // Surah names: four surahs, so on none of them (their progress isn't touched).
+      if (!q.left[0].ar) assert.equal(q.surah, null, `${where}: names over four surahs`);
       break;
     }
     case 'type': {
@@ -102,4 +112,29 @@ test('the very short surahs still make a full round', () => {
     assert.ok(surahOf(no).ayat.length <= 3);
     for (const level of LEVELS) assert.equal(makeRound({ seed: no, level, scope: [no], maksud: MAKSUD }).length, ROUND);
   }
+});
+
+test('Isi at Sederhana spells a word with ta marbutah as written (101:7 عيشة)', () => {
+  let found = null;
+  for (let seed = 1; seed < 4000 && !found; seed++) {
+    const q = TYPES.isi.make({ rng: mulberry32(seed), level: 'sederhana', maksud: null }, 101);
+    if (q?.ayah === 7 && q.answer.join('') === 'عيشة') found = q;
+  }
+  assert.ok(found, 'a seed asks عيشة');
+  assert.ok(found.tiles.some((t) => t.text === 'ة'), 'a ة tile, not ه');
+});
+
+test('Suai Padan by meanings: all of one surah names it; a mix names none', () => {
+  let one = 0;
+  let mixed = 0;
+  for (let seed = 1; seed <= 300; seed++) {
+    for (const no of [109, 103, 108]) { // 103 and 108 have too few ayat for four: mixed
+      const q = TYPES.padan.make({ rng: mulberry32(seed), level: 'sederhana', maksud: MAKSUD }, no);
+      if (!q.left[0].ar) continue;
+      check(q);
+      if (q.surah === no) one++;
+      else { assert.equal(q.surah, null); mixed++; }
+    }
+  }
+  assert.ok(one > 0 && mixed > 0, `both kinds seen (${one}, ${mixed})`);
 });

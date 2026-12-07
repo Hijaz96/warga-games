@@ -4,7 +4,7 @@
 import {
   GAME_ID, ROUND, LEVELS, LEVEL_NAME, SOON_S, MIN_ANSWER_S, partFor, pointsFor, timeLimit, summary, combo,
   gradeFor, oralPercent, updateSurah, isHafal, starsFor, dueToday, updateStreak, streakNow, judgeName,
-  dailySeed, SKIP_PART, MARKS_EACH,
+  dailySeed, SKIP_PART, MARKS_EACH, oralCovered,
 } from './rules.js';
 import { makeRound, ORDER, surahOf, nameOf } from './bank.js';
 import { BASMALAH } from './juz30.js';
@@ -370,7 +370,9 @@ function renderSurah(no) {
   $('#surah-meaning').textContent = `"${n.maksud}"`;
   const mark = (pct) => (pct ? `${pct}% · ${gradeFor(pct).name}` : '–');
   $('#surah-tulis').textContent = mark(p?.tulis);
-  $('#surah-lisan').textContent = mark(p?.lisan);
+  // The oral mark is the whole surah's once every ayah is recited; until then, how far it has gone.
+  const covered = oralCovered(p);
+  $('#surah-lisan').textContent = p?.lisan ? mark(p.lisan) : covered ? `${covered}/${s.ayat.length} ayat` : '–';
   $('#surah-due').textContent = !p?.due ? 'Belum' : p.due <= todayKL() ? 'Hari ini' : new Intl.DateTimeFormat('ms-MY', { day: 'numeric', month: 'short' }).format(new Date(`${p.due}T00:00:00`));
   const hafal = $('#surah-hafal');
   hafal.hidden = !isHafal(p);
@@ -434,17 +436,30 @@ async function listenTo(no, a) {
 }
 
 async function playAll() {
-  if (!reading) return;
-  if (reading.playing) return stopReading();
-  reading.playing = true;
-  renderReadButton();
-  const s = surahOf(reading.no);
-  try {
-    await playAyat(reading.no, s.ayat.map((_, i) => i + 1), { withBasmalah: true, onAyah: (a) => markPlaying(a) });
-  } catch {
-    toast('Tidak dapat memainkan bacaan.');
+  const rd = reading;
+  if (!rd) return;
+  if (rd.playing) {
+    // Stop the audio only: the surah stays open, so the button can play it again.
+    rd.playing = false;
+    rd.run = null;
+    stopAll();
+    markPlaying(null);
+    return renderReadButton();
   }
-  if (reading) reading.playing = false;
+  const run = {};
+  rd.run = run;
+  rd.playing = true;
+  renderReadButton();
+  const s = surahOf(rd.no);
+  try {
+    await playAyat(rd.no, s.ayat.map((_, i) => i + 1), { withBasmalah: true, onAyah: (a) => { if (rd.run === run) markPlaying(a); } });
+  } catch {
+    if (rd.run === run) toast('Tidak dapat memainkan bacaan.');
+  }
+  // A later press (stop, then play again) owns the button now.
+  if (reading !== rd || rd.run !== run) return;
+  rd.playing = false;
+  rd.run = null;
   markPlaying(null);
   renderReadButton();
 }
@@ -467,7 +482,9 @@ function askRound({ scope, title, level = settings().level }) {
 async function startDaily() {
   const d = todaysDaily();
   if (d?.status === 'done') {
-    lastResult = { ...d.result, submit: { status: 'saved' } };
+    // Kept on the phone isn't on the board: send it again until the board has taken it.
+    lastResult = { ...d.result, submit: { status: d.sent ? 'saved' : 'pending' } };
+    if (!d.sent) submitResult(lastResult);
     return go('tamat', true);
   }
   await maksudReady;
@@ -598,7 +615,7 @@ function ayahLine(no, a, { blank = null, hide = false } = {}) {
  */
 function whereOf(q) {
   if (!q.surah || q.type === 'urutan') return null;
-  if (q.type === 'padan') return q.oneSurah ? { no: q.surah } : null;
+  if (q.type === 'padan') return { no: q.surah }; // only one surah's ayat (else no surah)
   const a = q.show?.ayah?.[1] ?? (q.type === 'bilangan' ? null : q.ayah);
   // Teka Surah: an ayah's number can narrow down its surah too (only two have a 40th), so both wait.
   const hidden = q.type === 'teka';
@@ -1020,6 +1037,11 @@ function stopClock() {
   $('#clock').classList.add('stopped');
 }
 
+/** The page going out of sight or coming back: the clock counts on from now, not from before. */
+function resetClockBase() {
+  if (round?.clock?.running) round.clock.last = performance.now();
+}
+
 /** The clock stands still while a dialog is open or the page is out of sight. */
 const clockHeld = () => document.hidden || Boolean(document.querySelector('dialog[open]'));
 
@@ -1027,7 +1049,9 @@ function tickClock() {
   const r = round;
   if (!r?.clock?.running) return;
   const now = performance.now();
-  const dt = (now - r.clock.last) / 1000;
+  // The tick runs every 0.2 s; a longer gap is a phone that suspended the page (in the background,
+  // or the AppsWarga app put away): that time is never charged to the question.
+  const dt = Math.min((now - r.clock.last) / 1000, 0.5);
   r.clock.last = now;
   if (clockHeld()) return;
   r.clock.left = Math.max(0, r.clock.left - dt);
@@ -1203,10 +1227,10 @@ function resultOf(r, reason) {
     total: r.questions.length,
     bestStreak: s.bestStreak,
     bySurah: s.bySurah,
-    // A Suai Padan over several surahs isn't on one surah, so it is listed by its question.
+    // A question over several surahs (no surah) is listed by its question.
     missed: s.missed.map((m) => ({
       type: m.q.type,
-      surah: m.q.type === 'padan' && !m.q.oneSurah ? null : m.q.surah,
+      surah: m.q.surah,
       ayah: m.q.reveal?.ayah?.[1] ?? m.q.ayah,
       ask: m.q.ask,
       note: noteFor(m.q),
@@ -1236,9 +1260,10 @@ function saveDaily() {
 /** Opening the game with today's Cabaran Harian still playing: it was cut off, and counts as is. */
 function settleClosedDaily() {
   const d = todaysDaily();
-  if (d?.status !== 'playing' || round) return;
+  if (d?.status !== 'playing' || round) return false;
   record({ ...d.result, date: d.date, daily: true, reason: 'closed' });
   toast('Cabaran Harian yang terhenti tadi telah direkodkan.');
+  return true;
 }
 
 /** Keeps a finished round: stats, progress, today's Cabaran Harian, Arked Warga's progress, the board. */
@@ -1260,7 +1285,7 @@ function record(result) {
     storeSet(K.progress, p);
   }
   if (result.daily) {
-    storeSet(K.daily, { date: result.date, status: 'done', result });
+    storeSet(K.daily, { date: result.date, status: 'done', result, sent: false });
     recordProgress({ date: result.date, status: 'done', won: result.pct >= 50, score: result.points });
   }
   const send = result.daily || result.points > 0;
@@ -1424,7 +1449,19 @@ async function submitResult(r) {
   } catch (err) {
     r.submit = err.code === '23505' ? { status: 'dup' } : { status: 'error', msg: err.message };
   }
+  // The board has today's Cabaran Harian (taken now, or already there): no need to send it again.
+  if (r.daily && (r.submit.status === 'done' || r.submit.status === 'dup')) {
+    const d = storeGet(K.daily, null);
+    if (d?.date === r.date && d.status === 'done') storeSet(K.daily, { ...d, sent: true });
+  }
   renderSubmit();
+}
+
+/** Opening the game: today's Cabaran Harian, finished but not yet on the board, is sent again. */
+function resendDaily() {
+  const d = todaysDaily();
+  if (d?.status !== 'done' || d.sent || d.sent === undefined) return;
+  submitResult({ ...d.result, date: d.date, daily: true, submit: { status: 'pending' } });
 }
 
 async function shareResult() {
@@ -1535,6 +1572,7 @@ function beginOral({ no, from, to, mode, method }) {
   for (let a = first; a <= last; a++) ayat.push(a);
   const expected = [];
   const wordEls = [];
+  const ayahAt = []; // each expected word's ayah
   const box = $('#oral-text');
   box.replaceChildren();
   if (from === 1 && !cue) box.append(arabic('p', BASMALAH[0], 'hc-basmalah'));
@@ -1554,18 +1592,26 @@ function beginOral({ no, from, to, mode, method }) {
       const span = h('span', 'hc-w hide', w);
       span.dataset.k = String(expected.length);
       span.addEventListener('click', () => toggleSelfMark(Number(span.dataset.k)));
+      // Semak Sendiri: a key-operable control too (renderOralWords makes it focusable then).
+      span.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        toggleSelfMark(Number(span.dataset.k));
+      });
       expected.push(cw[i]);
       wordEls.push(span);
+      ayahAt.push(a);
       p.append(span, ' ');
     });
     p.insertAdjacentHTML('beforeend', rosette(a));
     box.append(p);
   }
   oral = {
-    no, from, to, mode, method, cue, ayat, expected, wordEls,
+    no, from, to, mode, method, cue, ayat, expected, wordEls, ayahAt,
     base: { status: expected.map(() => null), next: 0 }, view: null,
+    helped: new Set(), // Bantu pressed ahead of words still being recognised: help, once they settle
     hintAt: -1, lastProgress: performance.now(), started: performance.now(),
-    reciter: null, timer: 0, revealed: false, done: false,
+    reciter: null, timer: 0, revealed: false, done: false, finishing: false,
   };
   $('#oral-setup').hidden = true;
   $('#oral-run').hidden = false;
@@ -1597,18 +1643,41 @@ function renderMic() {
   mic.setAttribute('aria-label', on ? 'Berhenti mendengar' : 'Mula membaca');
 }
 
+const WORD_STATE = { ok: 'betul', help: 'dibantu', miss: 'tersilap' };
+
+/** Where the reciter is: past what was heard (settled or still being heard) and any word given by Bantu. */
+function oralCursor(o) {
+  let k = o.view?.next ?? o.base.next;
+  while (o.helped.has(k)) k++;
+  return k;
+}
+
 function renderOralWords() {
   const o = oral;
   if (!o) return;
-  const st = o.view?.status ?? o.base.status;
-  const next = o.view?.next ?? o.base.next;
+  const st = (o.view?.status ?? o.base.status).slice();
+  for (const k of o.helped) st[k] = 'help';
+  const next = oralCursor(o);
+  const tap = o.method === 'self' && o.revealed && !o.done;
   o.wordEls.forEach((el, k) => {
     const s = st[k];
     el.className = 'hc-w';
     if (s === 'ok' || s === 'help' || s === 'miss') el.classList.add(s);
     else if (!o.revealed && !o.done) el.classList.add('hide');
     if (k === next && !o.done && !o.revealed) el.classList.add('next');
-    if (o.method === 'self' && o.revealed && !o.done) el.classList.add('tap');
+    // Semak Sendiri's words are buttons: focusable, worked by Enter or Space, their state in words.
+    if (tap) {
+      el.classList.add('tap');
+      el.tabIndex = 0;
+      el.setAttribute('role', 'button');
+    } else {
+      el.removeAttribute('tabindex');
+      el.removeAttribute('role');
+    }
+    const shown = !el.classList.contains('hide');
+    if (shown && WORD_STATE[s]) el.setAttribute('aria-label', `${el.textContent}: ${WORD_STATE[s]}`);
+    else if (shown) el.removeAttribute('aria-label');
+    else el.setAttribute('aria-label', 'perkataan tersembunyi');
   });
   const cur = o.wordEls[next];
   if (cur && !o.done) cur.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -1637,14 +1706,19 @@ function micPressed() {
     return;
   }
   stopAll();
+  // Bound to this test: words a stopped recognizer hands over late never reach a later test.
   o.reciter ??= createReciter({
-    onHeard: heard,
-    onState: () => renderMic(),
+    onHeard: (settled, interim) => heard(o, settled, interim),
+    onState: () => { if (oral === o) renderMic(); },
     onError: (code) => {
+      if (oral !== o || o.done) return;
       renderMic();
       if (code === 'denied' || code === 'unsupported' || code === 'network' || code === 'audio-capture' || code === 'start') {
         toast(code === 'network' ? 'Semakan suara perlukan internet. Beralih ke Semak Sendiri.' : 'Mikrofon tidak dapat digunakan. Beralih ke Semak Sendiri.');
         o.method = 'self';
+        o.view = null; // what was only being heard is no longer shown: the player marks it now
+        clearInterval(o.timer);
+        renderOralWords();
         renderMic();
         bubbles.oral.say(line(LINES.sendiri));
       }
@@ -1661,24 +1735,37 @@ function micPressed() {
 }
 
 /** What recognition heard: the settled words move the place on; the rest only show. */
-function heard(settled, interim) {
-  const o = oral;
-  if (!o || o.done) return;
-  const before = o.base.next;
+function heard(o, settled, interim) {
+  if (oral !== o || o.done) return;
+  const before = oralCursor(o);
   if (settled) o.base = align(o.expected, tokenize(settled), o.base.next, o.base.status);
   o.view = interim ? align(o.expected, tokenize(interim), o.base.next, o.base.status) : null;
   // A word found after its hint counts as helped.
   for (const st of [o.base.status, o.view?.status].filter(Boolean)) if (o.hintAt >= 0 && st[o.hintAt] === 'ok') st[o.hintAt] = 'help';
-  const now = o.view?.next ?? o.base.next;
-  if (now > before) o.lastProgress = performance.now();
+  settleHelped(o);
+  if (oralCursor(o) > before) o.lastProgress = performance.now();
   renderOralWords();
-  if (o.base.next >= o.expected.length) finishOral();
+  // Every word settled (or given): done. finishOral() takes in any last words still arriving.
+  if (!o.finishing && o.base.next >= o.expected.length) finishOral();
+}
+
+/**
+ * Words given by Bantu while the words before them were still being recognised: once those
+ * settle and the cursor reaches a given word, it becomes 'help' and the cursor goes past it.
+ */
+function settleHelped(o) {
+  for (const k of [...o.helped].sort((a, b) => a - b)) {
+    if (k > o.base.next) break;
+    o.base.status[k] = 'help';
+    if (k === o.base.next) o.base.next = k + 1;
+    o.helped.delete(k);
+  }
 }
 
 function watchStuck() {
   const o = oral;
   if (!o || o.done || !o.reciter?.running) return;
-  const next = o.view?.next ?? o.base.next;
+  const next = oralCursor(o);
   if (performance.now() - o.lastProgress > 6000 && o.hintAt !== next && next < o.expected.length) {
     o.hintAt = next;
     const w = o.wordEls[next].textContent;
@@ -1690,15 +1777,16 @@ function watchStuck() {
 function helpWord() {
   const o = oral;
   if (!o || o.done) return;
-  const k = o.view?.next ?? o.base.next;
+  const k = oralCursor(o);
   if (k >= o.expected.length) return;
-  o.base.status[k] = 'help';
-  o.base.next = Math.max(o.base.next, k + 1);
-  o.view = null;
+  // The words before it may still be only heard (not settled): keep them, and the given word
+  // waits as helped until they settle (settleHelped), so none is lost or counted missed.
+  o.helped.add(k);
+  settleHelped(o);
   o.lastProgress = performance.now();
   playSound('tap');
   renderOralWords();
-  if (o.base.next >= o.expected.length && o.method === 'ai') finishOral();
+  if (o.method === 'ai' && o.base.next >= o.expected.length) finishOral();
 }
 
 /** Semak Sendiri: a tap cycles a word through right, missed and helped. */
@@ -1712,20 +1800,35 @@ function toggleSelfMark(k) {
   renderOralWords();
 }
 
-function finishOral() {
+async function finishOral() {
   const o = oral;
-  if (!o || o.done) return;
-  o.done = true;
-  o.reciter?.stop();
+  if (!o || o.done || o.finishing) return;
+  o.finishing = true;
   clearInterval(o.timer);
+  $('#oral-controls').inert = true;
+  // Stopping hands over the words still being heard as final: take them in before marking.
+  if (o.reciter) await o.reciter.stop();
+  if (oral !== o) return; // left the test meanwhile
+  // Words shown as heard that never settled (recognition ended without saying) still count.
+  if (o.view) {
+    o.base = { status: o.view.status, next: o.view.next };
+    o.view = null;
+    settleHelped(o);
+  }
+  for (const k of o.helped) o.base.status[k] = 'help';
+  o.helped.clear();
+  o.done = true;
+  $('#oral-controls').inert = false;
   o.base.status = o.base.status.map((s) => (s === 'ok' || s === 'help' ? s : 'miss'));
-  o.view = null;
   renderOralWords();
   const pct = oralPercent(o.base.status);
   const grade = gradeFor(pct);
   const today = todayKL();
+  // Each ayah recited gets its own mark; the surah's oral mark waits for all of them (updateSurah).
+  const perAyah = {};
+  for (const a of o.ayat) perAyah[a] = oralPercent(o.base.status.filter((_, k) => o.ayahAt[k] === a));
   const p = progress();
-  p[o.no] = updateSurah(p[o.no], { kind: 'lisan', pct, date: today });
+  p[o.no] = updateSurah(p[o.no], { kind: 'lisan', pct, date: today, ayat: perAyah, total: surahOf(o.no).ayat.length });
   storeSet(K.progress, p);
   storeSet(K.streak, updateStreak(storeGet(K.streak, null), today));
   $('#oral-controls').hidden = true;
@@ -1773,7 +1876,7 @@ function finishOral() {
 function leaveOral() {
   const o = oral;
   if (!o) return;
-  o.reciter?.stop();
+  o.reciter?.dispose(); // nothing it hears later reaches another test
   clearInterval(o.timer);
   stopAll();
   oral = null;
@@ -1794,6 +1897,8 @@ function onKey(e) {
   if (document.body.dataset.screen !== 'game' || !r) return;
   if (e.target?.id === 'answer' && !$('#answer').readOnly) return; // typing in the box
   const k = e.key;
+  // A focused button (an on-screen key reached with Tab, an option, Seterusnya) works itself.
+  if ((k === 'Enter' || k === ' ') && e.target?.closest?.('button, a, [role="button"]')) return;
   if (r.phase === 'feedback' && (k === 'Enter' || k === ' ')) {
     e.preventDefault();
     return nextQuestion();
@@ -1842,7 +1947,7 @@ function init() {
   initTouchButtons();
   initAppsWarga();
   initProfile({ changed: () => document.body.dataset.screen === 'home' && renderHome() });
-  settleClosedDaily();
+  if (!settleClosedDaily()) resendDaily(); // record() sends a settled one itself
   setGuru(settings().guru);
   for (const el of document.querySelectorAll('[data-pic]')) svgInto(el, guruSvg(el.dataset.pic));
   for (const el of document.querySelectorAll('[data-ico]')) svgInto(el, ICONS[el.dataset.ico]);
@@ -1925,9 +2030,15 @@ function init() {
   window.addEventListener('online', () => document.body.dataset.screen === 'read' && reading && renderReadButton());
   window.addEventListener('pagehide', saveDaily);
   // The phone's own dialogs or the app going to the background stop the oral test listening.
-  document.addEventListener('visibilitychange', () => { if (document.hidden && oral?.reciter?.running) { oral.reciter.stop(); renderMic(); } });
+  document.addEventListener('visibilitychange', () => {
+    resetClockBase();
+    if (document.hidden && oral?.reciter?.running) { oral.reciter.stop(); renderMic(); }
+  });
   addEventListener('resize', drawMapPath);
-  window.addEventListener('appswargaDeactivated', () => { if (oral?.reciter?.running) { oral.reciter.stop(); renderMic(); } });
+  window.addEventListener('appswargaDeactivated', () => {
+    resetClockBase();
+    if (oral?.reciter?.running) { oral.reciter.stop(); renderMic(); }
+  });
 
   if (new URLSearchParams(location.search).has('debug')) {
     window.__hc = { get round() { return round; }, get oral() { return oral; }, choose, timeUp, skip: skipQuestion, solve, LEVELS };

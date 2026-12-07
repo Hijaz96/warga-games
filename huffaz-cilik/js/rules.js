@@ -181,6 +181,9 @@ export const INTERVALS = [1, 2, 4, 7, 14];
 /** A surah counts as Hafal with both its written and oral best at Jayyid Jiddan or better. */
 export const HAFAL_FROM = 80;
 
+/** How many of a surah's ayat have been recited in an oral test (for the surah's card). */
+export const oralCovered = (p) => Object.keys(p?.lisanAyat ?? {}).length;
+
 const DAY = 86400000;
 export const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 export const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY);
@@ -188,10 +191,23 @@ export const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - 
 /**
  * A surah's progress after a test of it: the best written (`tulis`) or oral (`lisan`) mark, when it
  * was last revised, its box (up at Mumtaz, back to the first below Jayyid) and when it is due.
+ *
+ * An oral test covers some ayat only (a part of a long surah, or three in Sambung Ayat), so it
+ * gives `ayat`, each ayah's mark, and `total`, the surah's ayat: each ayah keeps its best
+ * (`lisanAyat`), and `lisan` is their average only once every ayah has been recited, so a part
+ * can't pass the whole surah (the map's mic, Hafal).
  */
-export function updateSurah(prev, { kind, pct, date }) {
+export function updateSurah(prev, { kind, pct, date, ayat = null, total = 0 }) {
   const p = { tulis: 0, lisan: 0, box: 0, last: null, due: null, ...prev };
-  p[kind] = Math.max(p[kind] ?? 0, pct);
+  if (kind === 'lisan' && ayat) {
+    const best = { ...(p.lisanAyat ?? {}) };
+    for (const [a, v] of Object.entries(ayat)) {
+      if (Number(a) >= 1 && Number(a) <= total) best[a] = Math.max(best[a] ?? 0, v);
+    }
+    p.lisanAyat = best;
+    const marks = Object.values(best);
+    if (total && marks.length >= total) p.lisan = Math.round(marks.reduce((x, y) => x + y, 0) / total);
+  } else p[kind] = Math.max(p[kind] ?? 0, pct);
   if (pct >= 90) p.box = Math.min(INTERVALS.length - 1, p.box + (p.last === date ? 0 : 1));
   else if (pct < 65) p.box = 0;
   p.last = date;

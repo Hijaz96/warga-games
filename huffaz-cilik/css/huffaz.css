@@ -1626,6 +1626,21 @@ html.from-arked .profile-chip {
   background: color-mix(in srgb, var(--bad) 12%, transparent);
 }
 
+/* Not by colour alone: a missed word is struck through, a helped one underlined with dots. */
+.hc-w.miss {
+  text-decoration: line-through 2px;
+}
+
+.hc-w.help {
+  text-decoration: underline dotted 2px;
+  text-underline-offset: 0.35em;
+}
+
+.hc-w.tap:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
 .hc-w.tap {
   cursor: pointer;
 }

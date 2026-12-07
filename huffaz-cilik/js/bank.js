@@ -12,7 +12,7 @@
 import { mulberry32, shuffle } from '../../shared/rng.js';
 import { SURAHS } from './juz30.js';
 import { NAMES } from './names.js';
-import { words, tokenize, normalize, sameWord } from './arabic.js';
+import { words, tokenize, normalize, sameWord, letters as spelling } from './arabic.js';
 import { ROUND, LEVELS } from './rules.js';
 
 const BY_NO = Object.fromEntries(SURAHS.map((s) => [s.no, s]));
@@ -115,7 +115,7 @@ function isi(ctx, no) {
     const cw = cWords(no, a);
     if (cw.length < 2) continue;
     cw.forEach((w, i) => {
-      const n = normalize(w).replace(/ /g, '').length;
+      const n = (ctx.level === 'sederhana' ? spelling(w) : normalize(w).replace(/ /g, '')).length;
       if (n >= 3 && n <= maxLetters) spots.push({ a, i });
     });
   }
@@ -138,9 +138,11 @@ function isi(ctx, no) {
     return { ...q, input: 'choice', options: options.map((text) => ({ text, ar: true })), answer };
   }
   if (ctx.level === 'sederhana') {
-    const letters = [...target];
+    // The tiles spell the word as written (ة, ى, the hamza forms), not its folded matching form.
+    const word = spelling(cw);
+    const letters = [...word];
     let tiles = shuffle(letters, ctx.rng);
-    for (let t = 0; t < 5 && tiles.join('') === target; t++) tiles = shuffle(letters, ctx.rng);
+    for (let t = 0; t < 5 && tiles.join('') === word; t++) tiles = shuffle(letters, ctx.rng);
     return { ...q, input: 'order', ask: 'Susun huruf perkataan yang tertinggal.', tiles: tiles.map((text) => ({ text, ar: true })), answer: letters };
   }
   return { ...q, input: 'type', script: 'ar', judge: 'word', answers: [cw, uw] };
@@ -181,12 +183,27 @@ function padan(ctx, no) {
     const shortOnes = (n) => range(BY_NO[n].ayat.length).filter((a) => uWords(n, a).length <= 6 && (ctx.maksud[n]?.[a - 1]?.length ?? 999) <= 90);
     let pool = shortOnes(no).map((a) => ({ no, a }));
     if (pool.length < 4) pool = pool.concat(ORDER.filter((n) => n !== no).flatMap((n) => shortOnes(n).map((a) => ({ no: n, a }))));
-    const four = distinct(ctx.rng, pool, 4, (o) => `${key(o.no, o.a)}|${ctx.maksud[o.no][o.a - 1]}`);
+    // Each column unique on its own: two ayat written alike (109:3 and 109:5) with different
+    // meanings, or one meaning for two ayat, would make a right-looking pair count as wrong.
+    const texts = new Set();
+    const meanings = new Set();
+    const four = [];
+    for (const o of shuffle(pool, ctx.rng)) {
+      const t = key(o.no, o.a);
+      const m = ctx.maksud[o.no][o.a - 1];
+      if (texts.has(t) || meanings.has(m)) continue;
+      texts.add(t);
+      meanings.add(m);
+      four.push(o);
+      if (four.length === 4) break;
+    }
     if (four.length === 4) {
       const right = shuffle(four.map((_, i) => i), ctx.rng);
+      // On one surah only when all four are from it; else no surah's progress takes its marks.
+      const one = four.every((o) => o.no === no);
       return {
-        type: 'padan', surah: no, ayah: four[0].a, input: 'match', ask: 'Padankan ayat dengan maksudnya.',
-        show: {}, oneSurah: four.every((o) => o.no === no), // the card names the surah only then
+        type: 'padan', surah: one ? no : null, ayah: one ? four[0].a : null, input: 'match', ask: 'Padankan ayat dengan maksudnya.',
+        show: {},
         left: four.map((o) => ({ text: uWords(o.no, o.a).join(' '), ar: true })),
         right: right.map((i) => ({ text: ctx.maksud[four[i].no][four[i].a - 1], ar: false })),
         pairs: four.map((_, i) => right.indexOf(i)),
@@ -197,7 +214,8 @@ function padan(ctx, no) {
   const order = shuffle(names, ctx.rng);
   const right = shuffle(order.map((_, i) => i), ctx.rng);
   return {
-    type: 'padan', surah: no, ayah: 1, input: 'match', ask: 'Padankan nama surah dengan permulaannya.',
+    // Four surahs: on none of them (like Urutan Surah), for progress and for the card's label.
+    type: 'padan', surah: null, ayah: null, input: 'match', ask: 'Padankan nama surah dengan permulaannya.',
     show: {},
     left: order.map((n) => ({ text: nameOf(n), ar: false })),
     right: right.map((i) => ({ text: opening(order[i], 1, 4), ar: true })),
