@@ -16,6 +16,11 @@ html.from-arked #btn-close-app {
   display: none;
 }
 
+/* The back button takes the left: keep the profile beside it, not centred. */
+html.from-arked .profile-chip {
+  margin-right: auto;
+}
+
 /* ---------- home ---------- */
 .sh-brand {
   text-align: center;

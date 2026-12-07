@@ -9,10 +9,10 @@
 // Death comes from poor health or old age. The estate then goes to the children, and the player
 // may carry on as one of them (continueAs), a generation later.
 import {
-  STATES, ETHNICITIES, CLASSES, START_MONEY, PARENT_JOBS, UITM_CAMPUSES, UITM_ETH, PUBLIC_UNIS,
+  STATES, ETHNICITIES, HEREDITARY_TITLES, CLASSES, START_MONEY, PARENT_JOBS, UITM_CAMPUSES, UITM_ETH, PUBLIC_UNIS,
   PRIVATE_UNIS, PRIVATE_EASIER, COURSES, JOBS, VEHICLES, HOMES, PARTNER_JOBS, AMBIENT, AMBIENT_MEMORY, PET_NAMES, GOV_ENTRY_MAX,
   SPM_CORE, SPM_SCIENCE, SPM_ARTS, SPM_GRADES, UNI_CREDITS, PUBLIC_BASE, PUBLIC_PER_AB, PUBLIC_MAX,
-  APPEAL_SHARE, PRA_CREDITS, PRA_MAX_AB, PRA_CHANCE, SCHOLAR_A, SUDDEN_DEATHS, SUDDEN_CHANCE, SUDDEN_FRAIL,
+  APPEAL_SHARE, DIPLOMA, DEGREE, PRA_MAX_AB, PRA_CHANCE, SCHOLAR_A, SUDDEN_DEATHS, SUDDEN_CHANCE, SUDDEN_FRAIL,
   DISEASES, TREATMENT, OLD_AGE_CAUSES, SPM_ACCOUNTS, HABITS, LOAN_YEARS, LOAN_RATE, STAGE, DEBT,
 } from './data.js';
 import { EVENTS, eventById } from './events.js';
@@ -143,12 +143,39 @@ export function childName(eth, given, male, father) {
   return `${given} ${parts.at(-1)}`;
 }
 
+/** The title (Wan, Nik) a Malay given name starts with, or ''. */
+const titleOf = (given) => HEREDITARY_TITLES.find((x) => given.startsWith(`${x} `)) ?? '';
+const untitled = (given) => given.slice(titleOf(given).length).trim();
+
+/**
+ * A child's given name. Never one already in the family: the father's, his father's (from bin/a/l)
+ * or any name in `taken` (full names: grandparents, brothers and sisters, cousins). A Wan or Nik
+ * father passes the title on ("Nik Faris" has a son "Nik Adam Haikal"), and only he does. Only when
+ * every name is taken may one repeat.
+ */
+export function pickGiven(rng, eth, male, father = '', taken = []) {
+  const e = ethnicity(eth);
+  const list = male ? e.male : e.female;
+  const dad = givenName(father ?? '');
+  const title = e.patronymic ? titleOf(dad) : '';
+  // A titled father's children carry his title; an untitled father's children never take one.
+  const names = title ? [...new Set(list.map(untitled))].map((n) => `${title} ${n}`)
+    : e.patronymic && dad ? list.filter((n) => !titleOf(n)) : list;
+  const grand = e.patronymic ? splitPatronymic(father ?? '').father : null;
+  const used = [dad, grand, ...taken].filter(Boolean).flatMap((n) => [n, untitled(givenName(n))]);
+  const clash = (n) => used.some((u) => u === n || u.startsWith(`${n} `) || u === untitled(n));
+  const free = names.filter((n) => !clash(n));
+  return pick(rng, free.length ? free : names);
+}
+
 /** A made-up adult of a group: a father's or mother's name, a partner's. */
 function adultName(rng, eth, male) {
   const e = ethnicity(eth);
   const given = pick(rng, male ? e.male : e.female);
+  // A Wan or Nik had a Wan or Nik father.
+  const title = e.patronymic && titleOf(given);
   return e.patronymic
-    ? `${given} ${e.patronymic[male ? 0 : 1]} ${pick(rng, e.fathers)}`
+    ? `${given} ${e.patronymic[male ? 0 : 1]} ${title ? `${title} ` : ''}${pick(rng, e.fathers)}`
     : `${given} ${pick(rng, e.surnames)}`;
 }
 
@@ -204,12 +231,12 @@ export function newLife(rng, opts = {}, inherit = null) {
   // A name typed for a new family (not a child carrying one on): its bin/binti names the father.
   const split = !inherit && custom && e.patronymic ? splitPatronymic(custom) : null;
   const typed = split?.father ? split : null;
-  const fatherName = typed ? `${typed.father} ${e.patronymic[0]} ${pick(rng, e.fathers)}` : adultName(rng, eth, true);
+  const fatherName = typed ? `${typed.father} ${e.patronymic[0]} ${titleOf(typed.father) ? `${titleOf(typed.father)} ` : ''}${pick(rng, e.fathers)}` : adultName(rng, eth, true);
   const father = inherit?.father ?? { name: fatherName, age: int(rng, 26, 40), alive: true, job: pick(rng, PARENT_JOBS[cls]) };
   const mother = inherit?.mother ?? { name: adultName(rng, eth, false), age: int(rng, 24, 37), alive: true, job: pick(rng, PARENT_JOBS[cls]) };
   // Typed with bin/binti (or a/l, a/p), the name stays the father's child's: the right word for the
   // gender, and the father's given name. Typed without, it is kept as it is.
-  const name = typed ? childName(eth, typed.given, male, father.name) : custom || childName(eth, pick(rng, male ? e.male : e.female), male, father.name);
+  const name = typed ? childName(eth, typed.given, male, father.name) : custom || childName(eth, pickGiven(rng, eth, male, father.name), male, father.name);
 
   const s = {
     v: SAVE_VERSION,
@@ -297,8 +324,7 @@ export function newLife(rng, opts = {}, inherit = null) {
     const n = pick(r, OLDER_SIBLINGS);
     for (let i = 0; i < n; i++) {
       const male = r() < 0.5;
-      const taken = s.family.map((p) => p.name).concat(s.name);
-      const given = pick(r, (male ? e.male : e.female).filter((x) => !taken.some((n) => n.startsWith(`${x} `))));
+      const given = pickGiven(r, eth, male, father.name, s.family.map((p) => p.name).concat(s.name));
       s.family.push({ id: `p${s.nextId++}`, role: male ? 'Abang' : 'Kakak', name: childName(eth, given, male, father.name), gender: male ? 'L' : 'P', age: int(r, 2 + i * 2, 4 + i * 3), alive: true, bond: int(r, 60, 90), job: '', look: newLook(r, eth, male) });
     }
   }
@@ -351,8 +377,8 @@ function settleSchool(s, rng) {
   else if (a >= 13 && a <= 17) Object.assign(s.edu, { stage: 'menengah', school: `SMK ${s.state}` });
   else if (a >= 18) {
     Object.assign(s.edu, sitSpm(s, rng), { stage: 'tamat' });
-    const fits = COURSES.filter((x) => !x.stream && x.minSmarts <= s.edu.spmScore);
-    const easier = COURSES.filter((x) => !x.stream && x.minSmarts - PRIVATE_EASIER <= s.edu.spmScore);
+    const fits = COURSES.filter((x) => !x.stream && x.minSmarts <= s.edu.spmScore && courseOpen(s.edu, x, true));
+    const easier = COURSES.filter((x) => !x.stream && x.minSmarts - PRIVATE_EASIER <= s.edu.spmScore && courseOpen(s.edu, x, false));
     const course = fits.length ? pick(rng, fits) : null;
     if (uniOpen(s.edu) && course && rng() < chanceOf('upu', s, course).p) {
       const school = publicUni(s, rng);
@@ -405,8 +431,25 @@ export const uniOpen = (e) => (e.spmCredits ?? 0) >= UNI_CREDITS;
 export const publicChance = (e) => Math.min(PUBLIC_MAX, PUBLIC_BASE + PUBLIC_PER_AB * (e.spmAB ?? e.spmA ?? 0));
 /** Whether results earn a full scholarship: SCHOLAR_A A's. */
 const scholarOk = (s) => (s.edu.spmA ?? 0) >= SCHOLAR_A;
-/** Whether results could open UiTM's Pra-Diploma: a Bumiputera with PRA_CREDITS credits but few A's and B's. */
-export const praEligible = (s) => uitmEligible(s) && (s.edu.spmCredits ?? 0) >= PRA_CREDITS && (s.edu.spmAB ?? 0) <= PRA_MAX_AB;
+/** A subject's grade on the slip, or undefined; whether it is `letter` or better. */
+const gradeIn = (e, subject) => e.grades?.find(([sub]) => sub === subject)?.[1];
+const atLeast = (g, letter) => Boolean(g) && SPM_GRADES.findIndex(([x]) => x === g) <= SPM_GRADES.findIndex(([x]) => x === letter);
+/** Whether results meet entry rules: { credits, creditIn (C or better), passIn (E or better) }. */
+const meets = (e, rule) => (e.spmCredits ?? 0) >= rule.credits
+  && rule.creditIn.every((sub) => atLeast(gradeIn(e, sub), 'C'))
+  && rule.passIn.every((sub) => atLeast(gradeIn(e, sub), 'E'));
+/** A diploma's entry rules (DIPLOMA): credits with Bahasa Melayu and Matematik among them, a pass in Sejarah. */
+export const diplomaBasics = (e) => meets(e, DIPLOMA);
+/** A degree's (DEGREE): credits with Bahasa Melayu among them, a pass in Sejarah. */
+export const degreeBasics = (e) => meets(e, DEGREE);
+/** A diploma straight from SPM through UPU: the basics, and a top scorer's A's and B's. */
+export const diplomaTop = (e) => diplomaBasics(e) && (e.spmAB ?? 0) >= DIPLOMA.topAB;
+/** Whether a course is open to these results: a diploma or a degree by its rules (`top`: a
+ * diploma through UPU). */
+const courseOpen = (e, c, top) => (c.diploma ? (top ? diplomaTop(e) : diplomaBasics(e)) : degreeBasics(e));
+/** Whether results could open UiTM's Pra-Diploma: a Bumiputera who meets the diploma's basics
+ * with lower grades (PRA_MAX_AB A's and B's at most: 3C, 4D and the like). */
+export const praEligible = (s) => uitmEligible(s) && diplomaBasics(s.edu) && (s.edu.spmAB ?? 0) <= PRA_MAX_AB;
 /** The diplomas Pra-Diploma leads to. */
 const PRA_COURSES = ['dpp', 'dsk'];
 
@@ -577,8 +620,9 @@ function publicUni(s, rng) {
  * reaches, which UPU takes only with chanceOf('upu') (low without A's and B's; else `rejected`,
  * and an appeal may still win it), and a private one, open to all, which takes a mark
  * PRIVATE_EASIER points lower and says yes by chanceOf('swasta'). A no gives its reason (`why`,
- * `privateWhy`). A Bumiputera with weak results but PRA_CREDITS credits may also
- * get UiTM's Pra-Diploma (a year, then a diploma). Any of the three may be null.
+ * `privateWhy`). A diploma asks for DIPLOMA's basics (and, through UPU, a top scorer's results);
+ * a Bumiputera with lower grades who meets the basics may also get UiTM's Pra-Diploma (a year,
+ * then a diploma). Any of the three may be null.
  */
 /** How often a student who qualifies for a course of the stream's own is offered it. */
 export const OWN_STREAM = 0.7;
@@ -589,8 +633,8 @@ export function spmOffer(s, rng) {
   const open = uniOpen(e);
   // A course for one stream only (medicine: Sains Tulen) is offered to that stream alone.
   const offered = COURSES.filter((c) => !c.stream || c.stream === e.stream);
-  const fits = open ? offered.filter((c) => c.minSmarts <= score) : [];
-  const easier = open ? offered.filter((c) => c.minSmarts - PRIVATE_EASIER <= score) : [];
+  const fits = open ? offered.filter((c) => c.minSmarts <= score && courseOpen(e, c, true)) : [];
+  const easier = open ? offered.filter((c) => c.minSmarts - PRIVATE_EASIER <= score && courseOpen(e, c, false)) : [];
   // A course of the stream's own (medicine for Sains Tulen) comes first, most of the time.
   const own = fits.filter((c) => c.stream);
   const course = own.length && rng() < OWN_STREAM ? pick(rng, own) : fits.length ? pick(rng, fits) : null;
@@ -974,11 +1018,10 @@ function childLife(s, p, rng) {
     addLog(s, `${p.name} ${wed} *${p.spouse.name}*. Anda kini ada ${male ? 'menantu lelaki' : 'menantu perempuan'}!`, 'baik');
   } else if (p.spouse && p.age <= KIN.cucuTo && (p.kids ??= []).length < (p.cucuWant ??= cucuWant(rng)) && rng() < KIN.cucuChance) {
     const male = rng() < 0.5;
-    const e = ethnicity(s.eth);
-    const names = (male ? e.male : e.female).filter((n) => !p.kids.some((k) => k.name.startsWith(n)));
     const father = p.gender === 'L' ? p.name : p.spouse.name;
+    const given = pickGiven(rng, s.eth, male, father, [s.name, p.spouse.name, ...s.family.map((x) => x.name), ...s.family.flatMap((x) => x.kids ?? []).map((k) => k.name)]);
     const first = p.kids.length === 0 && !s.family.some((x) => x.kids?.length);
-    p.kids.push({ name: childName(s.eth, pick(rng, names.length ? names : male ? e.male : e.female), male, father), gender: male ? 'L' : 'P', born: p.age });
+    p.kids.push({ name: childName(s.eth, given, male, father), gender: male ? 'L' : 'P', born: p.age });
     stat(s, 'happy', 8);
     addLog(s, `${first ? '*Cucu pertama!*' : '*Cucu baharu!*'} ${p.name} dikurniakan ${male ? 'seorang anak lelaki' : 'seorang anak perempuan'}, ${p.kids.at(-1).name}.`, 'baik');
   }
@@ -1942,12 +1985,13 @@ export const INFANT_WAIT = 'Bayi masih kecil. Tunggu sehingga dia berusia setahu
 /** A new child in the family: born (age 0) or adopted (a small child, named for the new father). */
 function addChild(s, rng, p, age = 0, adopted = false) {
   const male = rng() < 0.5;
-  const e = ethnicity(s.eth);
   // An adopted Muslim child takes "bin/binti Abdullah"; otherwise the father's name or surname.
   const father = adopted && s.eth === 'melayu' ? 'Abdullah' : s.gender === 'L' ? s.name : p.name;
-  const given = pick(rng, (male ? e.male : e.female).filter((n) => !children(s).some((c) => c.name.startsWith(n))));
+  // Not a name already in the family: parents, grandparents, brothers and sisters, nephews and nieces.
+  const taken = [s.name, p?.name, ...s.family.map((x) => x.name), ...s.family.flatMap((x) => x.kids ?? []).map((k) => k.name)];
+  const given = pickGiven(rng, s.eth, male, father, taken);
   const child = {
-    id: `p${s.nextId++}`, role: male ? 'Anak lelaki' : 'Anak perempuan', name: childName(s.eth, given ?? pick(rng, male ? e.male : e.female), male, father),
+    id: `p${s.nextId++}`, role: male ? 'Anak lelaki' : 'Anak perempuan', name: childName(s.eth, given, male, father),
     gender: male ? 'L' : 'P', age, alive: true, bond: age ? 80 : 100, job: '', look: newLook(rng, s.eth, male),
   };
   s.family.push(child);

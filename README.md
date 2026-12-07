@@ -1165,9 +1165,13 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   the letter coming back either way; PTPTN (RM5,000 debt and RM1,500 a year) or a scholarship
   (7A or more). A private university (real ones: Taylor's, Sunway, UTAR, MMU, …) is open to
   all with 3 credits and takes a mark 15 points lower (RM9,000 PTPTN a year, or paid by a T20
-  family). A Bumiputera with weak results (2 A's and B's at most) but 5 credits has a 60%
-  chance of UiTM's Pra-Diploma as well: a foundation year, then a three-year diploma (fail it
-  with weak smarts and it ends there). Everyone can go straight to work. Jobs from
+  family). A degree, public or private (`DEGREE`, `degreeBasics`), needs Bahasa Melayu among the
+  3 credits and a pass (E or better) in Sejarah. A diploma (`diploma` in COURSES; `DIPLOMA`, `diplomaBasics`) needs 3 credits with
+  Bahasa Melayu and Matematik among them, and a pass (E or better) in Sejarah; through UPU it is
+  for the top scorers only (5 A's and B's or more, `diplomaTop`), a private one takes the basics.
+  A Bumiputera who meets the basics with lower grades (2 A's and B's at most: 3C, 4D and the
+  like) has a 60% chance of UiTM's Pra-Diploma as well: a foundation year, then a three-year
+  diploma (fail it with weak smarts and it ends there). The offer letter says what is missing. Everyone can go straight to work. Jobs from
   18, some needing a degree, each with an interview against smarts; salaries rise 2.5% a year
   (`RAISE`; gig and part-time pay never rises), KWSP takes 24% and is paid out at 60, PTPTN is
   repaid from the salary after the studies. A student working part-time keeps the allowance.
@@ -1280,6 +1284,11 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - The dead are named by their ethnicity (`honorific`): Allahyarham or Allahyarhamah, with
   Al-Fatihah, for a Melayu; Mendiang, with "Semoga bersemadi dengan aman", for everyone else
   (a person is named by their own ethnicity, kept with them). The memorial heads the name with it.
+- Names come from 30 to 40 given names per group and gender (`ETHNICITIES`). A child's given
+  name (`pickGiven`) is never one already in the family: not the father's, not the grandfather's
+  (from bin/a/l), not a parent's, brother's, sister's or cousin's, so no "Nik Faris bin Nik
+  Faris". A Malay father titled Wan or Nik (`HEREDITARY_TITLES`) passes the title to his sons
+  and daughters, and an untitled father's children never get one.
 - The memorial's "Dikenang sebagai" is one short phrase from how the life was lived, not a
   fixed line (`legacyWord`):
   - **A future reached** (takdir) says it all: "Wira sukan yang membawa pulang pingat".

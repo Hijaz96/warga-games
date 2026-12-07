@@ -8,40 +8,94 @@ export const STATES = [
   'Pahang', 'Kedah', 'Negeri Sembilan', 'Melaka', 'Perlis', 'Sabah', 'Sarawak',
 ];
 
-/** Each group's given names and the second half of a full name. */
+/**
+ * Each group's given names and the second half of a full name. A Malay name may start with a
+ * title a father passes to his children (HEREDITARY_TITLES: Wan, Nik).
+ */
 export const ETHNICITIES = [
   {
     id: 'melayu',
     name: 'Melayu',
-    male: ['Ahmad Danial', 'Muhammad Amirul', 'Wan Hafiz', 'Nik Faris', 'Khairul Azhar', 'Haziq Aiman', 'Luqman Hakim', 'Irfan Zikri'],
-    female: ['Nur Aisyah', 'Siti Khadijah', 'Wan Nurul', 'Puteri Balqis', 'Nurin Jazlina', 'Farah Nabila', 'Intan Suraya', 'Anis Sofea'],
+    male: [
+      'Ahmad Danial', 'Muhammad Amirul', 'Wan Hafiz', 'Nik Faris', 'Khairul Azhar', 'Haziq Aiman', 'Luqman Hakim', 'Irfan Zikri',
+      'Adam Haikal', 'Aiman Hakimi', 'Amir Hamzah', 'Ariff Iskandar', 'Danish Harith', 'Faiz Syahmi', 'Hafiz Izzat', 'Hakim Rayyan',
+      'Ikmal Hisham', 'Izzat Danish', 'Mikhail Yusuf', 'Muhammad Adib', 'Muhammad Aqil', 'Muhammad Fahmi', 'Muhammad Syafiq', 'Nabil Hakimi',
+      'Naim Zulkarnain', 'Rayyan Mikail', 'Syahmi Irfan', 'Umar Mukhriz', 'Zafran Hakim', 'Zarif Aiman', 'Ammar Zikry', 'Fakhrul Razi',
+      'Afiq Syazwan', 'Shahrul Nizam', 'Firdaus Hakim', 'Hariz Danial', 'Iqbal Hazim', 'Hazwan Rizal', 'Wan Aiman', 'Nik Amir',
+    ],
+    female: [
+      'Nur Aisyah', 'Siti Khadijah', 'Wan Nurul', 'Puteri Balqis', 'Nurin Jazlina', 'Farah Nabila', 'Intan Suraya', 'Anis Sofea',
+      'Nur Iman', 'Aina Sofia', 'Alya Maisarah', 'Aleesya Humaira', 'Ain Najwa', 'Batrisyia Qistina', 'Damia Hana', 'Dhia Irdina',
+      'Erina Adriana', 'Hana Syakirah', 'Irdina Safiya', 'Izzah Nadhirah', 'Nur Syafiqah', 'Nur Hidayah', 'Nur Amirah', 'Nurul Izzati',
+      'Qistina Aulia', 'Sofia Hani', 'Syahirah Aqilah', 'Wardah Insyirah', 'Zahra Aleesya', 'Nur Fatihah', 'Aqilah Husna', 'Husna Afiqah',
+      'Laila Najihah', 'Siti Aminah', 'Nadia Hanim', 'Wan Aisyah', 'Nik Nurul', 'Nik Amalina',
+    ],
     // Patronymic: bin/binti and the father's first name.
-    fathers: ['Abdullah', 'Ismail', 'Razak', 'Othman', 'Yusof', 'Ibrahim', 'Hassan', 'Kamal'],
+    fathers: [
+      'Abdullah', 'Ismail', 'Razak', 'Othman', 'Yusof', 'Ibrahim', 'Hassan', 'Kamal', 'Ahmad', 'Rahman', 'Zainal', 'Kamaruddin',
+      'Azman', 'Rosli', 'Hamzah', 'Salleh', 'Hashim', 'Zulkifli', 'Mokhtar', 'Jamaluddin', 'Shamsul', 'Mohd Nor', 'Rashid', 'Sulaiman',
+    ],
     patronymic: ['bin', 'binti'],
   },
   {
     id: 'cina',
     name: 'Cina',
-    male: ['Jason', 'Kevin', 'Brandon', 'Darren', 'Bryan', 'Alvin', 'Wei Jie', 'Jun Hao'],
-    female: ['Michelle', 'Chloe', 'Rachel', 'Hui Min', 'Jia Yi', 'Mei Ling', 'Tiffany', 'Xin Yi'],
-    surnames: ['Tan', 'Lim', 'Lee', 'Wong', 'Chong', 'Ng', 'Chan', 'Yap'],
+    male: [
+      'Jason', 'Kevin', 'Brandon', 'Darren', 'Bryan', 'Alvin', 'Wei Jie', 'Jun Hao', 'Wei Liang', 'Zhi Hao', 'Jia Hao', 'Kah Wai',
+      'Chee Keong', 'Ethan', 'Ryan', 'Marcus', 'Nicholas', 'Jayden', 'Aaron', 'Gavin', 'Desmond', 'Edmund', 'Terence', 'Shawn',
+      'Kai Wen', 'Hong Wei', 'Boon Keat', 'Kok Leong', 'Yong Sheng', 'Jun Jie', 'Hao Ran', 'Ming Hui', 'Wai Kit', 'Zhen Yu',
+    ],
+    female: [
+      'Michelle', 'Chloe', 'Rachel', 'Hui Min', 'Jia Yi', 'Mei Ling', 'Tiffany', 'Xin Yi', 'Jasmine', 'Vivian', 'Joanne', 'Charmaine',
+      'Sharon', 'Celine', 'Natalie', 'Karen', 'Pei Shan', 'Li Ying', 'Yee Ling', 'Wen Qi', 'Hui Xin', 'Shu Fen', 'Siew Mei', 'Kah Yan',
+      'Zi Ying', 'Yu Xuan', 'Sze Ying', 'Jing Wen', 'Angeline', 'Crystal', 'Phoebe', 'Sophia',
+    ],
+    surnames: [
+      'Tan', 'Lim', 'Lee', 'Wong', 'Chong', 'Ng', 'Chan', 'Yap', 'Ong', 'Teh', 'Goh', 'Low',
+      'Chin', 'Chua', 'Leong', 'Khoo', 'Foo', 'Liew', 'Koh', 'Cheah', 'Loh', 'Yeoh', 'Teoh', 'Lau',
+    ],
   },
   {
     id: 'india',
     name: 'India',
-    male: ['Arvind', 'Pravin', 'Kishore', 'Dinesh', 'Viknesh', 'Suresh', 'Harish', 'Thinesh'],
-    female: ['Priya', 'Kavitha', 'Divya', 'Shalini', 'Anusha', 'Deepa', 'Nisha', 'Thivya'],
-    fathers: ['Subramaniam', 'Rajan', 'Krishnan', 'Nathan', 'Muthu', 'Ganesan'],
+    male: [
+      'Arvind', 'Pravin', 'Kishore', 'Dinesh', 'Viknesh', 'Suresh', 'Harish', 'Thinesh', 'Ashwin', 'Kavin', 'Karthik', 'Ganesh',
+      'Rajesh', 'Ravi', 'Vinod', 'Yuvan', 'Sanjay', 'Naveen', 'Prakash', 'Tharshan', 'Kumaresan', 'Mugilan', 'Sivanesh', 'Logesh',
+      'Jeevan', 'Hari', 'Rishi', 'Vikram', 'Darshan', 'Saravanan', 'Kesavan', 'Thanabalan', 'Kugan', 'Thivyan',
+    ],
+    female: [
+      'Priya', 'Kavitha', 'Divya', 'Shalini', 'Anusha', 'Deepa', 'Nisha', 'Thivya', 'Kalaivani', 'Shanthi', 'Revathi', 'Pavithra',
+      'Sangeetha', 'Yamini', 'Haritha', 'Keerthana', 'Lavanya', 'Meena', 'Nandhini', 'Preethi', 'Sharmila', 'Tharani', 'Vasanthi', 'Janani',
+      'Kowsalya', 'Malar', 'Ramya', 'Swetha', 'Indra', 'Geetha', 'Logeswari', 'Saraswathy',
+    ],
+    fathers: [
+      'Subramaniam', 'Rajan', 'Krishnan', 'Nathan', 'Muthu', 'Ganesan', 'Ramasamy', 'Sivakumar', 'Murugan', 'Raju', 'Selvaraj', 'Arumugam',
+      'Balakrishnan', 'Gopal', 'Maniam', 'Perumal', 'Velu', 'Kandasamy', 'Chandran', 'Ravichandran', 'Annamalai', 'Govindasamy', 'Shanmugam',
+    ],
     patronymic: ['a/l', 'a/p'],
   },
   {
     id: 'borneo',
     name: 'Bumiputera Sabah/Sarawak',
-    male: ['Sylvester', 'Gabriel', 'Maximus', 'Ferdinand', 'Kelvin', 'Aloysius', 'Jude', 'Ronny'],
-    female: ['Clarissa', 'Vanessa', 'Jacqueline', 'Stacy', 'Marsha', 'Felicia', 'Bernadette', 'Evelyn'],
-    surnames: ['Matius', 'Lajim', 'Guntavid', 'Bujang', 'Janting', 'Kedit', 'Mojuntin', 'Saging'],
+    male: [
+      'Sylvester', 'Gabriel', 'Maximus', 'Ferdinand', 'Kelvin', 'Aloysius', 'Jude', 'Ronny', 'Joseph', 'Dominic', 'Benedict', 'Ignatius',
+      'Augustine', 'Christopher', 'Raymond', 'Rodney', 'Jeffery', 'Melvin', 'Nelson', 'Clement', 'Bernard', 'Justin', 'Patrick', 'Herman',
+      'Wilfred', 'Jackson', 'Rayner', 'Edwin', 'Mathew', 'Jimmy', 'Lawrence', 'Ricky',
+    ],
+    female: [
+      'Clarissa', 'Vanessa', 'Jacqueline', 'Stacy', 'Marsha', 'Felicia', 'Bernadette', 'Evelyn', 'Juliana', 'Rosalind', 'Agnes', 'Christine',
+      'Florence', 'Gracie', 'Jenny', 'Joyce', 'Lucy', 'Magdalene', 'Monica', 'Nancy', 'Rosemary', 'Theresa', 'Veronica', 'Winnie',
+      'Yvonne', 'Angela', 'Doris', 'Elvina', 'Fiona', 'Melissa', 'Rita', 'Sheila',
+    ],
+    surnames: [
+      'Matius', 'Lajim', 'Guntavid', 'Bujang', 'Janting', 'Kedit', 'Mojuntin', 'Saging', 'Jalong', 'Linggi', 'Nyandang', 'Ugak',
+      'Gimbang', 'Lasimbang', 'Sompotan', 'Dusing', 'Sigau', 'Unggang', 'Langgu', 'Majalang',
+    ],
   },
 ];
+
+/** Titles at the start of a Malay name that a father passes to his sons and daughters. */
+export const HEREDITARY_TITLES = ['Wan', 'Nik'];
 
 export const CLASSES = ['B40', 'M40', 'T20'];
 
@@ -106,16 +160,26 @@ export const PUBLIC_BASE = 0.05;
 export const PUBLIC_PER_AB = 0.11;
 export const PUBLIC_MAX = 0.95;
 export const APPEAL_SHARE = 0.5;
-/** A Bumiputera with weak results (PRA_MAX_AB A's and B's at most) and PRA_CREDITS credits may be offered UiTM's Pra-Diploma. */
-export const PRA_CREDITS = 5;
+/**
+ * A diploma (and UiTM's Pra-Diploma before one) needs `credits` credits (C or better) with
+ * Bahasa Melayu and Matematik among them (`creditIn`), and a pass (E or better) in Sejarah
+ * (`passIn`). A diploma straight from SPM (UPU) is for the top scorers: `topAB` A's and B's too.
+ */
+export const DIPLOMA = { credits: 3, creditIn: ['Bahasa Melayu', 'Matematik'], passIn: ['Sejarah'], topAB: 5 };
+/** A degree (Ijazah, public or private) needs UNI_CREDITS credits with Bahasa Melayu among them,
+ * and a pass (E or better) in Sejarah. */
+export const DEGREE = { credits: 3, creditIn: ['Bahasa Melayu'], passIn: ['Sejarah'] };
+/** A Bumiputera with lower grades (PRA_MAX_AB A's and B's at most: 3C, 4D and the like) who meets
+ * the diploma's basics may be offered UiTM's Pra-Diploma. */
 export const PRA_MAX_AB = 2;
 export const PRA_CHANCE = 0.6;
 /** A's for a full scholarship. */
 export const SCHOLAR_A = 7;
 
 export const COURSES = [
-  { id: 'dpp', name: 'Diploma Pengajian Perniagaan', field: 'Perniagaan', years: 3, minSmarts: 40 },
-  { id: 'dsk', name: 'Diploma Sains Komputer', field: 'IT', years: 3, minSmarts: 50 },
+  // A diploma (`diploma`): DIPLOMA's entry rules, and from UPU only for a top scorer.
+  { id: 'dpp', name: 'Diploma Pengajian Perniagaan', field: 'Perniagaan', years: 3, minSmarts: 40, diploma: true },
+  { id: 'dsk', name: 'Diploma Sains Komputer', field: 'IT', years: 3, minSmarts: 50, diploma: true },
   { id: 'kej', name: 'Ijazah Kejuruteraan', field: 'Kejuruteraan', years: 4, minSmarts: 68 },
   { id: 'akn', name: 'Ijazah Perakaunan', field: 'Perakaunan', years: 4, minSmarts: 70 },
   { id: 'kom', name: 'Ijazah Komunikasi & Media', field: 'Media', years: 3, minSmarts: 55 },

@@ -5,7 +5,7 @@ import { mulberry32 } from '../../shared/rng.js';
 import {
   newLife, splitPatronymic, ageUp, choose, pendingChoices, study, applyJob, jobBlock, jobById, buy, sell, findPartner,
   marry, haveBaby, spendTime, activity, continueAs, heirs, estate, netWorth, childName, givenName,
-  sitSpm, uniOpen, publicChance, praEligible, suddenDeath, suddenChance, pickDisease, illChance,
+  pickGiven, sitSpm, uniOpen, publicChance, praEligible, diplomaBasics, diplomaTop, degreeBasics, suddenDeath, suddenChance, pickDisease, illChance,
   treat, oldAgeCause, meetPartner, breakUp, DIVORCE_COST, LEAVE_BOND, honorific, tidySaved, partner,
   children, saveAsb, payDebt, workHard, spmOffer, uitmEligible, ACTIVITIES, pets, addPet, petKinds,
   SSPN_SAVED, PRIVATE_LOAN, tryIvf, adopt, hasInfant, cucuWant, NEAR_MISS, conceiveChance, INFERTILE, IVF_COST, ivfCost, priceOf, ADOPT_COST, BIRTH, birthAt, PRICE_RISE, priced, priceSteps, activityCost,
@@ -19,7 +19,7 @@ import { TAKDIR_EVENTS, PRISON, TAKDIR_KESAN, CRIME_JOBS, MBBS, FATE_TRIES } fro
 import { EVENTS, eventById, CRISIS } from '../js/events.js';
 import {
   JOBS, UITM_CAMPUSES, PUBLIC_UNIS, PRIVATE_UNIS, SUDDEN_DEATHS, DISEASES, OLD_AGE_CAUSES, HOMES, VEHICLES, COURSES,
-  LOAN_YEARS, LOAN_RATE, STAGE, HABITS, DEBT, AMBIENT, AMBIENT_MEMORY, TREATMENT,
+  LOAN_YEARS, LOAN_RATE, STAGE, HABITS, DEBT, AMBIENT, AMBIENT_MEMORY, TREATMENT, DIPLOMA,
 } from '../js/data.js';
 import { ETHNICITIES as CHOICES_ETH, GOV_ENTRY_MAX } from '../js/data.js';
 import { readFileSync } from 'node:fs';
@@ -27,9 +27,12 @@ import { readFileSync } from 'node:fs';
 const rngOf = (seed) => mulberry32(seed);
 
 /** Gives `s` these SPM results at 17 and the offers they bring. */
-function results(s, rng, spmA, spmScore, spmCredits = 9, spmAB = Math.min(9, spmA + 3)) {
+/** The slip's core grades a diploma asks about: credits in BM and Matematik, a pass in Sejarah. */
+const BASICS = [['Bahasa Melayu', 'C'], ['Matematik', 'C'], ['Sejarah', 'E']];
+
+function results(s, rng, spmA, spmScore, spmCredits = 9, spmAB = Math.min(9, spmA + 3), grades = BASICS) {
   s.age = 17;
-  Object.assign(s.edu, { stage: 'spm', spm: `${spmA}A`, grades: [], spmA, spmAB, spmScore, spmCredits, koko: 1 }); // koko: neither a plus nor a minus
+  Object.assign(s.edu, { stage: 'spm', spm: `${spmA}A`, grades, spmA, spmAB, spmScore, spmCredits, koko: 1 }); // koko: neither a plus nor a minus
   s.pending = { ...spmOffer(s, rng), rejected: false };
   return s;
 }
@@ -618,7 +621,7 @@ test('a public university is hard without A\'s and B\'s', () => {
     for (let seed = 1; seed <= 200; seed++) {
       const rng = rngOf(seed);
       const s = newLife(rng, { eth: 'india' });
-      Object.assign(s.edu, { spmA: 0, spmAB: ab, spmScore: 70, spmCredits: 9, koko: 1 });
+      Object.assign(s.edu, { spmA: 0, spmAB: ab, spmScore: 70, spmCredits: 9, koko: 1, grades: BASICS });
       const p = spmOffer(s, rng);
       if (p.course && !p.rejected) n++;
     }
@@ -630,11 +633,52 @@ test('a public university is hard without A\'s and B\'s', () => {
   assert.ok(none < 25 && some > none && all > 170, `${none} ${some} ${all}`);
 });
 
-test('Pra-Diploma UiTM: some Bumiputera with weak results and 5 credits; a year, then a diploma', () => {
+test('a degree: 3 credits with BM among them and a pass in Sejarah; Matematik not needed', () => {
+  const degrees = COURSES.filter((c) => !c.diploma).map((c) => c.id);
+  const offeredDegree = (grades) => {
+    let n = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const rng = rngOf(seed);
+      const s = results(newLife(rng, { eth: 'cina' }), rng, 6, 80, 9, 9, grades);
+      if (degrees.includes(s.pending.course) || (s.pending.private && degrees.includes(s.pending.private.course))) n++;
+    }
+    return n;
+  };
+  assert.ok(offeredDegree(BASICS) > 100);
+  assert.ok(offeredDegree([['Bahasa Melayu', 'A'], ['Matematik', 'E'], ['Sejarah', 'D']]) > 100); // Matematik not needed
+  assert.equal(offeredDegree([['Bahasa Melayu', 'D'], ['Matematik', 'A'], ['Sejarah', 'A']]), 0); // no credit in BM
+  assert.equal(offeredDegree([['Bahasa Melayu', 'A'], ['Matematik', 'A'], ['Sejarah', 'G']]), 0); // Sejarah not passed
+  assert.ok(degreeBasics({ spmCredits: 3, grades: [['Bahasa Melayu', 'C'], ['Sejarah', 'E']] }));
+  assert.ok(!degreeBasics({ spmCredits: 2, grades: BASICS }));
+});
+
+test('a diploma: 3 credits with BM and Matematik and a pass in Sejarah; through UPU only for a top scorer', () => {
+  const diplomas = COURSES.filter((c) => c.diploma).map((c) => c.id);
+  assert.ok(diplomas.length >= 2);
+  const offeredDiploma = (ab, grades) => {
+    let n = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const rng = rngOf(seed);
+      const s = results(newLife(rng, { eth: 'cina' }), rng, 0, 52, 9, ab, grades);
+      if (diplomas.includes(s.pending.course)) n++;
+      if (s.pending.private && diplomas.includes(s.pending.private.course)) assert.ok(diplomaBasics(s.edu));
+    }
+    return n;
+  };
+  assert.ok(offeredDiploma(6, BASICS) > 0); // a top scorer
+  assert.equal(offeredDiploma(3, BASICS), 0); // not through UPU without the A's and B's
+  assert.equal(offeredDiploma(6, [['Bahasa Melayu', 'A'], ['Matematik', 'D'], ['Sejarah', 'A']]), 0); // no credit in Matematik
+  assert.equal(offeredDiploma(6, [['Bahasa Melayu', 'A'], ['Matematik', 'A'], ['Sejarah', 'G']]), 0); // Sejarah not passed
+  assert.ok(diplomaBasics({ spmCredits: 3, grades: [['Bahasa Melayu', 'C'], ['Matematik', 'C+'], ['Sejarah', 'D']] }));
+  assert.ok(!diplomaBasics({ spmCredits: 2, grades: BASICS }));
+  assert.ok(diplomaTop({ spmCredits: 9, spmAB: DIPLOMA.topAB, grades: BASICS }));
+});
+
+test('Pra-Diploma UiTM: some Bumiputera with lower grades who meet the diploma basics; a year, then a diploma', () => {
   let offered = 0;
   for (let seed = 1; seed <= 100; seed++) {
     const rng = rngOf(seed);
-    const s = results(newLife(rng, { eth: seed % 2 ? 'melayu' : 'borneo' }), rng, 0, 60, 5, 1);
+    const s = results(newLife(rng, { eth: seed % 2 ? 'melayu' : 'borneo' }), rng, 0, 60, 3, 1);
     assert.ok(praEligible(s));
     if (s.pending.pra) {
       offered++;
@@ -642,9 +686,13 @@ test('Pra-Diploma UiTM: some Bumiputera with weak results and 5 credits; a year,
       const ids = pendingChoices(s).map((o) => o.id);
       assert.ok(ids.includes('pradiploma') && (!s.pending.private || ids.includes('swasta')), ids.join());
     }
-    for (const [eth, ab, credits] of [['cina', 1, 9], ['india', 0, 9], ['melayu', 2, 4], ['melayu', 4, 9]]) {
-      const other = results(newLife(rng, { eth }), rng, 0, 60, credits, ab);
-      assert.equal(other.pending.pra, null, `${eth} ${ab} A/B ${credits} kredit`);
+    const noBM = [['Bahasa Melayu', 'D'], ['Matematik', 'C'], ['Sejarah', 'D']];
+    const noMath = [['Bahasa Melayu', 'C'], ['Matematik', 'E'], ['Sejarah', 'C']];
+    const noSejarah = [['Bahasa Melayu', 'B'], ['Matematik', 'C'], ['Sejarah', 'G']];
+    for (const [eth, ab, credits, grades] of [['cina', 1, 9, BASICS], ['india', 0, 9, BASICS], ['melayu', 2, 2, BASICS], ['melayu', 4, 9, BASICS],
+      ['melayu', 1, 5, noBM], ['melayu', 1, 5, noMath], ['melayu', 1, 5, noSejarah]]) {
+      const other = results(newLife(rng, { eth }), rng, 0, 60, credits, ab, grades);
+      assert.equal(other.pending.pra, null, `${eth} ${ab} A/B ${credits} kredit ${grades.map((x) => x.join(' ')).join(', ')}`);
     }
   }
   assert.ok(offered > 40 && offered < 80, `${offered} offers`);
@@ -3285,4 +3333,34 @@ test('the score sets lives apart: a good name and happiness count above the midd
   assert.equal(part('Umur'), SCORE.yearsMax);
   assert.equal(SCORE_MAX, 30000);
   assert.equal(rm(-300), '−RM 300');
+});
+
+test('names: a child never repeats a name in the family, and Wan or Nik passes from father to child', () => {
+  const rng = rngOf(7);
+  for (let i = 0; i < 300; i++) {
+    const son = pickGiven(rng, 'melayu', true, 'Nik Faris bin Razak');
+    assert.ok(son.startsWith('Nik ') && son !== 'Nik Faris' && son !== 'Nik Razak', son);
+    const girl = pickGiven(rng, 'melayu', false, 'Wan Hafiz bin Wan Ismail');
+    assert.ok(girl.startsWith('Wan '), girl);
+    const plain = pickGiven(rng, 'melayu', true, 'Ahmad Danial bin Yusof');
+    assert.ok(!/^(Wan|Nik) /.test(plain) && plain !== 'Ahmad Danial', plain);
+    const tan = pickGiven(rng, 'cina', true, 'Jason Tan', ['Kevin Tan', 'Michelle Tan']);
+    assert.ok(!['Jason', 'Kevin'].includes(tan), tan);
+    const anak = pickGiven(rng, 'india', false, 'Arvind a/l Muthu', ['Priya a/p Arvind']);
+    assert.notEqual(anak, 'Priya');
+  }
+  // Six generations of sons, each family remembering the last three: no name comes back.
+  for (const eth of ['melayu', 'cina', 'india', 'borneo']) {
+    for (let seed = 1; seed <= 50; seed++) {
+      const r = rngOf(seed);
+      const line = [eth === 'melayu' ? 'Nik Faris bin Razak' : eth === 'india' ? 'Arvind a/l Muthu' : `Jason ${eth === 'cina' ? 'Tan' : 'Matius'}`];
+      for (let g = 0; g < 6; g++) {
+        const father = line.at(-1);
+        const name = childName(eth, pickGiven(r, eth, true, father, line.slice(-3)), true, father);
+        assert.ok(!line.slice(-3).some((n) => givenName(n) === givenName(name)), `${line.join(' → ')} → ${name}`);
+        line.push(name);
+      }
+    }
+  }
+  for (const e of CHOICES_ETH) for (const list of [e.male, e.female]) assert.ok(list.length >= 30 && new Set(list).size === list.length, e.id);
 });

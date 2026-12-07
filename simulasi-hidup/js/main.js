@@ -6,7 +6,7 @@ import {
   newLife, ageUp, choose, pendingChoices, study, club, applyJob, jobBlock, workHard, resign, saveAsb,
   takeAsb, payDebt, buy, sell, findPartner, marry, breakUp, haveBaby, spendTime, giveMoney, activity,
   netWorth, estate, heirs, partner, children, continueAs, legacyWord, jobById, studying, ethnicity,
-  rm, activityCost, PRICE_RISE, priceSteps, activityText, activityBlock, activitiesFor, ACTIVITY_GROUPS, pets, isPet, checkUp, stageLabel, signOf, honorific, tidySaved, eventText, eventTitle, treatCost, checkCost, DIVORCE_COST, WEDDING_COST, diseaseById, treat, tryIvf, adopt,
+  rm, uniOpen, diplomaBasics, degreeBasics, activityCost, PRICE_RISE, priceSteps, activityText, activityBlock, activitiesFor, ACTIVITY_GROUPS, pets, isPet, checkUp, stageLabel, signOf, honorific, tidySaved, eventText, eventTitle, treatCost, checkCost, DIVORCE_COST, WEDDING_COST, diseaseById, treat, tryIvf, adopt,
   ivfCost, priceOf, buyBlock, ADOPT_COST, hasInfant, ADULT, SAVE_VERSION, takeLicense, buyOnLoan, LICENSE_COST, payAlong, lifeScore,
   DESTINIES, JAILED, STEP_AT, shownTracks, fateLine, honorTitle,
 } from './life.js';
@@ -859,7 +859,9 @@ function offerHtml(s) {
   // The rest that is open.
   if (priv) lines.push(`${b(p.private.campus)} menawarkan ${b(priv.name)}.`);
   else if (p.privateWhy) lines.push(`Permohonan ke universiti swasta tidak berjaya: ${escapeHtml(p.privateWhy)}.`);
-  if (pra) lines.push(`Dengan ${b(`${s.edu.spmCredits} kredit`)}, anda juga layak ke ${b('Program Pra-Diploma')} di ${b(p.pra.campus)}: setahun asas, kemudian ${b(pra.name)}.`);
+  if (pra) lines.push(`Dengan kredit Bahasa Melayu dan Matematik serta lulus Sejarah, anda juga layak ke ${b('Program Pra-Diploma')} di ${b(p.pra.campus)}: setahun asas, kemudian ${b(pra.name)}.`);
+  if (!lines.length && uniOpen(s.edu) && !degreeBasics(s.edu)) lines.push('Ijazah perlukan 3 kredit termasuk Bahasa Melayu, serta lulus Sejarah; diploma dan Pra-Diploma juga kredit Matematik. Keputusan anda belum melayakkan anda ke mana-mana program.');
+  if (!lines.length && uniOpen(s.edu) && !diplomaBasics(s.edu)) lines.push('Diploma dan Pra-Diploma perlukan 3 kredit termasuk Bahasa Melayu serta lulus Sejarah. Keputusan anda belum melayakkan anda ke mana-mana program.');
   if (!lines.length) lines.push(`Universiti perlukan sekurang-kurangnya ${UNI_CREDITS} kredit (C ke atas). Keputusan anda belum melayakkan anda ke mana-mana program.`);
   lines.push(pendingChoices(s).length > 1 ? 'Apa pilihan anda?' : 'Masa untuk mencari rezeki!');
   const body = lines.join(' ');
