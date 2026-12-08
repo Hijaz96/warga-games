@@ -5,7 +5,7 @@
 import {
   GAME_ID, ROUND, LEVELS, LEVEL_NAME, SOON_S, partFor, pointsFor, timeLimit, summary, combo,
   gradeFor, isHafal, starsFor, dueToday, updateSurah, updateStreak, streakNow, judgeName,
-  dailySeed, dailyLevel, dueCount, SKIP_PART, MARKS_EACH, oralCovered,
+  dailySeed, dailyLevel, dueCount, SKIP_PART, MARKS_EACH, oralCovered, roundX, scopeKey,
 } from './rules.js';
 import { makeRound, ORDER, surahOf, nameOf } from './bank.js';
 import { BASMALAH } from './juz30.js';
@@ -17,7 +17,7 @@ import { guruSvg, rosette, stars, ICONS } from './art.js';
 import { setMuted, setQuiet, unlockSound, play as playSound } from './sound.js';
 import { playAyah, playAyat, stopAll, qariAvailable, onQari, preloadAyah, isBlocked } from './qari.js';
 import { $, h, button, arabic, svgInto, toast, fmt, formatTime, line, ayahOf, wait } from './ui.js';
-import { K, storeGet, storeSet, settings, saveSetting, progress, stats, todaysDaily } from './store.js';
+import { K, storeGet, storeSet, settings, saveSetting, progress, stats, todaysDaily, roundsToday, countRound } from './store.js';
 import { initOral, currentOral, pauseListening, renderOral, leaveOral, setOralMode, micPressed, helpWord, finishOral } from './oral.js';
 import { icon } from '../../shared/icons.js';
 import { randomSeed, todayKL } from '../../shared/rng.js';
@@ -451,8 +451,8 @@ function stopReading() {
 // ---------- the written round ----------
 
 /** Asks for a round (from a button): it starts once the route is there, with a profile. */
-function askRound({ scope, title, level = settings().level }) {
-  pendingRound = { scope, title, level, daily: false };
+function askRound({ scope, title, level = settings().level, review = false }) {
+  pendingRound = { scope, title, level, review, daily: false };
   go('ujian');
 }
 
@@ -470,12 +470,15 @@ async function startDaily() {
   startRound({ scope: [], title: 'Cabaran Harian', level: dailyLevel(date), daily: true, date, seed: dailySeed(date), online: false });
 }
 
-function startRound({ scope, title, level, daily = false, date = null, seed = randomSeed(), online = qariAvailable() }) {
+function startRound({ scope, title, level, review = false, daily = false, date = null, seed = randomSeed(), online = qariAvailable() }) {
   pendingRound = null;
   unlockSound();
   const questions = makeRound({ seed, level, scope, maksud: MAKSUD, online });
+  // The round's multiplier: the whole Juz and Ulang Kaji more, the same surah(s) a third time today less.
+  const playedToday = roundsToday()[scopeKey(scope)] ?? 0;
   round = {
-    questions, answers: [], i: -1, level, scope, title, daily, date,
+    questions, answers: [], i: -1, level, scope, title, daily, date, review, playedToday,
+    x: roundX({ scope, daily, review, playedToday }),
     points: 0, streak: 0, bestStreak: 0, started: performance.now(),
     phase: 'intro', clock: null, finished: false, leaving: false,
   };
@@ -1149,7 +1152,7 @@ function finishQuestion(answer) {
   r.streak = part >= 1 ? r.streak + 1 : 0;
   r.bestStreak = Math.max(r.bestStreak, r.streak);
   // A skip's points come off the round's total, which never goes below 0.
-  const points = Math.max(-r.points, pointsFor({ part, level: r.level, left, limit: r.limit, streak: r.streak }));
+  const points = Math.max(-r.points, pointsFor({ part, level: r.level, left, limit: r.limit, streak: r.streak, x: r.x }));
   r.points += points;
   r.answers[r.i] = { kind: answer.kind, right: answer.right, tries: answer.tries, total: answer.total, verdict: answer.verdict, timeout: answer.timeout, skip: answer.skip, points, part };
   if (answer.kind === 'share') r.answers[r.i].right = answer.right;
@@ -1229,6 +1232,9 @@ function resultOf(r, reason) {
     title: r.title,
     level: r.level,
     scope: r.scope,
+    review: r.review,
+    x: r.x,
+    playedToday: r.playedToday,
     points: r.points,
     pct: s.pct,
     grade: { key: s.grade.key, name: s.grade.name, ms: s.grade.ms, stars: s.grade.stars },
@@ -1288,6 +1294,7 @@ function record(result) {
   storeSet(K.stats, t);
   const today = todayKL();
   if (result.asked) storeSet(K.streak, updateStreak(storeGet(K.streak, null), today));
+  if (result.asked && !result.daily) countRound(scopeKey(result.scope));
   // Each surah tested with at least two questions (or the round's only surah) moves on.
   if (result.reason === 'done') {
     const p = progress();
@@ -1353,6 +1360,15 @@ const REASON = {
   closed: 'Permainan ditutup sebelum tamat. Cubaan hari ini dikira dengan markah setakat itu.',
 };
 
+/** The result's word on the round's multiplier, if it had one. */
+function xNote(r) {
+  if (!r.x || r.x === 1) return '';
+  if (r.x > 1) return `Mata ×${r.x} (${r.daily || !r.scope?.length ? 'seluruh Juz' : 'Ulang Kaji'})`;
+  return `Mata ×${r.x === 0.5 ? '½' : r.x}: kali ke-${(r.playedToday ?? 0) + 1} hari ini untuk surah yang sama. Cuba surah lain atau Juz 'Amma!`;
+}
+
+const hafalCount = () => { const p = progress(); return ORDER.filter((no) => isHafal(p[no])).length; };
+
 function renderResult() {
   const r = lastResult;
   show('result');
@@ -1367,6 +1383,9 @@ function renderResult() {
   $('#res-points').textContent = fmt(r.points);
   const extra = [];
   if (r.best) extra.push(h('span', 'res-best', 'Rekod peribadi baharu!'));
+  const note = xNote(r);
+  if (note) extra.push(h('span', `res-x${r.x < 1 ? ' less' : ''}`, note));
+  extra.push(h('span', 'res-hafal', `Surah dihafal: ${hafalCount()} / ${ORDER.length}`));
   extra.push(h('span', null, [`Markah ${r.marks} / ${r.outOf}`, r.skipped ? `${r.skipped} dilangkau` : '', `masa ${formatTime(r.seconds)}`, REASON[r.reason]].filter(Boolean).join(' · ')));
   $('#res-extra').replaceChildren(...extra);
   renderMissed(r);
@@ -1514,7 +1533,7 @@ function againFromResult() {
   const r = lastResult;
   if (!r) return go('');
   if (r.daily) return askRound({ scope: [], title: 'Juz \'Amma', level: settings().level });
-  askRound({ scope: r.scope ?? [], title: r.title, level: r.level });
+  askRound({ scope: r.scope ?? [], title: r.title, level: r.level, review: Boolean(r.review) });
 }
 
 // ---------- leaderboard ----------
@@ -1623,7 +1642,7 @@ function init() {
   $('#btn-daily').addEventListener('click', () => go('harian'));
   $('#btn-review').addEventListener('click', () => {
     const scope = $('#btn-review').dataset.scope.split(',').map(Number).filter(Boolean);
-    askRound({ scope, title: 'Ulang Kaji' });
+    askRound({ scope, title: 'Ulang Kaji', review: true });
   });
   $('#btn-map').addEventListener('click', () => go('peta'));
   $('#btn-board').addEventListener('click', () => go('papan'));

@@ -9,6 +9,7 @@ export const K = {
   streak: 'huffaz-cilik.streak',
   daily: 'huffaz-cilik.daily',
   stats: 'huffaz-cilik.stats',
+  rounds: 'huffaz-cilik.rounds',
 };
 
 export function storeGet(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
@@ -18,4 +19,7 @@ export const settings = () => ({ sound: true, guru: 'ustaz', level: 'mudah', mic
 export const saveSetting = (patch) => storeSet(K.settings, { ...settings(), ...patch });
 export const progress = () => storeGet(K.progress, {});
 export const stats = () => ({ played: 0, best: 0, ...storeGet(K.stats, {}) });
+/** Rounds played today on each set of surahs (by `scopeKey`), for the repeat rule (rules.js roundX). */
+export const roundsToday = () => { const d = storeGet(K.rounds, null); return d?.date === todayKL() ? d.counts ?? {} : {}; };
+export const countRound = (key) => { const counts = roundsToday(); counts[key] = (counts[key] ?? 0) + 1; storeSet(K.rounds, { date: todayKL(), counts }); };
 export const todaysDaily = () => { const d = storeGet(K.daily, null); return d?.date === todayKL() ? d : null; };

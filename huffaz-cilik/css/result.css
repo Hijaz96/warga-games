@@ -107,6 +107,23 @@
   background: linear-gradient(180deg, var(--gold-2), var(--gold));
 }
 
+/* The round's multiplier: ×1.25 in green, ×½ (the same surah again) muted, with its reason. */
+.res-x {
+  max-width: 34ch;
+  text-align: center;
+  font-weight: 700;
+  color: var(--hc-green-2);
+}
+
+.res-x.less {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.res-hafal {
+  font-weight: 600;
+}
+
 .res-submit {
   min-height: 24px;
   font-size: 0.88rem;

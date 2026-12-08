@@ -6,7 +6,7 @@ import {
   gradeFor, percent, partFor, timeLimit, timeBonus, combo, pointsFor, summary, oralPercent,
   updateSurah, isHafal, starsFor, dueToday, updateStreak, streakNow, addDays, nameKey, judgeName, oralCovered,
   MAX_EACH, MAX_POINTS, MAX_PER_SEC, BOARD_LIMITS, ROUND, LEVELS, FASTEST_S, SKIP_PART,
-  dailyLevel, DAILY_LEVELS, dueCount,
+  dailyLevel, DAILY_LEVELS, dueCount, roundX, scopeKey, FOCUS_X, REPEAT_X,
 } from '../js/rules.js';
 import { NAMES } from '../js/names.js';
 
@@ -44,38 +44,59 @@ test('the clock: by the input, more on Mudah, and Tulis Ayat by its words', () =
   assert.equal(timeBonus(10, 20), 0.15);
   assert.equal(timeBonus(0, 20), 0);
   assert.equal(timeBonus(-3, 20), 0);
+  assert.equal(timeBonus(20, 20, 'mahir'), 0.3);
+  assert.equal(timeBonus(20, 20, 'mudah'), 0, 'no race on Mudah');
 });
 
-test('points: level, time, streak; nothing for a wrong answer, no time bonus for a part', () => {
+test('points: twice the marks, by level, time, streak and the round; nothing for a wrong answer', () => {
   assert.deepEqual([1, 2, 3, 5, 6, 9].map(combo), [1, 1, 1.5, 1.5, 2, 2]);
-  assert.equal(pointsFor({ part: 1, level: 'mudah', left: 0, limit: 20, streak: 1 }), 10);
-  assert.equal(pointsFor({ part: 1, level: 'sederhana', left: 20, limit: 20, streak: 1 }), 26);
-  assert.equal(pointsFor({ part: 1, level: 'mahir', left: 20, limit: 20, streak: 6 }), 78);
-  assert.equal(pointsFor({ part: 0.5, level: 'mahir', left: 20, limit: 20, streak: 0 }), 15);
+  assert.equal(pointsFor({ part: 1, level: 'mudah', left: 0, limit: 20, streak: 1 }), 20);
+  assert.equal(pointsFor({ part: 1, level: 'mudah', left: 30, limit: 30, streak: 1 }), 20, 'no time bonus on Mudah');
+  assert.equal(pointsFor({ part: 1, level: 'sederhana', left: 20, limit: 20, streak: 1 }), 52);
+  assert.equal(pointsFor({ part: 1, level: 'mahir', left: 20, limit: 20, streak: 6 }), 156);
+  assert.equal(pointsFor({ part: 1, level: 'mahir', left: 20, limit: 20, streak: 6, x: FOCUS_X }), 195);
+  assert.equal(pointsFor({ part: 1, level: 'mudah', left: 0, limit: 20, streak: 1, x: REPEAT_X }), 10);
+  assert.equal(pointsFor({ part: 0.5, level: 'mahir', left: 20, limit: 20, streak: 0 }), 30, 'no time bonus for a part');
   assert.equal(pointsFor({ part: 0, level: 'mahir', left: 20, limit: 20, streak: 9 }), 0);
 });
 
+test('the round\'s multiplier: the whole Juz and Ulang Kaji more, the same surah a third time a day less', () => {
+  assert.equal(roundX({ scope: [], daily: true }), 1.25);
+  assert.equal(roundX({ scope: [], playedToday: 9 }), 1.25, 'the whole Juz is never halved');
+  assert.equal(roundX({ scope: [112] }), 1);
+  assert.equal(roundX({ scope: [112], playedToday: 1 }), 1);
+  assert.equal(roundX({ scope: [112], playedToday: 2 }), 0.5);
+  assert.equal(roundX({ scope: [112, 113], review: true }), 1.25);
+  assert.equal(roundX({ scope: [112, 113], review: true, playedToday: 2 }), 0.625);
+  assert.equal(scopeKey([114, 112, 113]), '112,113,114');
+  assert.equal(scopeKey([]), '');
+});
+
 test('the limits follow from the rules and stay within the board\'s', () => {
-  assert.equal(MAX_EACH, 78);
-  assert.equal(MAX_POINTS, 780);
+  assert.equal(MAX_EACH, 195);
+  // The streak builds from the first answer: ×1, ×1, ×1.5 three times, ×2 five times.
+  assert.equal(MAX_POINTS, 98 * 2 + 146 * 3 + 195 * 5);
   assert.ok(MAX_POINTS <= BOARD_LIMITS.maxPoints);
   assert.ok(MAX_PER_SEC <= BOARD_LIMITS.maxPerSec);
   // No level, time or streak earns more than MAX_EACH.
-  for (const level of LEVELS) for (const streak of [0, 3, 6, 50]) {
-    assert.ok(pointsFor({ part: 1, level, left: 100, limit: 20, streak }) <= MAX_EACH);
+  for (const level of LEVELS) for (const streak of [0, 3, 6, 50]) for (const x of [REPEAT_X, 1, FOCUS_X]) {
+    assert.ok(pointsFor({ part: 1, level, left: 100, limit: 20, streak, x }) <= MAX_EACH);
   }
   // A perfect round answered as fast as allowed stays within the per-second limit.
   assert.ok(MAX_POINTS / (ROUND * FASTEST_S) <= BOARD_LIMITS.maxPerSec);
+  // So does any part of one (a round cut short is recorded with the questions answered).
+  assert.ok(MAX_EACH / FASTEST_S <= BOARD_LIMITS.maxPerSec);
 });
 
-test('Langkau: 2 marks off the question, 2, 4 or 6 points off, and worse than a wrong answer', () => {
+test('Langkau: 2 marks off the question, 4, 8 or 12 points off, and worse than a wrong answer', () => {
   const q = { type: 'sambung', input: 'choice' };
   assert.equal(SKIP_PART, -0.2);
   assert.equal(partFor(q, { kind: 'choice', right: false, skip: true }), SKIP_PART);
   // Even with something typed or placed before skipping, a skip is a skip.
   assert.equal(partFor(q, { kind: 'share', right: 3, total: 4, skip: true }), SKIP_PART);
   assert.ok(partFor(q, { kind: 'choice', right: false, skip: true }) < partFor(q, { kind: 'choice', right: false }));
-  assert.deepEqual(LEVELS.map((level) => pointsFor({ part: SKIP_PART, level, left: 20, limit: 20, streak: 0 })), [-2, -4, -6]);
+  assert.deepEqual(LEVELS.map((level) => pointsFor({ part: SKIP_PART, level, left: 20, limit: 20, streak: 0 })), [-4, -8, -12]);
+  assert.equal(pointsFor({ part: SKIP_PART, level: 'mahir', left: 20, limit: 20, streak: 0, x: FOCUS_X }), -12, 'no multiplier on a skip');
   assert.equal(pointsFor({ part: 0, level: 'mahir', left: 20, limit: 20, streak: 9 }), 0);
 });
 

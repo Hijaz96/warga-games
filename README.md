@@ -133,7 +133,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Sudoku | 4,125 | 160 |
 | Karom | 2,000 | 200 |
 | Teka Negara | 300,000 | 2,500 |
-| Huffaz Cilik | 800 | 80 |
+| Huffaz Cilik | 1,650 | 200 |
 | Hikayat Warga | 30,000 | 1,000 |
 
 ## Teka Kata
@@ -1120,13 +1120,18 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   right, Tulis Ayat by words right, a 'close' word 5, a skip −2), as a percentage and a tahfiz grade:
   **Mumtaz** 90+ (★★★), **Jayyid Jiddan** 80+ (★★), **Jayyid** 65+ (★), **Maqbul** 50+,
   **Ulang Lagi** below.
-- **Points** (Papan Markah, written tests only): 10 × part right × level (Mudah 1, Sederhana 2,
-  Mahir 3) × (1 + up to 0.3 for the time left, fully right answers only) × the streak (×1.5
-  from 3 right in a row, ×2 from 6). The answers open as soon as the question shows, while the
-  teacher is still asking; an answer before the clock starts keeps its whole time bonus.
-- Score limits: a question earns at most 10 × 3 × 1.3 × 2 = 78, a round 780: **800**; 78 in the
-  fastest believable second a question (`FASTEST_S`: read, tap, Seterusnya; the game holds
-  nothing back) is 78 a second: **80** (`MAX_POINTS`, `MAX_PER_SEC` in `js/rules.js`,
+- **Points** (Papan Markah, written tests only): 20 (twice the marks) × part right × level
+  (Mudah 1, Sederhana 2, Mahir 3) × (1 + up to 0.3 for the time left, fully right answers only,
+  none on Mudah) × the streak (×1.5 from 3 right in a row, ×2 from 6) × the round (`roundX`):
+  ×1.25 for the whole Juz (Juz 'Amma, Cabaran Harian) and Ulang Kaji; the same surah(s) count
+  in full twice a day, then ×0.5 (kept on the phone by surah set; the whole Juz is never
+  halved). A skip is −4, −8 or −12. The answers open as soon as the question shows, while the
+  teacher is still asking; an answer before the clock starts keeps its whole time bonus. The
+  result shows the round's multiplier and how many surahs are hafal.
+- Score limits: a question earns at most 20 × 3 × 1.3 × 2 × 1.25 = 195. A round's streak builds
+  from the first answer (×1, ×1, ×1.5 three times, ×2 five times), so at most 1,609: **1,650**.
+  195 in the fastest believable second a question (`FASTEST_S`: read, tap, Seterusnya; the game
+  holds nothing back) is 195 a second: **200** (`MAX_POINTS`, `MAX_PER_SEC` in `js/rules.js`,
   tested against `BOARD_LIMITS`).
 - **Cabaran Harian**: 10 questions from the whole Juz, the same for everyone that day (seeded by
   the date), one try, saved after every answer. Its level goes by the day (`dailyLevel`): Mudah

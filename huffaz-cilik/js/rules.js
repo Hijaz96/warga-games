@@ -92,9 +92,14 @@ export function timeLimit(q, level) {
   return Math.round(base * (LEVEL_TIME_X[level] ?? 1));
 }
 
-/** The bonus for time left: up to +30% for an answer at once, none at the end. */
+/**
+ * The bonus for time left: up to +30% for an answer at once, none at the end. None on Mudah: its
+ * clock is longer for children still reading slowly, not a race.
+ */
 export const MAX_TIME_BONUS = 0.3;
-export const timeBonus = (left, limit) => (limit > 0 ? MAX_TIME_BONUS * Math.max(0, Math.min(1, left / limit)) : 0);
+export const TIME_BONUS = { mudah: 0, sederhana: MAX_TIME_BONUS, mahir: MAX_TIME_BONUS };
+export const timeBonus = (left, limit, level = 'sederhana') =>
+  (limit > 0 ? (TIME_BONUS[level] ?? MAX_TIME_BONUS) * Math.max(0, Math.min(1, left / limit)) : 0);
 
 // ---------- points (Papan Markah) ----------
 
@@ -107,26 +112,54 @@ export const combo = (streak) => (streak >= 6 ? 2 : streak >= 3 ? 1.5 : 1);
  */
 export const FASTEST_S = 1;
 
+/** Points are worth twice the marks, so a round sits nearer the other games on the hub. */
+export const POINT_SCALE = 2;
+
 /**
- * Points for one question: 10 × part right × the level's worth × (1 + time bonus) × the combo.
- * Only a fully right answer gets the time bonus; `streak` counts it. A skip (part below 0) costs
- * 10 × part × the level's worth: −2, −4 or −6, with no bonus or combo. The round's total never
- * goes below 0 (the game applies that), so the most a round can earn is unchanged.
+ * The round's multiplier (`roundX`):
+ * - ×1.25 for a round over the whole Juz (Cabaran Harian, Juz 'Amma) or Ulang Kaji (the surahs due);
+ * - a round on the same surah(s) counts in full twice a day (`REPEAT_FULL`), then at half
+ *   (`REPEAT_X`), so one short surah over and over isn't the way up the board. The whole Juz
+ *   is never halved: its questions differ every time.
  */
-export function pointsFor({ part, level, left, limit, streak }) {
-  if (part < 0) return Math.round(MARKS_EACH * part * (LEVEL_X[level] ?? 1));
-  if (part === 0) return 0;
-  const bonus = part >= 1 ? timeBonus(left, limit) : 0;
-  return Math.round(MARKS_EACH * part * (LEVEL_X[level] ?? 1) * (1 + bonus) * combo(streak));
+export const FOCUS_X = 1.25;
+export const REPEAT_FULL = 2;
+export const REPEAT_X = 0.5;
+/** The key a round's surahs are counted by for the day: '' for the whole Juz. */
+export const scopeKey = (scope) => [...(scope ?? [])].sort((a, b) => a - b).join(',');
+export function roundX({ scope, daily = false, review = false, playedToday = 0 }) {
+  if (daily || !scope?.length) return FOCUS_X;
+  const x = review ? FOCUS_X : 1;
+  return playedToday >= REPEAT_FULL ? x * REPEAT_X : x;
 }
 
-/** The most one question can earn (Mahir, at once, ×2): 78. */
-export const MAX_EACH = Math.round(MARKS_EACH * LEVEL_X.mahir * (1 + MAX_TIME_BONUS) * combo(Infinity));
-/** The most a round can earn: 780. The board's limit (hub arked_games) is 800. */
-export const MAX_POINTS = ROUND * MAX_EACH;
-/** The most a second: one question's best in FASTEST_S, 78. The board's limit is 80. */
+/**
+ * Points for one question: 10 × 2 (`POINT_SCALE`) × part right × the level's worth × (1 + time
+ * bonus) × the combo × the round's multiplier (`x`). Only a fully right answer gets the time
+ * bonus; `streak` counts it. A skip (part below 0) costs 10 × 2 × part × the level's worth:
+ * −4, −8 or −12, with no bonus, combo or multiplier. The round's total never goes below 0 (the
+ * game applies that), so the most a round can earn is unchanged.
+ */
+export function pointsFor({ part, level, left, limit, streak, x = 1 }) {
+  const worth = MARKS_EACH * POINT_SCALE * (LEVEL_X[level] ?? 1);
+  if (part < 0) return Math.round(worth * part);
+  if (part === 0) return 0;
+  const bonus = part >= 1 ? timeBonus(left, limit, level) : 0;
+  return Math.round(worth * part * (1 + bonus) * combo(streak) * x);
+}
+
+/** The best answer (Mahir, at once, in a ×1.25 round) at a streak. */
+const bestAt = (streak) => pointsFor({ part: 1, level: 'mahir', left: 1, limit: 1, streak, x: FOCUS_X });
+/** The most one question can earn (×2 streak): 20 × 3 × 1.3 × 2 × 1.25 = 195. */
+export const MAX_EACH = bestAt(Infinity);
+/**
+ * The most a round can earn: every answer best, the streak building from the first
+ * (×1, ×1, ×1.5 ×3, ×2 ×5): 1,609. The board's limit (hub arked_games) is 1,650.
+ */
+export const MAX_POINTS = Array.from({ length: ROUND }, (_, i) => bestAt(i + 1)).reduce((a, b) => a + b, 0);
+/** The most a second: one question's best in FASTEST_S, 195. The board's limit is 200. */
 export const MAX_PER_SEC = MAX_EACH / FASTEST_S;
-export const BOARD_LIMITS = { maxPoints: 800, maxPerSec: 80 };
+export const BOARD_LIMITS = { maxPoints: 1650, maxPerSec: 200 };
 
 // ---------- the round ----------
 
