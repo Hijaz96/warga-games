@@ -1126,7 +1126,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   phone keyboard for them.
 - The options answer as the finger lifts without having moved (the kit's `initTouchButtons`, no
   `data-press` on them): a finger that lands on an option to scroll a long question never answers
-  it. On short screens (720px tall or less: an iPhone X in Safari shows about 635px) the class
+  it, nor does one that lands to stop the list while it still glides from a flick (within
+  `SCROLL_SETTLE_MS`, 150 ms, of the list's last scroll, as the browser's own taps do; buttons
+  outside the list, such as Seterusnya, still answer at once). On short screens (720px tall or less: an iPhone X in Safari shows about 635px) the class
   becomes smaller and the card and options closer, so the options show without scrolling. Typed Arabic is compared
   without harakat, alif forms, ta marbuta and alif maqsura folded; a word one letter off (4+
   letters) is 'close'.
