@@ -204,7 +204,7 @@ function padan(ctx, no) {
       // On one surah only when all four are from it; else no surah's progress takes its marks.
       const one = four.every((o) => o.no === no);
       return {
-        type: 'padan', surah: one ? no : null, ayah: one ? four[0].a : null, input: 'match', ask: 'Padankan ayat dengan maksudnya.',
+        type: 'padan', surah: one ? no : null, ayah: one ? four[0].a : null, input: 'match', ask: 'Padankan ayat dengan maksudnya.', meaning: true,
         show: {},
         left: four.map((o) => ({ text: uWords(o.no, o.a).join(' '), ar: true })),
         right: right.map((i) => ({ text: ctx.maksud[four[i].no][four[i].a - 1], ar: false })),

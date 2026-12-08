@@ -5,7 +5,8 @@
 import {
   GAME_ID, ROUND, LEVELS, LEVEL_NAME, SOON_S, partFor, pointsFor, timeLimit, summary, combo,
   gradeFor, isHafal, starsFor, dueToday, updateSurah, updateStreak, streakNow, judgeName,
-  dailySeed, dailyLevel, dueCount, SKIP_PART, MARKS_EACH, oralCovered, roundX, scopeKey, autoCap,
+  dailySeed, dailyLevel, dueCount, SKIP_PART, oralCovered, roundX, scopeKey, autoCap,
+  weightOf, marksOf, isMeaning,
 } from './rules.js';
 import { makeRound, ORDER, surahOf, nameOf } from './bank.js';
 import { BASMALAH } from './juz30.js';
@@ -673,6 +674,8 @@ function renderQuestion(q) {
       parts.push(lb);
     }
   }
+  // Questions on meaning (tafsir) are worth more: say so on the card.
+  if (isMeaning(q)) parts.unshift(h('p', 'hc-q-worth', `Soalan maksud · ${marksOf(q)} markah`));
   const where = whereOf(q);
   if (where) parts.unshift(whereLabel(where));
   card.replaceChildren(...parts);
@@ -1204,7 +1207,7 @@ function finishQuestion(answer) {
   r.streak = part >= 1 ? r.streak + 1 : 0;
   r.bestStreak = Math.max(r.bestStreak, r.streak);
   // A skip's points come off the round's total, which never goes below 0.
-  const points = Math.max(-r.points, pointsFor({ part, level: r.level, left, limit: r.limit, streak: r.streak, x: r.x }));
+  const points = Math.max(-r.points, pointsFor({ part, level: r.level, left, limit: r.limit, streak: r.streak, x: r.x, weight: weightOf(q) }));
   r.points += points;
   r.answers[r.i] = { kind: answer.kind, right: answer.right, tries: answer.tries, total: answer.total, verdict: answer.verdict, timeout: answer.timeout, skip: answer.skip, points, part };
   if (answer.kind === 'share') r.answers[r.i].right = answer.right;
@@ -1223,7 +1226,7 @@ function finishQuestion(answer) {
   if (q.type === 'bilangan' && part < 1) $('#qcard').append(h('p', 'hc-q-ask', `Jawapan: ${q.answers[0]} ayat`));
   let said;
   if (answer.skip) {
-    said = line(LINES.langkau, { n: Math.round(-SKIP_PART * MARKS_EACH) });
+    said = line(LINES.langkau, { n: Math.round(-SKIP_PART * marksOf(q)) });
     teacher.gesture('nod');
   } else if (answer.timeout) {
     said = line(LINES.masaTamat);
@@ -1276,8 +1279,8 @@ function checkAnswer() {
 /** What the result screen and the board need from a round (only its answered questions count). */
 function resultOf(r, reason) {
   const asked = r.answers.length;
-  const questions = r.questions.slice(0, asked);
-  const s = summary(questions, r.answers);
+  // All the round's questions: one left unanswered (ended early) counts 0, so 6 right of 10 is 60%.
+  const s = summary(r.questions, r.answers);
   return {
     daily: r.daily,
     date: r.date,
@@ -1294,6 +1297,7 @@ function resultOf(r, reason) {
     outOf: s.outOf,
     right: s.right,
     skipped: s.skipped,
+    unanswered: s.unanswered,
     asked,
     total: r.questions.length,
     bestStreak: s.bestStreak,
@@ -1582,12 +1586,9 @@ const REASON = {
 function xNote(r) {
   if (!r.x || r.x === 1) return '';
   // Said in full: "×1.25 (seluruh Juz)" alone left players wondering what it was.
-  if (r.x > 1) {
-    const why = r.daily ? 'Cabaran Harian, soalan dari seluruh Juz \'Amma'
-      : !r.scope?.length ? 'soalan dari seluruh Juz \'Amma' : 'Ulang Kaji surah yang tiba masa diulang';
-    return `Bonus mata ×${r.x}: ${why}`;
-  }
-  return `Mata ×${r.x === 0.5 ? '½' : r.x}: kali ke-${(r.playedToday ?? 0) + 1} hari ini untuk surah yang sama. Cuba surah lain atau Juz 'Amma!`;
+  const pct = Math.round(Math.abs(r.x - 1) * 100);
+  if (r.x > 1) return `Mata bonus ${pct}% ${r.daily || !r.scope?.length ? 'dari seluruh Juz \'Amma' : 'dari Ulang Kaji'}`;
+  return `Mata ${Math.round(r.x * 100)}% sahaja: kali ke-${(r.playedToday ?? 0) + 1} hari ini untuk surah yang sama. Cuba surah lain atau Juz 'Amma!`;
 }
 
 const hafalCount = () => { const p = progress(); return ORDER.filter((no) => isHafal(p[no])).length; };
@@ -1601,7 +1602,8 @@ function renderResult() {
   $('#res-stars').innerHTML = stars(r.grade.stars);
   $('#res-title').textContent = r.grade.name;
   $('#res-ms').textContent = `${r.grade.ms} · ${r.pct}%`;
-  $('#res-marks').textContent = `${r.right}/${r.asked}`;
+  // Right out of the round's questions (those left unanswered, ended early, count too).
+  $('#res-marks').textContent = `${r.right}/${r.total ?? r.asked}`;
   $('#res-streak').textContent = String(r.bestStreak);
   $('#res-points').textContent = fmt(r.points);
   const extra = [];
@@ -1609,7 +1611,7 @@ function renderResult() {
   const note = xNote(r);
   if (note) extra.push(h('span', `res-x${r.x < 1 ? ' less' : ''}`, note));
   extra.push(h('span', 'res-hafal', `Surah dihafal: ${hafalCount()} / ${ORDER.length}`));
-  extra.push(h('span', null, [`Markah ${r.marks} / ${r.outOf}`, r.skipped ? `${r.skipped} dilangkau` : '', `masa ${formatTime(r.seconds)}`, REASON[r.reason]].filter(Boolean).join(' · ')));
+  extra.push(h('span', null, [`Markah ${r.marks} / ${r.outOf}`, r.skipped ? `${r.skipped} dilangkau` : '', r.unanswered ? `${r.unanswered} tidak dijawab` : '', `masa ${formatTime(r.seconds)}`, REASON[r.reason]].filter(Boolean).join(' · ')));
   $('#res-extra').replaceChildren(...extra);
   renderMissed(r);
   $('#res-again').textContent = r.daily ? 'Ulang Kaji Juz \'Amma' : 'Ulang Ujian';

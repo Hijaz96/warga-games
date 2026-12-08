@@ -65,6 +65,19 @@
   opacity: 0.75;
 }
 
+/* A question worth more (on meaning): a small gold tag over the question. */
+.hc-q-worth {
+  justify-self: center;
+  width: fit-content;
+  margin: 0 auto 4px;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hc-frame) 28%, transparent);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
 /* The surah and ayah a question is on: a strip across the top of the card, Rumi and Arabic. */
 .hc-q-where {
   display: flex;

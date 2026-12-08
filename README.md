@@ -1147,7 +1147,12 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   At 5 s left the ring turns gold and the teacher says to hurry; at 0 the question scores 0, the
   answer is shown, and the round goes on (no lives, no game over).
 - **Marks** (for the player): 10 a question with part marks (orders and pairs by the share
-  right, Tulis Ayat by words right, a 'close' word 5, a skip −2), as a percentage and a tahfiz grade:
+  right, Tulis Ayat by words right, a 'close' word 5, a skip −2). Questions on meaning (tafsir:
+  Maksud Ayat, and Suai Padan of ayat with their meanings) are worth 15 (`MEANING_WEIGHT` 1.5,
+  a skip −3), since they ask for the ayah to be understood, which is hard without some Arabic;
+  their card says so. A question left unanswered (the round ended early) counts 0 of its marks,
+  so 6 right of 10 is 60%, not 100%; it isn't listed among the ones to revise. All of it as a
+  percentage and a tahfiz grade:
   **Mumtaz** 90+ (★★★), **Jayyid Jiddan** 80+ (★★), **Jayyid** 65+ (★), **Maqbul** 50+,
   **Ulang Lagi** below.
 - **Points** (Papan Markah, written tests only): 20 (twice the marks) × part right × level
@@ -1155,10 +1160,12 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   none on Mudah) × the streak (×1.5 from 3 right in a row, ×2 from 6) × the round (`roundX`):
   ×1.25 for the whole Juz (Juz 'Amma, Cabaran Harian) and Ulang Kaji; the same surah(s) count
   in full twice a day, then ×0.5 (kept on the phone by surah set; the whole Juz is never
-  halved). A skip is −4, −8 or −12. The answers open as soon as the question shows, while the
+  halved). A question on meaning earns ×1.5 (asked on Mudah and Sederhana only, so at most
+  Sederhana's ×2 × 1.5 = Mahir's ×3: the limits below hold). A skip is −4, −8 or −12 (×1.5 on
+  meaning). The answers open as soon as the question shows, while the
   teacher is still asking; an answer before the clock starts keeps its whole time bonus. The
-  result shows the round's multiplier in words ("Bonus mata ×1.25: soalan dari seluruh Juz
-  'Amma") and how many surahs are hafal.
+  result shows the round's multiplier in words ("Mata bonus 25% dari seluruh Juz 'Amma", "Mata
+  50% sahaja: kali ke-3 hari ini…") and how many surahs are hafal.
 - Score limits: a question earns at most 20 × 3 × 1.3 × 2 × 1.25 = 195. A round's streak builds
   from the first answer (×1, ×1, ×1.5 three times, ×2 five times), so at most 1,609: **1,650**.
   195 in the fastest believable second a question (`FASTEST_S`: read, tap, Seterusnya; the game

@@ -26,6 +26,18 @@ export const LEVEL_X = { mudah: 1, sederhana: 2, mahir: 3 };
 export const MARKS_EACH = 10;
 
 /**
+ * Questions on meaning (tafsir: Maksud Ayat, and Suai Padan of ayat with their meanings) are
+ * worth more: 15 marks, not 10, as they ask for the ayah to be understood, not only remembered,
+ * which is hard without some Arabic. Their points go up as much. They are asked on Mudah and
+ * Sederhana only, so ×1.5 on Sederhana's ×2 is Mahir's ×3: no question earns more than before.
+ */
+export const MEANING_WEIGHT = 1.5;
+export const isMeaning = (q) => q?.type === 'maksud' || Boolean(q?.meaning);
+export const weightOf = (q) => (isMeaning(q) ? MEANING_WEIGHT : 1);
+/** A question's full marks: 10, or 15 for a question on meaning. */
+export const marksOf = (q) => MARKS_EACH * weightOf(q);
+
+/**
  * The grades of a tahfiz oral test (syafawi), from the percentage. Maqbul passes without a star.
  * `stars` is what the map shows for a surah.
  */
@@ -39,10 +51,15 @@ export const GRADES = [
 
 export const gradeFor = (pct) => GRADES.find((g) => pct >= g.from) ?? GRADES[GRADES.length - 1];
 
-/** The percentage (0–100, whole) from each question's part right; skips can't take it below 0. */
-export function percent(parts) {
+/**
+ * The percentage (0–100, whole) from each question's part right, each counting by its `weights`
+ * (1 each when none are given); skips can't take it below 0.
+ */
+export function percent(parts, weights = null) {
   if (!parts.length) return 0;
-  return Math.max(0, Math.round((parts.reduce((a, b) => a + b, 0) / parts.length) * 100));
+  const w = (i) => weights?.[i] ?? 1;
+  const total = parts.reduce((n, _, i) => n + w(i), 0);
+  return Math.max(0, Math.round((parts.reduce((n, p, i) => n + p * w(i), 0) / total) * 100));
 }
 
 /**
@@ -140,8 +157,8 @@ export function roundX({ scope, daily = false, review = false, playedToday = 0 }
  * −4, −8 or −12, with no bonus, combo or multiplier. The round's total never goes below 0 (the
  * game applies that), so the most a round can earn is unchanged.
  */
-export function pointsFor({ part, level, left, limit, streak, x = 1 }) {
-  const worth = MARKS_EACH * POINT_SCALE * (LEVEL_X[level] ?? 1);
+export function pointsFor({ part, level, left, limit, streak, x = 1, weight = 1 }) {
+  const worth = MARKS_EACH * POINT_SCALE * (LEVEL_X[level] ?? 1) * weight;
   if (part < 0) return Math.round(worth * part);
   if (part === 0) return 0;
   const bonus = part >= 1 ? timeBonus(left, limit, level) : 0;
@@ -180,9 +197,15 @@ export const dueCount = (progress, today, order) => order.filter((no) => progres
  * the best streak, and the questions missed (for the result's list). Each answer carries the
  * points it earned.
  */
+/**
+ * A round's marks from its questions and answers. A question left unanswered (a round ended
+ * early) counts as 0 of its marks, so ending early can't make a better grade; it is not listed
+ * among the ones to revise, though, as it was never seen.
+ */
 export function summary(questions, answers) {
   const parts = questions.map((q, i) => partFor(q, answers[i]));
-  const pct = percent(parts);
+  const weights = questions.map(weightOf);
+  const pct = percent(parts, weights);
   let streak = 0;
   let bestStreak = 0;
   for (const p of parts) {
@@ -193,19 +216,22 @@ export function summary(questions, answers) {
   const bySurah = {};
   questions.forEach((q, i) => {
     if (!q.surah) return;
-    (bySurah[q.surah] ??= []).push(parts[i]);
+    const s = (bySurah[q.surah] ??= { parts: [], weights: [] });
+    s.parts.push(parts[i]);
+    s.weights.push(weights[i]);
   });
   return {
-    marks: Math.max(0, Math.round(parts.reduce((a, b) => a + b, 0) * MARKS_EACH * 10) / 10),
+    marks: Math.max(0, Math.round(parts.reduce((n, p, i) => n + p * weights[i], 0) * MARKS_EACH * 10) / 10),
     skipped: answers.filter((a) => a?.skip).length,
-    outOf: questions.length * MARKS_EACH,
+    outOf: weights.reduce((n, w) => n + w * MARKS_EACH, 0),
     pct,
     grade: gradeFor(pct),
     points: answers.reduce((n, a) => n + (a?.points ?? 0), 0),
     right: parts.filter((p) => p >= 1).length,
+    unanswered: questions.filter((_, i) => !answers[i]).length,
     bestStreak,
-    missed: questions.map((q, i) => ({ q, part: parts[i], answer: answers[i] })).filter((m) => m.part < 1),
-    bySurah: Object.fromEntries(Object.entries(bySurah).map(([no, list]) => [no, percent(list)])),
+    missed: questions.map((q, i) => ({ q, part: parts[i], answer: answers[i] })).filter((m) => m.answer && m.part < 1),
+    bySurah: Object.fromEntries(Object.entries(bySurah).map(([no, b]) => [no, percent(b.parts, b.weights)])),
   };
 }
 
