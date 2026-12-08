@@ -259,7 +259,7 @@ function renderSettings() {
   }
   document.body.classList.toggle('no-guide', !s.guide);
   for (const b of document.querySelectorAll('.rp-seg [data-best]')) b.setAttribute('aria-pressed', String(Number(b.dataset.best) === s.bestOf));
-  $('#format-hint').textContent = s.bestOf === 3 ? 'Terbaik 3 set (markah × 1.5)' : 'Satu set hingga 11 mata';
+  $('#format-hint').textContent = s.bestOf === 3 ? 'Terbaik 3 set (markah × 2)' : 'Satu set hingga 11 mata';
   const bat = batById(s.bat);
   $('#set-bat-hint').textContent = bat.name;
   batIcon($('#bat-icon'), bat);

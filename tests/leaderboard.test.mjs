@@ -31,6 +31,28 @@ test('recordRound sends the round with the profile', async () => {
   assert.ok(SUPABASE_URL.startsWith('https://'));
 });
 
+test('recordRound sends a round id and a chain only when given, and falls back on an older hub', async () => {
+  const f = fakeFetch(null);
+  const roundId = '22222222-2222-4222-8222-222222222222';
+  const chainId = '33333333-3333-4333-8333-333333333333';
+  await recordRound({ game: 'simulasi-hidup', profile, points: 5000, seconds: 300, roundId, chainId }, f);
+  assert.equal(f.calls[0].body.p_round_id, roundId);
+  assert.equal(f.calls[0].body.p_chain_id, chainId);
+  await recordRound({ game: 'ular', profile, points: 1, seconds: 1 }, f);
+  assert.ok(!('p_round_id' in f.calls[1].body) && !('p_chain_id' in f.calls[1].body));
+  // A hub without the new parameters (PGRST202): the same round again, plainly.
+  const bodies = [];
+  const old = async (url, init) => {
+    const body = JSON.parse(init.body);
+    bodies.push(body);
+    if ('p_round_id' in body) return { ok: false, status: 404, json: async () => ({ code: 'PGRST202', message: 'Could not find the function' }) };
+    return { ok: true, json: async () => null };
+  };
+  await recordRound({ game: 'simulasi-hidup', profile, points: 5000, seconds: 300, roundId, chainId }, old);
+  assert.equal(bodies.length, 2);
+  assert.ok(!('p_round_id' in bodies[1]));
+});
+
 test('boards: one day, all time, campuses', async () => {
   const f = fakeFetch([]);
   await topPlayers('ular', 'p1', '2026-11-17', f);

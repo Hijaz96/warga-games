@@ -47,7 +47,10 @@ Pushing the `warga-games` repo publishes it (GitHub Pages, branch `main`, root).
 ```
 H      = blank letter cells at the start
 score  = round_half_up((H*50 + max(0, H*8 - seconds)*10) * [100%, 70%, 40%][mistakes])
+repeat = round_half_up(H*10 * [100%, 70%, 40%][mistakes])   (Main Bebas, already solved here)
 ```
+
+- Main Bebas skips today's daily phrase and the next 30 days' (`SPOILER_DAYS` in `js/game.js`).
 
 - Boards rank by total points, then by less time.
 - If the formula changes, check `teka-kata`'s limits in `arked.sql` (`max_points`, `max_points_per_sec`).

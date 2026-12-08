@@ -2,12 +2,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { GAMES, analyse } from '../tools/preload.mjs';
+import { GAMES, UNSCORED, analyse } from '../tools/preload.mjs';
 
 const SHARED = new URL('../shared/', import.meta.url);
 
+const SCORED = GAMES.filter((g) => !UNSCORED.includes(g));
+
 test('every game uses the shared Papan Markah (shared/board.js), not a copy of its own', () => {
-  for (const game of GAMES) {
+  for (const game of SCORED) {
     const { modules } = analyse(game);
     assert.ok(modules.some((m) => m.endsWith('/shared/board.js')), `${game} does not load shared/board.js`);
     for (const m of modules.filter((f) => !f.includes('/shared/'))) {
@@ -18,7 +20,7 @@ test('every game uses the shared Papan Markah (shared/board.js), not a copy of i
 });
 
 test('every game page has the markup shared/board.js drives', () => {
-  for (const game of GAMES) {
+  for (const game of SCORED) {
     const { html } = analyse(game);
     for (const need of ['id="screen-board"', 'id="lb-body"', 'id="board-sub"', 'id="btn-board-refresh"', 'data-tab="daily"', 'data-tab="alltime"', 'data-tab="campus"']) {
       assert.ok(html.includes(need), `${game}/index.html lacks ${need}`);

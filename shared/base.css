@@ -683,6 +683,9 @@ html.appswarga-fullscreen.aw-close-visible .screen {
    Looks like the phone's own: a flat grey panel edge to edge, white keys with small rounded
    corners and a thin shadow under them, plain system letters. Keys are `.key` buttons in
    `.kb-row` rows; the second row is set in by half a key, as on QWERTY.
+   The panel's colour goes on to the screen's sides whatever the game's column (a border-image
+   outset: painted, not laid out, so nothing moves and nothing scrolls). A game whose screen
+   clips its overflow clips only up and down (`overflow: visible clip`), so the colour shows.
    Every rule is wrapped in :where() so a game's own key rules (an accent Enter key, keys
    coloured by the game) win without needing more specific selectors. A game sets
    `--kb-key-h` to change the key height. */
@@ -695,6 +698,7 @@ html.appswarga-fullscreen.aw-close-visible .screen {
      (29px, was 14px) and the keyboard keeps about its old height. */
   padding: 10px 3px calc(max(10px, env(safe-area-inset-bottom)) + 29px);
   background: var(--kb-bg);
+  border-image: linear-gradient(var(--kb-bg) 0 0) fill 0 / 0 / 0 100vw;
   touch-action: none; /* no scroll, zoom or tap delay: the keyboard takes every touch */
   user-select: none;
   -webkit-user-select: none;

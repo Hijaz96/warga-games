@@ -93,7 +93,19 @@ export function lowestBall(balls) {
 }
 export const moving = (balls) => balls.some((b) => !b.pocketed && (b.vx !== 0 || b.vy !== 0 || b.sx || b.sy));
 
-/** A new rack: the cue ball behind the head string, the 1 at the front of the diamond, the 9 in its middle. */
+/**
+ * How far (table pixels, up to) each object ball sits off its spot in the rack, in a random
+ * direction. A perfect rack and a fixed cue ball would make the break replay exactly: a break
+ * that sinks the 9 (aim, power and spin set by key presses) went in on every rack, a golden
+ * break for 1,000 points each time. Nudged, as no real rack is perfectly tight, the best fixed
+ * break pots the 9 on about 4% of racks. The balls sit 0.8 apart, so two nudges leave 0.2.
+ */
+export const RACK_NUDGE = 0.3;
+
+/**
+ * A new rack: the cue ball behind the head string, the 1 at the front of the diamond, the 9 in
+ * its middle, each object ball nudged by up to RACK_NUDGE. `random` (0–1) shuffles and nudges.
+ */
 export function rack(random = Math.random) {
   const balls = [ball(0, CUE_START.x, CUE_START.y)];
   const r = BALL_R + 0.4, dy = r * Math.sqrt(3);
@@ -105,7 +117,10 @@ export function rack(random = Math.random) {
   // Rows from the front (towards the cue ball) back: 1, 2, 3, 2, 1.
   const spots = [[0, 0, 1], [-1, -1], [-1, 1], [-2, -2], [-2, 0, 9], [-2, 2], [-3, -1], [-3, 1], [-4, 0]];
   let k = 0;
-  for (const [row, col, id] of spots) balls.push(ball(id ?? others[k++], TOP_SPOT.x + col * r, TOP_SPOT.y + row * dy));
+  for (const [row, col, id] of spots) {
+    const a = random() * 2 * Math.PI, n = Math.sqrt(random()) * RACK_NUDGE;
+    balls.push(ball(id ?? others[k++], TOP_SPOT.x + col * r + Math.cos(a) * n, TOP_SPOT.y + row * dy + Math.sin(a) * n));
+  }
   return balls;
 }
 

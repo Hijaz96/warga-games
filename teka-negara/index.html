@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Teka Negara</title>
+  <meta name="description" content="Teka Negara: namakan negara yang bercahaya pada glob 3D. 10 negara, Cabaran Harian yang sama untuk semua, dan Survival.">
+  <meta name="theme-color" content="#0b2a4a">
+  <script src="../shared/theme-boot.js"></script>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="../shared/puzzle-page.css">
+  <link rel="stylesheet" href="css/teka-negara.css">
+  <!-- modulepreload:start (tools/preload.mjs) -->
+  <link rel="modulepreload" href="js/rules.js">
+  <link rel="modulepreload" href="js/countries.js">
+  <link rel="modulepreload" href="../shared/rng.js">
+  <link rel="modulepreload" href="js/geo.js">
+  <link rel="modulepreload" href="js/sound.js">
+  <link rel="modulepreload" href="../shared/appswarga.js">
+  <link rel="modulepreload" href="../shared/touch-buttons.js">
+  <link rel="modulepreload" href="../shared/keyboard.js">
+  <link rel="modulepreload" href="../shared/arked-link.js">
+  <link rel="modulepreload" href="../shared/profile.js">
+  <link rel="modulepreload" href="../shared/shared-store.js">
+  <link rel="modulepreload" href="../shared/profile-options.js">
+  <link rel="modulepreload" href="../shared/select.js">
+  <link rel="modulepreload" href="../shared/uuid.js">
+  <link rel="modulepreload" href="../shared/account.js">
+  <link rel="modulepreload" href="../shared/config.js">
+  <link rel="modulepreload" href="../shared/leaderboard.js">
+  <link rel="modulepreload" href="../shared/board.js">
+  <link rel="modulepreload" href="../shared/reload.js">
+  <!-- modulepreload:end -->
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-screen="home">
+  <div id="app">
+    <!-- Laman utama -->
+    <section id="screen-home" class="screen screen-home">
+      <header class="home-head">
+        <!-- Only when opened from Arked Warga (html.from-arked): back to the game hub. -->
+        <button type="button" class="icon-btn" id="btn-hub" aria-label="Kembali ke Arked Warga">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="profile-chip" id="profile-chip">
+          <span class="avatar" id="chip-avatar" aria-hidden="true">?</span>
+          <span class="chip-text">
+            <strong id="chip-name">Tetapkan profil</strong>
+            <small id="chip-meta">Nama, kategori &amp; kampus</small>
+          </span>
+        </button>
+        <div class="head-actions">
+          <button type="button" class="icon-btn" id="btn-help" aria-label="Cara bermain">?</button>
+          <!-- Only inside AppsWarga, unless opened from Arked Warga: leaves the webapp. -->
+          <button type="button" class="icon-btn" id="btn-close-app" aria-label="Tutup permainan">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="puzzle-brand">
+        <img src="icon.svg" alt="" width="84" height="84">
+        <h1>Teka Negara</h1>
+        <p>Namakan negara yang bercahaya pada glob, sebelum pandangan makin luas.</p>
+      </div>
+
+      <dl class="puzzle-home-stats">
+        <div><dt>Dimainkan</dt><dd id="st-played">0</dd></div>
+        <div><dt>Markah terbaik</dt><dd id="st-best">0</dd></div>
+      </dl>
+
+      <div class="tn-modes">
+        <article class="tn-mode tn-mode-daily">
+          <div class="tn-mode-top">
+            <span class="tag tag-gold">Cabaran Harian</span>
+            <span class="tn-mode-date" id="daily-date"></span>
+          </div>
+          <p class="tn-mode-text" id="daily-status">10 negara sama untuk semua pemain. Satu cubaan sehari.</p>
+          <button type="button" class="btn btn-gold" id="btn-daily">Main</button>
+        </article>
+        <article class="tn-mode tn-mode-free">
+          <div class="tn-mode-top"><span class="tag">Main Bebas</span></div>
+          <p class="tn-mode-text">Negara rawak setiap kali, pada tahap pilihan anda.</p>
+          <button type="button" class="btn btn-primary" id="btn-free">Main</button>
+        </article>
+      </div>
+
+      <div class="puzzle-settings tn-settings" role="group" aria-label="Tetapan">
+        <div class="tn-pick-row">
+          <span class="switch-text"><strong>Tahap Main Bebas</strong><small id="level-desc"></small></span>
+          <div class="tn-pick" role="group" aria-label="Tahap">
+            <button type="button" data-level="mudah">Mudah</button>
+            <button type="button" data-level="biasa">Biasa</button>
+            <button type="button" data-level="sukar">Sukar</button>
+            <button type="button" data-level="survival">Survival</button>
+          </div>
+        </div>
+        <button type="button" class="switch-row" id="set-photo" role="switch" aria-checked="false">
+          <span class="switch-text"><strong>Imej Bumi sebenar</strong><small id="set-photo-hint">Peta lukisan</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="switch-row" id="set-borders" role="switch" aria-checked="false">
+          <span class="switch-text"><strong>Sempadan negara</strong><small id="set-borders-hint">Tersembunyi hingga jawapan</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="switch-row" id="set-sound" role="switch" aria-checked="true">
+          <span class="switch-text"><strong>Bunyi</strong><small id="set-sound-hint">Kesan bunyi</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <button type="button" class="btn btn-ghost btn-wide" id="btn-board">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Papan Markah
+      </button>
+
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.5. Ketik untuk muat semula permainan.">Versi 1.5</button>
+    </section>
+
+    <!-- Permainan -->
+    <section id="screen-game" class="screen screen-game" hidden>
+      <header class="bar tn-bar">
+        <button type="button" class="icon-btn" id="btn-quit" aria-label="Kembali ke laman utama">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid">
+          <span class="bar-title" id="game-title">Teka Negara</span>
+          <span class="bar-sub" id="game-sub"></span>
+        </div>
+        <span class="tn-score"><b id="game-score">0</b><small>mata</small></span>
+      </header>
+
+      <div class="tn-stage">
+        <div class="tn-globe" id="globe"></div>
+        <div class="tn-over">
+          <!-- The sample's telemetry HUD: the camera's height, the clock, and its bar. -->
+          <div class="tn-hud" id="timer" role="timer" aria-label="Saat berbaki">
+            <div class="tn-hud-row">
+              <span class="tn-hud-alt">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4M8 11h6M11 8v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                Altitud: <b id="altitude">–</b>
+              </span>
+              <span class="tn-hud-time">Masa: <b id="timer-text">25.0s</b></span>
+            </div>
+            <i class="tn-timer-track"><u id="timer-fill"></u></i>
+          </div>
+          <!-- One Petunjuk button; its menu lists the four hints and what each costs. -->
+          <div class="tn-hints">
+            <button type="button" class="tn-hint" id="btn-hints" aria-haspopup="true" aria-expanded="false" aria-controls="hint-menu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Petunjuk <small id="hints-left"></small>
+            </button>
+            <div class="tn-hint-menu" id="hint-menu" hidden>
+              <button type="button" class="tn-hint-opt" data-hint="zoom">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4M8 11h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <span><strong>Zoom Keluar</strong><small>Pandangan lebih luas</small></span><em></em>
+              </button>
+              <button type="button" class="tn-hint-opt" data-hint="huruf">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20 11 4h2l6 16M7.5 14h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span><strong>Huruf Pertama</strong><small>Huruf pertama nama negara</small></span><em></em>
+              </button>
+              <button type="button" class="tn-hint-opt" data-hint="bendera">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span><strong>Bendera</strong><small>Bendera negara itu</small></span><em></em>
+              </button>
+              <button type="button" class="tn-hint-opt" data-hint="ibu">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Zm0-9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+                <span><strong>Ibu Negara</strong><small>Benua dan ibu negaranya</small></span><em></em>
+              </button>
+              <p class="tn-hint-note">% daripada mata negara ini. Petunjuk bergabung.</p>
+            </div>
+          </div>
+          <div class="tn-hint-line" id="hint-line" hidden></div>
+        </div>
+        <p class="tn-loading" id="globe-loading">Memuatkan glob…</p>
+      </div>
+
+      <div class="tn-panel" id="panel" hidden>
+        <div class="tn-play" id="play-controls">
+          <!-- Wrong guesses: how far and which way (Biasa, Sukar, Survival). -->
+          <section class="tn-log" id="log" aria-label="Log tekaan">
+            <header class="tn-log-head">
+              <span class="tn-log-title"><i aria-hidden="true"></i>Log Telemetri Tekaan</span>
+              <span id="guess-count">0 tekaan</span>
+            </header>
+            <p class="tn-log-empty" id="log-empty">Mengunci sasaran pada glob…</p>
+            <ol class="tn-log-list" id="guesses"></ol>
+          </section>
+          <div class="tn-input-wrap" id="answer-type">
+            <ul class="tn-suggest" id="suggest" hidden></ul>
+            <form class="tn-answer" id="answer-form" autocomplete="off">
+              <svg class="tn-answer-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.06 11H5a2 2 0 0 1 2 2v1a2 2 0 0 0 2 2 2 2 0 0 1 2 2v2.94M8 3.94V5.5A2.5 2.5 0 0 0 10.5 8h.5a2 2 0 0 1 2 2 2 2 0 1 0 4 0 2 2 0 0 1 2-2h1.06M15 20.49V18a2 2 0 0 1 2-2h3.06M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <input id="answer" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="Taip nama negara…" aria-label="Nama negara">
+              <button type="submit" class="tn-go">Teka</button>
+              <button type="button" class="tn-pas" id="btn-pass" title="Menyerah dan lihat jawapan">Pas</button>
+            </form>
+            <!-- On a phone: the game's own keyboard, always there (the phone's is slow to come up). -->
+            <div class="tn-kb" id="keyboard" aria-label="Papan kekunci" hidden></div>
+          </div>
+          <div class="tn-choice-wrap" id="choice-wrap" hidden>
+            <div class="tn-choices" id="answer-choice" role="group" aria-label="Pilihan negara"></div>
+            <button type="button" class="tn-pas tn-pas-wide" id="btn-pass-choice">Pas</button>
+          </div>
+        </div>
+        <!-- A country's answer: a box in place of the answer bar, so the globe above still
+             shows the country (the view centres it in the space left). -->
+        <section class="tn-reveal" id="reveal" aria-labelledby="rv-name" hidden>
+          <div class="tn-reveal-head">
+            <div class="tn-reveal-flag" id="rv-flag" aria-hidden="true"></div>
+            <div class="tn-reveal-title">
+              <h2 id="rv-name"></h2>
+              <p class="tn-reveal-en" id="rv-en"></p>
+            </div>
+            <span class="tn-reveal-tag" id="rv-tag"></span>
+          </div>
+          <dl class="tn-reveal-grid">
+            <div><dt>Ibu Negara</dt><dd id="rv-capital"></dd></div>
+            <div><dt>Mata</dt><dd class="tn-rv-points" id="rv-points"></dd></div>
+            <div><dt>Masa Diambil</dt><dd class="tn-rv-time" id="rv-time"></dd></div>
+          </dl>
+          <div class="tn-reveal-final" id="rv-final" hidden>
+            <small>Keputusan Akhir</small>
+            <b id="rv-total"></b>
+            <span id="rv-final-text"></span>
+          </div>
+          <button type="button" class="tn-reveal-next" id="rv-next">Seterusnya →</button>
+        </section>
+      </div>
+      <p class="tn-sr" id="sr" aria-live="polite"></p>
+    </section>
+
+    <!-- Keputusan -->
+    <section id="screen-result" class="screen screen-result" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="res-home" aria-label="Kembali ke laman utama">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid"><span class="bar-title">Keputusan</span><span class="bar-sub" id="res-mode"></span></div>
+      </header>
+      <div class="tn-result">
+        <img class="tn-result-icon" src="icon.svg" alt="" width="72" height="72">
+        <div class="tn-result-points"><b id="res-points">0</b><small>mata</small></div>
+        <dl class="tn-result-stats">
+          <div><dt>Betul</dt><dd id="res-correct">0/10</dd></div>
+          <div><dt>Masa</dt><dd id="res-time">0:00</dd></div>
+          <div><dt>Rentetan</dt><dd id="res-streak">0</dd></div>
+        </dl>
+        <p class="tn-result-reason" id="res-reason"></p>
+        <div class="res-submit" id="res-submit" role="status"></div>
+        <ol class="tn-result-list" id="res-list"></ol>
+        <div class="tn-result-actions">
+          <button type="button" class="btn btn-primary btn-wide" id="res-again">Main Lagi</button>
+          <div class="tn-result-row">
+            <button type="button" class="btn btn-ghost" id="res-share">Kongsi</button>
+            <button type="button" class="btn btn-ghost" id="res-board">Papan Markah</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Papan markah -->
+    <section id="screen-board" class="screen screen-board" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="btn-board-back" aria-label="Kembali">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid"><span class="bar-title">Papan Markah</span><span class="bar-sub" id="board-sub"></span></div>
+        <button type="button" class="icon-btn" id="btn-board-refresh" aria-label="Muat semula">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="daily" aria-selected="true">Hari Ini</button>
+        <button type="button" role="tab" data-tab="alltime" aria-selected="false">Keseluruhan</button>
+        <button type="button" role="tab" data-tab="campus" aria-selected="false">Kampus</button>
+      </div>
+      <div class="lb-body" id="lb-body" role="tabpanel"></div>
+    </section>
+  </div>
+
+  <!-- Profil -->
+  <dialog id="dlg-profile" class="dialog">
+    <form id="profile-form" method="dialog" novalidate>
+      <h2>Profil Pemain</h2>
+      <p class="muted">Digunakan dalam semua permainan dan papan markah.</p>
+      <label class="field">
+        <span>Nama panggilan</span>
+        <input id="pf-name" name="nickname" maxlength="20" required autocomplete="nickname" placeholder="cth. Siti_FSKM">
+      </label>
+      <label class="field">
+        <span>Kategori</span>
+        <span class="select-wrap"><select id="pf-type" name="user_type" required aria-describedby="pf-type-hint"></select></span>
+        <small class="field-hint" id="pf-type-hint" hidden></small>
+      </label>
+      <label class="field">
+        <span>Kampus</span>
+        <span class="select-wrap"><select id="pf-campus" name="campus" required></select></span>
+      </label>
+      <p class="form-error" id="pf-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="pf-cancel">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Ending a game early (‹ or the phone's Back): ask first. -->
+  <dialog id="dlg-leave" class="dialog" aria-labelledby="leave-title">
+    <h2 id="leave-title">Tamatkan permainan?</h2>
+    <p class="muted" id="leave-text"></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" id="leave-go">Tamatkan</button>
+      <button type="button" class="btn btn-primary" id="leave-stay">Teruskan</button>
+    </div>
+  </dialog>
+
+  <!-- Cara bermain -->
+  <dialog id="dlg-help" class="dialog">
+    <h2 tabindex="-1" autofocus>Cara Bermain</h2>
+    <ol class="help-list">
+      <li>Satu negara <b>bercahaya kuning</b> pada glob. Namakannya! Pandangan makin luas sepanjang <b>25 saat</b>.</li>
+      <li><b>Biasa</b> dan <b>Sukar</b>: taip nama (Melayu atau Inggeris) dan pilih daripada senarai. Ada <b>3 cubaan</b>; tekaan salah menunjukkan jarak dan arah ke negara itu. <b>Mudah</b>: pilih satu daripada empat.</li>
+      <li>Betul: <b>400</b> + hingga <b>600</b> untuk masa berbaki. Cubaan kedua ×0.6, ketiga ×0.3. Mudah ×0.35, Sukar ×1.5.</li>
+      <li><b>Petunjuk</b>: <b>Zoom Keluar</b> −10 serta-merta (pandangan lebih luas); <b>Huruf Pertama</b> −40%, <b>Bendera</b> −50% dan <b>Ibu Negara</b> (benua dan ibu negara) −50% daripada mata negara itu, dan bergabung (ketiga-tiganya: 15% sahaja). Tiada Bendera dalam Mudah. <b>Sempadan negara</b> boleh dipaparkan dalam tetapan.</li>
+      <li><b>Pas</b> hanya selepas <b>12 saat</b>.</li>
+      <li><b>Rentetan</b>: setiap negara betul berturut-turut menambah ×0.1, hingga ×1.5. Salah atau <b>Pas</b> memutuskannya.</li>
+      <li><b>Survival</b>: main hingga anda tersilap; makin lama makin sukar. <b>Cabaran Harian</b>: 10 negara sama untuk semua, satu cubaan sehari.</li>
+    </ol>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-primary" id="help-close">Faham!</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

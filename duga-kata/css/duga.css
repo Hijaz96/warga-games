@@ -234,6 +234,7 @@ html.from-arked .profile-chip {
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
+  overflow: visible clip; /* the keyboard's colour reaches the sides (base.css) */
   padding-bottom: 0;
 }
 

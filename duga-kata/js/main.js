@@ -9,6 +9,7 @@ import {
   dailyAnswer,
   puzzleNumber,
   randomAnswer,
+  upcomingDailies,
   emojiGrid,
 } from './logic.js';
 import { computeScore, formatTime } from './score.js';
@@ -200,7 +201,7 @@ function startDaily() {
 }
 
 function startFree() {
-  const answer = randomAnswer(mulberry32(randomSeed()), lastFreeAnswer);
+  const answer = randomAnswer(mulberry32(randomSeed()), lastFreeAnswer, undefined, upcomingDailies(todayKL()));
   lastFreeAnswer = answer;
   session = { mode: 'free', date: todayKL(), round: createRound(answer), typed: '', startedAt: Date.now(), busy: false, over: false };
   recordProgress(undefined);

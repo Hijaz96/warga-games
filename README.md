@@ -19,11 +19,15 @@ AppsWarga app (hub repo: `nullifye/arcade`). Static site on GitHub Pages, no bui
 | Letup-Letup (falling-stack match-3 with campus birds) | [`letup-letup/`](letup-letup/) | https://nullifye.github.io/warga-games/letup-letup/ |
 | Jalan Pulang (troll platformer: random tricks, 10 levels) | [`jalan/`](jalan/) | https://nullifye.github.io/warga-games/jalan/ |
 | Lif Fakulti (run the faculty lift in the morning rush) | [`lif/`](lif/) | https://nullifye.github.io/warga-games/lif/ |
+| Gerai Siswa (serve nasi lemak orders at the stall: 10 levels of 30 seconds, beware the orang baran) | [`gerai/`](gerai/) | https://nullifye.github.io/warga-games/gerai/ |
 | Uji Minda (a campus IQ test: 20 questions, 8 domains, 10 minutes) | [`uji-minda/`](uji-minda/) | https://nullifye.github.io/warga-games/uji-minda/ |
 | Raja Ping Pong (3D table tennis against seven bots) | [`raja-ping-pong/`](raja-ping-pong/) | https://nullifye.github.io/warga-games/raja-ping-pong/ |
 | Bina Kata (trace Malay words on a 4×4 board) | [`bina-kata/`](bina-kata/) | https://nullifye.github.io/warga-games/bina-kata/ |
 | Sudoku (daily and four levels, puzzles made in code) | [`sudoku/`](sudoku/) | https://nullifye.github.io/warga-games/sudoku/ |
 | Karom (carrom in 3D, against the AI or a friend) | [`karom/`](karom/) | https://nullifye.github.io/warga-games/karom/ |
+| Teka Negara (name the country lit up on a 3D globe) | [`teka-negara/`](teka-negara/) | https://nullifye.github.io/warga-games/teka-negara/ |
+| Huffaz Cilik (revise Juz 'Amma by heart: written and oral tests with a 3D ustaz or ustazah) | [`huffaz-cilik/`](huffaz-cilik/) | https://nullifye.github.io/warga-games/huffaz-cilik/ |
+| Hikayat Warga (a life sim, year by year; the longest family legacy scores most) | [`simulasi-hidup/`](simulasi-hidup/) | https://nullifye.github.io/warga-games/simulasi-hidup/ |
 | Guru Vokal (fly a bird with your voice: 15 levels, 5 stages) | [`guru-vokal/`](guru-vokal/) | https://nullifye.github.io/warga-games/guru-vokal/ |
 
 The site root redirects to the hub. Each game shows its version at the bottom of its home
@@ -111,35 +115,50 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 |---|---|---|
 | Teka Kata | 6,000 | 6,000 |
 | Ular | 6,000 | 75 |
-| Duga Kata | 2,000 | 1,400 |
+| Duga Kata | 1,400 | 1,400 |
 | Kejar Lapan | 100,000 | 300 |
-| 2048 | 100,000 | 500 |
-| Susun Blok | 100,000 | 200 |
+| 2048 | 300,000 | 500 |
+| Susun Blok | 250,000 | 200 |
 | Memori | 55,000 | 600 |
-| Congkak | 1,000 | 60 |
+| Congkak | 1,500 | 60 |
 | 9-Ball | 2,000 | 400 |
-| Pemadam | 1,000 | 100 |
+| Pemadam | 1,500 | 150 |
 | Congak Matematik | 12,000 | 220 |
 | Letup-Letup | 50,000 | 300 |
 | Jalan Pulang | 60,000 | 200 |
 | Lif Fakulti | 50,000 | 100 |
+| Gerai Siswa | 21,000 | 200 |
 | Uji Minda | 220 | 30 |
-| Raja Ping Pong | 1,500 | 50 |
+| Raja Ping Pong | 2,000 | 50 |
 | Bina Kata | 6,000 | 150 |
 | Sudoku | 4,125 | 160 |
 | Karom | 2,000 | 200 |
+| Teka Negara | 300,000 | 2,500 |
+| Huffaz Cilik | 1,650 | 200 |
+| Hikayat Warga | 30,000 | 1,000 |
 | Guru Vokal | 1,600 | 30 |
 
 ## Teka Kata
 
 - A cryptogram: every letter of a phrase is a number, and the same letter always has the same
   number. Some letters start revealed; tap a blank and type a letter, and ◀ ▶ move between blanks.
-- 133 phrases in three categories (UiTM, Malaysia, Peribahasa), in `teka-kata/js/phrases.js`.
+- 220 phrases, 55 in each of four categories (UiTM, Malaysia, Peribahasa, Isu Semasa), in
+  `teka-kata/js/phrases.js`. Isu Semasa (ids 301–355) covers current, non-partisan topics:
+  policies and aid (RMK13, BUDI95, gig workers, minimum wage, SARA, STR, PADU, Akaun
+  Fleksibel), the economy (semiconductors, JS-SEZ, data centres, e-Invois, DuitNow QR),
+  transport (RTS Link, ECRL, LRT, My50), online safety and scams (997, deepfakes, data
+  protection), health (diabetes, HEAL 15555), an ageing population and the environment. Their
+  facts carry dates: review them as things change.
 - **Cabaran Harian**: the same phrase for everyone, new at midnight Malaysia time, walking a
   fixed shuffle so phrases don't repeat until the list is used up. Its clock keeps running if you
-  leave. **Main Bebas**: random phrases, avoiding ones already solved on this device.
+  leave. **Main Bebas**: random phrases, avoiding ones already seen on this device, and never
+  today's daily phrase or the next 30 days' (`SPOILER_DAYS`), so playing a lot of it doesn't
+  give away a daily answer.
 - Three mistakes end the round. Score: 50 a hidden letter plus 10 a second saved under
-  8 seconds a letter, × 100 / 70 / 40 % for 0 / 1 / 2 mistakes.
+  8 seconds a letter, × 100 / 70 / 40 % for 0 / 1 / 2 mistakes. A Main Bebas phrase already
+  solved on this device (`tk.solved`) scores 10 a letter with no time bonus: typing a phrase
+  from memory used to earn about 6,600 a minute against 700–1,800 for decoding a new one; now
+  about 500.
 - Rules in `teka-kata/js/game.js`, score in `score.js` (both unit-tested).
 
 ## Ular
@@ -165,7 +184,8 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
   letter, right place), **kuning** (in the word, elsewhere), **kelabu** (not in the word).
   Repeated letters are marked only as often as the answer has them.
 - **Cabaran Harian**: the same word for everyone, new at midnight Malaysia time (`dk.daily`
-  resumes it after a reload; the clock keeps running). **Main Bebas**: random words, no limit.
+  resumes it after a reload; the clock keeps running). **Main Bebas**: random words, no limit,
+  never today's daily word or the next 30 days' (`SPOILER_DAYS`), so it can't give one away.
 - A guess must be in `duga-kata/js/words.js` (`ANSWERS` + `GUESSES`); a word not in the lists
   shakes the row and doesn't use a try. **The lists are a hand-written draft: have them reviewed
   before launch.** Changing `ANSWERS` reshuffles which word falls on which day.
@@ -263,7 +283,11 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - Slide all tiles with a swipe, the arrow keys or the on-screen D-pad (**Butang arah**, placed
   like Ular's). Equal tiles merge, adding the new tile's value to the score; each move adds a 2
   (90 %) or a 4. Reach 2048, then keep going or press ‹ to save. The round ends when no move is
-  left.
+  left (or at 10,000 moves). The game in play is saved after every move (`2048.saved`, with where
+  its random tiles have got to), so a reload or the phone closing the page loses nothing: the home
+  screen's **Sambung** carries on, the same tiles coming next. A simulated strong player reaches
+  2048 at about 20,000 points and 4096 at about 44,000 (8192 about 97,000), so the board's limit
+  is 300,000.
 - The header shows the score and the time played; the move count sits above the board.
 - Tiles slide, merges pop, and new tiles zoom in from their own cell. Sounds: a swoosh on slides,
   merge blips that rise in pitch with the tile, a fanfare at 2048, a game-over tune.
@@ -275,7 +299,12 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   the landing cells show green (fits) or red (doesn't), and lines it would clear get a gold ring.
 - Score: 1 a cell, 10 a cleared row or column, +10 for each extra line cleared at once, and a
   combo bonus of +5 per earlier clear in a streak of clearing placements (at most +50). A greedy
-  player averages about 7 points a placement (tested under 20).
+  player averages about 7 points a placement (tested under 20). The pieces are small, so a
+  careful player lasts thousands of placements (a simulated one up to 8,500); a game ends at
+  10,000, so the board's limit is 250,000. The game in play is saved after every placement
+  (`blok.saved`: the board, the tray, the streak and where its random pieces have got to), so a
+  reload or the phone closing the page loses nothing: **Sambung** carries on, the same pieces
+  coming next.
 - Full lines flash gold and sweep away while their cells stay; placed blocks pop in. Pieces with
   no room anywhere fade out. With no room left, the board shakes and dims ("Tiada ruang lagi!")
   before the result. Sounds for picking, placing, clearing (longer and higher with combos), a
@@ -301,14 +330,19 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 ## Congkak
 
 - The traditional board against the AI: 7 holes a side with 7 marbles each, a store (rumah) at
-  each end. Osom (batu, gunting, kain) decides who starts. Sowing goes round the board,
+  each end. Osom (batu, gunting, kain) decides who starts; its result stands until the round is
+  played out (`congkak.osom`), so leaving and starting again keeps who starts rather than
+  playing the osom again. Sowing goes round the board,
   skipping the opponent's store; the last marble in your own store gives another turn, in a
   filled hole you pick them all up and carry on, in your own empty hole you capture it and the
   hole opposite (tembak). The round ends when a row is empty. Rules and the AI are in
   `congkak/js/rules.js` (unit-tested).
 - AI levels: Mudah plays at random; Sederhana, Susah and Pakar look 1, 2 and 4 moves ahead.
-  Only a win scores: 55–100% of the level's maximum (100, 500, 800, 1,000), more for a fuller
-  store.
+  Pakar picks at random among the moves within 6 of its best (under half a marble), so the same
+  player moves don't always replay the same game. Only a win scores: 55–100% of the level's
+  maximum (100, 500, 800, 1,500), more for a fuller store. Going first matters most at Pakar (a
+  strong simulated player always wins going first and never going second), so its maximum is
+  set for a strong player to earn more a minute there than at Susah.
 - 3D with Three.js (`shared/vendor/`, fetched while the home screen shows): a maroon
   lacquered board with carved stars and ferns, glass marbles, and a hand that scoops and sows
   them one by one while the camera follows it. Each hole's and store's count sits beside it,
@@ -326,6 +360,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   the break may be a **push-out** (Tolak keluar): the cue ball may go anywhere, only a scratch is
   a foul, nothing potted counts (a 9 is re-spotted), and the opponent then plays from there or
   hands it back. **Three fouls in a row** by one player lose the rack (with a warning after two).
+  Each rack nudges every object ball by up to 0.3 px in a random direction (`RACK_NUDGE`): on a
+  perfect rack the same break (aim, power and spin set by key presses) replayed exactly, and one
+  sank the 9 every time; nudged, the best fixed break does it on about 4% of racks.
 - Against the AI (Mudah, Sederhana, Susah: more accurate aim, and Susah plays its best few shots
   out in the physics first, with a centre, follow or draw strike, keeping the one that leaves the
   cue ball best placed for the next ball; Sederhana sometimes adds a little follow or draw; the
@@ -403,8 +440,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   power; the others try 10, 24 or 80 flicks out in a copy of the physics, judged by the same
   rules, and keep the best (a point, or failing that a good spot away from the edges), then
   miss by a little less at each level (`planFlick` in `pemadam/js/physics.js`). The AI shows its
-  arrow and gauge as it aims. Only a win scores: the level's maximum (100, 400, 700, 1,000) less
-  a tenth for each point the AI got.
+  arrow and gauge as it aims. Only a win scores: the level's maximum (100, 400, 700, 1,500) less
+  a tenth for each point the AI got. A strong simulated player wins Susah 95% of the time and
+  Pakar 50%, so Pakar's maximum is set for it to still pay the most a minute.
 - 3D with Three.js (`shared/vendor/`): a light wooden school desk with grain, knots
   and old scratches on a steel frame, soft shadows, and flag erasers: yours the Jalur Gemilang,
   the AI's one of 11 others, a different one each match (Japan, Indonesia, Thailand, Singapore,
@@ -465,7 +503,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   Sepanjang Hayat; caged birds rise from none to 18%; the sixth bird (white) joins from Ijazah. Every level
   up shows a "Tahniah!" popup over the board (the new level, the row speed, caged birds, a new
   bird when one joins; confetti; a graduation version with tossed mortarboards and a longer
-  fanfare for a new programme). It closes after about 2 s or on a tap, and the row timer waits. The row timer only runs while nothing is moving, and pauses
+  fanfare for a new programme). It closes after about 2 s or on a tap, and the row timer waits. The row timer waits while birds pop and fall and while a row drops,
+  but keeps running through a swap or slide that pops nothing (a row due then drops as soon as
+  the move is done), so swapping two birds back and forth can't hold the rows off. It pauses
   (Jeda) when the page is hidden, AppsWarga goes to the background, or a dialog is open. A greedy
   test player (scoring swaps only, one every 1.2 s) lasts about 2 minutes, to around Diploma
   Semester 2. **Tap the waiting row** (or J) to drop it at once, for 3 points a second saved if you have
@@ -770,10 +810,13 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - The rally engine (`js/engine.js`) serves, flies the ball, tells the umpire each bounce, plays
   the bots and your swipes; tests play bot against bot through it (the champion always beats the
   beginner, the chopper's returns carry heavy backspin and a flat hitter nets against it).
-- Score: only a win scores: the bot's maximum (100, 200, 300, 400, 550, 750, 1,000; × 1.5 for a
-  best of three) less up to half for the points it took, so at most 1,500. Every point takes at
-  least about 2 s (the 1.3 s after a point, the 0.42 s toss, the flight) and a win needs 11
-  points (22 in a best of three), so under 45 a second; the board allows 50. Leaving a match
+- Score: only a win scores: the bot's maximum (100, 200, 220, 350, 400, 750, 1,000; × 2 for a
+  best of three, which takes about twice as long) less up to half for the points it took, so at
+  most 2,000. The maximums follow how hard each bot really plays (simulated matches): Danial is
+  easier than Cikgu Rosnah and Mei Ling than Pak Cik Kassim, so a typical player earns about the
+  same a minute from any bot they can beat, and a strong player more for each step up. Every
+  point takes at least about 2 s (the 1.3 s after a point, the 0.42 s toss, the flight) and a
+  win needs 11 points (22 in a best of three), so under 46 a second; the board allows 50. Leaving a match
   under way asks first and counts as a loss. Every match goes to `arked_record`.
 - 3D with Three.js (`shared/vendor/`, fetched while the home screen shows): a hall with a
   red-brown court, surrounds, a crowd in the stands, the blue table, its net, and the bot as a
@@ -811,7 +854,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   and hints only listed words. Nothing over 12 letters; no clitic forms (-ku, -mu, -nya, -lah,
   -kah, -tah). **The lists are a draft: have them reviewed before launch.**
 - New boards plant up to three everyday words (5–7 letters) and fill the rest to a Malay letter
-  mix; of 15 tries the richest board is kept (at least 30 words on every tested seed). The result
+  mix; of 15 tries the first with 80–130 words is kept (`BOARD_WORDS`, or the closest), so every
+  round has about the same to find and starting new rounds until a rich board comes up gains
+  little (unbounded, boards ran from about 55 to 160 words, 10th to 90th percentile). The result
   shows the words found and the 12 longest ones missed. Synthesised sounds with a **Bunyi** switch.
 - Rules, board generation, the solver and the score are in `bina-kata/js/rules.js`, the
   dictionary in `dictionary.js` (both unit-tested). Based on `bina_kata_improved.html`.
@@ -916,7 +961,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   all 9 wins.
 - Physics: flat discs on a powdered board, at a fixed 240 steps a second (sliding friction and a
   little drag, bounces off each other and the frame), so a shot plays out the same on any screen
-  and the AI's tries match the real shot.
+  and the AI's tries match the real shot. Each new rack nudges every piece by up to 0.009 (about
+  0.3 mm, `RACK_NUDGE`) at random, so no two boards play out alike: without it every board
+  started the same, and a shot set with the keyboard's fixed steps could be repeated exactly.
 - AI (Mudah, Sederhana, Susah): it lists every pot it can see (from 25 places on its baseline,
   each of its men, and the Queen when open, into each pocket, by the ghost-ball rule, with the
   power worked out from the friction), then Mudah takes one of its 3 best-looking; Sederhana and
@@ -931,11 +978,678 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   records the round as a loss. In a match to 25 each board is recorded as its own round, the
   same way, so the limits stay as they are.
 - 3D with Three.js (`shared/vendor/`): pale plywood with the baselines, foul arrows and centre
-  design drawn on, a one-piece teak frame with rounded corners; a piece that goes in drops into its pocket.
+  design drawn on, a one-piece teak frame with rounded corners. A piece goes in only once it can't
+  rest on the rim (`dropRadius`: its centre past the line between the two points where its edge
+  crosses the rim, 0.66 from a pocket's middle for a man, 0.55 for the striker), so one can stop
+  hanging over the edge; going in, it carries on the way it was moving, leans down on the hole's
+  side and drops to the bottom, rather than being pulled to the pocket's middle. White men are
+  near-white with a darker band round the rim and dark grooves, so they stand out on the pale
+  plywood from straight above too, where the lamp is overhead and no shadow outlines them.
   The picture is only redrawn when something changes (the ring round your striker pulses at 30
   frames a second, not 60), and not at all while the page is hidden. On a weaker phone (4 GB of
   memory or 4 cores or fewer, where the browser says) the shadow map is 1024 instead of 2048 and
   the picture at most 1.5× the screen's pixels. Synthesised sounds (`karom/js/sound.js`).
+
+## Teka Negara
+
+- One country lights up yellow on a 3D globe; name it within **25 seconds**. The camera flies
+  to it and starts close (sized to the country, so even Singapore fills the view), then widens
+  its view as the clock runs, so a quick answer is a harder one. The player can't turn or zoom
+  the globe (only the Zoom Keluar hint pulls it back). The clock runs from the moment the
+  country shows, the flight included, and an answer counts only after 1 s.
+- The game takes the whole window: the globe fills it, with the bar and the answer panel over it
+  and the view centred on the part between them. A HUD under the bar shows the camera's height
+  (`Altitud: 6,828 km`), the clock (`Masa: 11.7s`) and its bar, green, then amber under 55%,
+  red under 25%. The level and the run (`Biasa · 🔥 3 ×1.3`) show under the title.
+- **Biasa** and **Sukar**: type the name, in Malay or English or another common name (Burma,
+  UAE, Turkiye…) in full, or pick it from the suggestions (flag, Malay name, English name); a
+  slip ('Filipine') or an unfinished name ('Jep') isn't taken. 3 tries. A wrong guess lights
+  that country orange (within 1,500 km) or red, draws an arc from it and adds it to the **Log
+  Telemetri Tekaan** above the answer bar, with how far and which way
+  (`4,376 km · ↗ Timur Laut`). **Mudah**: one of four, from the same continent, one try.
+  **Survival**: typed, until a country is missed; the well-known countries (as Biasa) until 15
+  are named, then all. The log, the answer bar, the suggestions, the HUD and the Petunjuk
+  button follow the GeoTeka sample's look; on a short screen the log shrinks to its latest
+  guesses.
+- On a touch screen the game has its own keyboard (`shared/keyboard.js`, dark keys in a glass
+  box under the answer bar), always there while typing, since the phone's own is slow to come
+  up and shifts the screen when it does. Three rows: the letters, with Jarak and Padam at the
+  ends of the last (a hyphen in a name types as a space). The answer box then opens nothing;
+  a hardware keyboard still types. Letters start each word in capitals; the log keeps to its
+  latest guesses so the globe keeps its room.
+- Each answer shows in a glass box at the bottom, in place of the answer bar, so the globe above
+  still shows the country (centred in the space left, borders drawn): Jawapan tepat / Masa
+  tamat / Tekaan salah / Dilangkau, the flag, the Malay and English names, the continent, the
+  capital, the country's points and the time taken; after the last country, the game's total.
+- **Cabaran Harian**: 10 countries for everyone that day (seeded by the date), at Biasa, one try
+  a day (`p_daily`), saved after every country so closing the app mid-game still counts it.
+  Main Bebas leaves out today's daily countries (so it can't be used to learn the answers) and
+  the last 30 countries it asked (`teka-negara.recent`), so games don't repeat.
+- Points for a country named: 400, plus up to 600 for the time left; × 1 / 0.6 / 0.3 for the
+  first, second or third try; × the hints used on it; × the level (Mudah 0.35, Biasa 1,
+  Sukar 1.5); × 1.1 for each country named in a row before it, up to × 1.5. **Pas**, a miss
+  or the clock running out scores nothing and ends the run.
+- **Petunjuk**: one button under the timer; its menu lists four hints, each once a country,
+  with what it costs:
+  - **Zoom Keluar**, −10 off the score at once, named or not: the camera pulls back 0.55 globe
+    radii for the rest of the country.
+  - **Huruf Pertama**, × 0.6: the first letter of the Malay name. It only narrows it down.
+  - **Bendera**, × 0.5: the flag, as a picture from flag-icons on jsDelivr (emoji flags show as
+    two letters on Windows), the emoji if it can't load. Not in Mudah, whose four choices show
+    their flags, so it would give the answer.
+  - **Ibu Negara**, × 0.5: the continent and the capital (a capital with the country's name in
+    it, such as Singapura or Bandar Kuwait, is not shown).
+
+  Bendera and Ibu Negara cost the most since each names the country outright for someone who
+  knows them. The three multiply (all of them: × 0.15), so they only ever lower a country's
+  points and leave the score limits as they were. With Zoom Keluar the score may dip below 0
+  during a game; a game counts at least 0. At most 2,250 a country, a 10-country game
+  20,250 (Sukar), 13,500 (Biasa, the daily) or 4,725 (Mudah); Survival over all 168 countries
+  asked 250,500.
+- Fair across levels (the boards add up every game, so it's points a minute that count;
+  simulated for casual, good and expert players): **Pas** only after **12 s**, since skipping
+  every country not known at once paid up to twice what trying did (Sukar, casual: 6,295 a
+  minute against 3,067; with the wait, 3,100); Mudah × 0.35, not 0.5, since at 0.5 it paid a
+  casual player more than Biasa (4,318 against 3,192; now 3,022); Survival starts with Biasa's
+  countries, not only the best known, since restarting it was a casual player's best farm (4,634;
+  now 3,301). For a strong player Sukar pays most, as it should.
+- Score limits: 300,000 (above Survival's ceiling); a country takes at least 1 s plus the tap to
+  go on, so under ~2,200 a second even for an instant answer every time; 2,500.
+- **Imej Bumi sebenar** (home screen, off at first): the land drawn over NASA's Blue Marble photo
+  instead of flat colours, the country asked tinted over it. The photo (1.5 MB) loads from
+  jsDelivr only when picked; if it can't, the flat map stays. The photo and the map are kept in
+  Cache Storage (`teka-negara-1`) after the first load; the Versi button's reload clears it.
+- **Sempadan negara** (home screen, below Imej Bumi sebenar, off at first): borders shown all
+  game, else only with the answer. Only a look: it changes no points.
+- Flags (emoji, from each country's ISO code) beside the names in Mudah's choices, the
+  suggestions, wrong guesses, the answer and the result list. Phones and Macs show the flag;
+  Windows shows the two letters. Kosovo has none.
+- Countries (`teka-negara/js/countries.js`): every sovereign country on the map, with its Malay
+  name, capital, continent and a tier: 1 well known, 2 fairly well known (Mudah, Biasa, the
+  daily), 3 harder (Sukar, later Survival), 0 too small to see on the globe (never asked, but may
+  be typed as a guess). Somaliland and Northern Cyprus light up as part of Somalia and Cyprus.
+- Map: Natural Earth 1:50m through world-atlas 2.0.2 (`teka-negara/data/`, see its NOTICE),
+  decoded in `js/geo.js` (rings made continuous across 180°, Antarctica closed over the pole),
+  drawn onto the globe's texture with a sharper patch round the country asked
+  (`js/globe.js`, Three.js from `shared/vendor/`). The map (740 KB) and Three.js load in the
+  background just after the home screen shows, not with it.
+- Rules in `teka-negara/js/rules.js`, unit-tested with the countries, the map decoding and the
+  globe's mapping (`teka-negara/tests/`). Synthesised sounds (`js/sound.js`).
+
+## Huffaz Cilik
+
+- Revision of Juz 'Amma (Juz 30: An-Naba' to An-Nas, 37 surahs, 564 ayat) in a mengaji class: a
+  low-poly 3D **Ustaz Anas** or **Ustazah Aisyah** (picked on the home screen) sits behind a low
+  table with a rehal and speaks in comic speech bubbles (typed out; a tap shows the whole line).
+  Three.js (`shared/vendor/`) loads lazily after the home screen shows (`js/muallim.js`); it
+  renders only while something moves, at most ~30 fps and a pixel ratio of 1.5. Without WebGL a
+  flat SVG portrait of the same teacher stands in (`js/art.js`).
+- **Ujian Bertulis**: 10 questions on one surah (its card), the surahs due for review, or the
+  whole Juz (the map's ➜). Three levels: **Mudah** (choices, a second try at half marks, ×1.5
+  time), **Sederhana**, **Mahir** (typed Arabic). Question kinds (`js/bank.js`, seeded):
+  - Sambung Ayat (M, S): the next ayah, from 4; **Dengar & Sambung** (S, Mh, online only): the
+    same after hearing the ayah from the qari.
+  - Teka Surah (all; not in a one-surah round): which surah an ayah is from; typed in Rumi above
+    Mudah, any common spelling ('an nas', 'annas', 'al-nas'), but another surah's name is wrong.
+  - Isi Tempat Kosong (all): the missing word, from 4 (M), from letter tiles (S) or typed (Mh).
+  - Susun Ayat (S, Mh): an ayah's words (up to 8) in order, right to left.
+  - Suai Padan (M, S): 4 pairs, surah ↔ its opening (M) or ayah ↔ its meaning (S).
+  - Urutan Surah and Bilangan Ayat (M), Maksud Ayat (M, S: needs the translation), Tulis Ayat
+    (Mh: a short ayah, up to 6 words, typed whole).
+- Each question's card starts with the surah it is on and the ayah shown, in Rumi and Arabic
+  (`Surah Al-Fil · Ayat 3 … سورة الفيل`). Not on Teka Surah, whose surah is the answer (`Surah ?`,
+  the ayah's number hidden too until answered), nor on questions over several surahs (Urutan
+  Surah, Suai Padan by names).
+- **Langkau**: shows the answer at once, and the question costs 2 of its 10 marks (a wrong answer
+  is 0), and 2, 4 or 6 points by the level. The round's points and the marks never go below 0,
+  so the board limits are unchanged. The result counts the skips, and the review list marks them.
+- The game has its own Arabic keyboard (28 letters and the hamza forms), always, since few
+  phones have one; Rumi and digits use it only on a touch screen. It is Arked Warga's keyboard
+  (`shared/keyboard.js`, the look in base.css), laid out as Duga Kata's: the last row starts with
+  a wide **SEMAK** in the game's colour and ends with Padam; Rumi letters show in capitals; the
+  Arabic one has a space for Tulis Ayat; numbers get a 3-by-3 pad. Typed Arabic is compared
+  without harakat, alif forms, ta marbuta and alif maqsura folded; a word one letter off (4+
+  letters) is 'close'.
+- **Time**: each question has a relaxed limit, shown as a ring: choice 20 s, order and match
+  40 s, typed 45 s, Tulis Ayat 60 s + 5 s a word, Dengar +10 s; Mudah ×1.5. The clock starts
+  once the teacher has finished speaking (the answers are open before that) and stops while a
+  dialog is open or the page is hidden.
+  Leaving the game (another app or tab) while a question is open costs that question its time
+  bonus, since the answer could have been looked up meanwhile; a toast says so on return.
+  At 5 s left the ring turns gold and the teacher says to hurry; at 0 the question scores 0, the
+  answer is shown, and the round goes on (no lives, no game over).
+- **Marks** (for the player): 10 a question with part marks (orders and pairs by the share
+  right, Tulis Ayat by words right, a 'close' word 5, a skip −2), as a percentage and a tahfiz grade:
+  **Mumtaz** 90+ (★★★), **Jayyid Jiddan** 80+ (★★), **Jayyid** 65+ (★), **Maqbul** 50+,
+  **Ulang Lagi** below.
+- **Points** (Papan Markah, written tests only): 20 (twice the marks) × part right × level
+  (Mudah 1, Sederhana 2, Mahir 3) × (1 + up to 0.3 for the time left, fully right answers only,
+  none on Mudah) × the streak (×1.5 from 3 right in a row, ×2 from 6) × the round (`roundX`):
+  ×1.25 for the whole Juz (Juz 'Amma, Cabaran Harian) and Ulang Kaji; the same surah(s) count
+  in full twice a day, then ×0.5 (kept on the phone by surah set; the whole Juz is never
+  halved). A skip is −4, −8 or −12. The answers open as soon as the question shows, while the
+  teacher is still asking; an answer before the clock starts keeps its whole time bonus. The
+  result shows the round's multiplier and how many surahs are hafal.
+- Score limits: a question earns at most 20 × 3 × 1.3 × 2 × 1.25 = 195. A round's streak builds
+  from the first answer (×1, ×1, ×1.5 three times, ×2 five times), so at most 1,609: **1,650**.
+  195 in the fastest believable second a question (`FASTEST_S`: read, tap, Seterusnya; the game
+  holds nothing back) is 195 a second: **200** (`MAX_POINTS`, `MAX_PER_SEC` in `js/rules.js`,
+  tested against `BOARD_LIMITS`).
+- **Cabaran Harian**: 10 questions from the whole Juz, the same for everyone that day (seeded by
+  the date), one try, saved after every answer. Its level goes by the day (`dailyLevel`): Mudah
+  on Saturday and Sunday, Sederhana Monday to Thursday, Mahir on Friday. No Dengar & Sambung in it, so it
+  doesn't depend on the audio loading.
+- **Ujian Lisan** (not on the board): recite a surah (long ones in parts of about 10 ayat) from
+  memory, or **Sambung Ayat** (the qari reads one ayah, the player goes on for three). The
+  browser's speech recognition (`ar-SA`, Web Speech API, `js/recite.js`) hears it; each word
+  turns green as it is matched (`js/arabic.js`: the Tanzil Simple-Clean text, letters folded,
+  a few letters' slack, a look-ahead of 3 words for split or joined words). **Bantu** shows the
+  next word (half a mark); after 6 s without progress the teacher shows how it begins. Words
+  never heard are red. It checks words and their order, not tajwid, and says so. Without speech
+  recognition, or without the microphone, **Semak Sendiri**: recite, then open the text and tap
+  the words missed. A one-time notice says the voice goes to the browser's recognition service.
+  Chromium's recognition needs Google's speech service, which only Chrome may use (Edge has its
+  own): Vivaldi, Brave and Opera have the API but fail ('network' while online, or ending at once
+  without a word, three times). The game then says so, goes on in Semak Sendiri and remembers it
+  (`speechOff` in the settings), so the setup screen says Semak Sendiri from then on, with a link
+  to try the voice check again. A blocked microphone gets a hint for the Mac's privacy settings.
+  The voice check is labelled beta: general Arabic recognition mishears recitation now and then,
+  so after it the player can open the marks in Semak Sendiri (**Mungkin betul? Semak sendiri**)
+  and put them right.
+- **Ujian Lisan inside AppsWarga**: Android's web view has no speech recognition and iOS's refuses
+  it, so inside AppsWarga (bridge version 6 or later) the game listens through the phone's own
+  recognition instead: the bridge's `dictation.start` (`language: 'ar'`, `pauseFor: 6`, as a
+  pause between ayat is often longer than 3 s), its `appswargaDictation` events (each session's
+  whole text so far, settled with `done`) and `appswargaDictationEnd` (after a pause a new
+  session starts, as in the browser). It needs AppsWarga's **Speech to text** switch on for the
+  Arked Warga mini-app (the games open inside the hub's shortcut). An older AppsWarga gets Semak
+  Sendiri, with a note to update; no Arabic on the phone is remembered on its own
+  (`bridgeSpeechOff`), apart from the browser's `speechOff`. The toasts point to the phone's
+  settings for AppsWarga, not the Mac's.
+- **Progress** (`huffaz-cilik.progress`): each surah's best written and oral marks; **Hafal**
+  (a crown on the map) at 80%+ in both. **Ulang Kaji** on the home screen suggests up to 3
+  surahs due, on a Leitner schedule (1, 2, 4, 7, 14 days; Mumtaz moves a surah up, below
+  Jayyid back to the start), and says how many are due in all. **Istiqamah**: days practised in
+  a row. The home screen's map card has a square for each surah, from bare (not started) through
+  greens (its written stars) to gold (Hafal), outlined red when due; a tap opens the surah.
+- **Peta Juz 'Amma**: the 37 surahs on a winding path from An-Nas (bottom) up to An-Naba', each
+  with its stars, a mic when the oral test is passed and a crown when hafal; all open.
+- **Data** (`js/juz30.js`, `js/terjemahan.js`): never typed by hand. `node tools/huffaz-data.mjs`
+  downloads the Uthmani and Simple-Clean texts and the Basmeih translation from Tanzil (or reads
+  them with `--from DIR`), takes surahs 78–114, drops the basmalah Tanzil puts at the start of each
+  first ayah (the page shows it above the surah) and writes the files with Tanzil's notice and the sources' SHA-256.
+  `tests/data.test.mjs` checks 564 ayat, each surah's count, and the same number of words in
+  both texts, ayah by ayah. Malay surah names and their meanings are in `js/names.js`.
+- Text: Tanzil.net (CC BY 3.0, unchanged), shown in Amiri Quran, which comes with the game
+  (`fonts/`, its Arabic letters only, SIL Open Font License in `fonts/OFL.txt`), so the ayat look
+  right offline and where Google Fonts is blocked. Audio: Mishary Rashid Alafasy, ayah by ayah
+  from everyayah.com, played on a tap; the buttons hide when offline. The next question's ayah is
+  fetched while the current one is open. A browser refusing to play before a tap (autoplay) is
+  not a failure: the Dengar button pulses instead; three files that fail to load turn the qari
+  off for the session. Translation: Abdullah Muhammad Basmeih, as published by Tanzil
+  (tanzil.net/trans allows it for non-commercial use only, any other use needing the translator's
+  or publisher's permission; Arked Warga is non-commercial and open source, so it may be used);
+  if it is missing the Maksud questions are left out.
+- Adab: the text is never animated (no bursting, dropping or breaking); celebrations stay off the
+  ayah card; the basmalah heads every surah; sounds stop while the qari recites.
+- Rules in `huffaz-cilik/js/rules.js`, questions in `js/bank.js`, matching in `js/arabic.js`, the
+  teacher's lines in `js/lines.js`, all unit-tested (`huffaz-cilik/tests/`). Synthesised sounds
+  (`js/sound.js`). `js/main.js` drives the screens and the written round, `js/oral.js` the oral
+  test; `js/store.js` is what the phone keeps, `js/ui.js` the small DOM helpers. The stylesheet is
+  split in the same way (`css/huffaz.css`, `round.css`, `oral.css`, `result.css`, `motion.css`,
+  loaded in that order). `?debug` exposes `window.__hc` for browser tests, on localhost only (as
+  in Sudoku), and a round played with it is never sent to the board.
+## Hikayat Warga
+
+(Its folder, game id and save keep the first name, `simulasi-hidup`.)
+
+
+- A life sim, played at your own pace: one life, a year at a time. **Tahun Depan** (the
+  calendar page at the bottom) ages the character a year: family, money, school and health move
+  on, a line goes in the diary, and sometimes an event asks for a choice (165 of them, in
+  `js/events.js`, each for an age range and sometimes a situation: a car, a job, university).
+  Most years (55%) one is drawn at random, a short age window weighing more than a long one
+  (1/√years), so a school event is not drowned by those that run for decades. A few school
+  milestones (`sure`: UASA, unit beruniform, aliran Tingkatan 4, stres SPM, berkhatan) come once
+  in every life they fit, in a year of their window, besides the year's random event; questions
+  in the same year wait their turn (`s.queue`), so the SPM year has events after the offer too.
+- Echoes (`ECHOES` in `js/events.js`): some choices are remembered (`h.remember(key, chance)`,
+  `s.memories`), and an echo, a `sure` event with `echoes: key`, brings them back years later
+  within its `gap` and `span`: the stranger helped on a dark road is the new director, the
+  bully sits across the interview table, the wallet kept belongs to the new neighbour, the
+  friend lent RM2,000 calls (to repay double, or to borrow more), the mule account brings the
+  police, the note passed in Form 4 meets you at the reunion, the blood bank's thank-you SMS.
+  A memory stays with its life; the heir starts with none.
+- Tension (`main.js`): a result worth waiting for (an interview, the JPJ test, a proposal,
+  IVF, adoption, a check-up, 4D, the SPM slip, a UPU appeal) comes after a short pause, a card
+  and a drum roll (`suspense`; shorter with reduced motion). Under 20% health the screen beats
+  red and a heartbeat follows each year. Near misses are told: an interview lost within
+  `NEAR_MISS` of a yes is the reserve list, a UPU place lost as narrowly too (and its appeal
+  has half as much again), and 4D sometimes comes up as one's own number turned round.
+- Every event offers three or four choices, and each choice moves at least one of the stats
+  (happiness, health, smarts, looks) as well as whatever else it touches (money, karma, a
+  habit, the bond with a partner).
+- The first years (1 to 4) have their own events: first steps, a coin on the floor, the first
+  taste of sambal, and (to 12) a scratch from a neighbour's cat or a stray dog's bite; for a
+  Melayu child the akikah and cukur jambul, nenek's buaian kain and Raya in the kampung; and the
+  government's help for small children: free immunisation at the Klinik Kesihatan (Program
+  Imunisasi Kebangsaan), Sumbangan Tunai Rahmah for a B40 home, KKM's food basket for an
+  underweight child (PPKZM), and an SSPN education savings account, paid out at 18 (`SSPN_SAVED`:
+  RM4,000, RM12,000 or RM30,000 by class).
+- Growing up (5 to 17) brings its own events. Conflict: fighting a sibling for the TV remote,
+  a quarrel with a best friend, bullying (tell a teacher, fight back or put up with it), parents
+  arguing over money, a forgotten homework, the prefects at the gate, and parents set on a
+  career the teen doesn't want. Peer pressure (pengaruh rakan sebaya): a vape behind the toilets,
+  night-time motorbike racing, branded shoes, copying in an exam, a viral challenge, joining a
+  gang, and the good kind, a study group. Rejection: a failed MRSM/boarding-school application
+  at 12, not picked for the school team, a crush who says no. A Melayu child also has a first
+  full month of fasting and (a boy) the khatan.
+- The teen years (13 to 19) also bring today's issues: an offer of RM300 to "borrow" a bank
+  account (akaun keldai, most likely ending in a police investigation), a game top-up on mum's
+  card, coursework written by AI, a deepfake of a classmate, being piled on online, a stranger
+  online asking for photos, SPM stress and the school counsellor, friends skipping SPM for gig
+  money, haze closing schools (PdPR), scrolling until dawn, a ten-step skincare trend, sweet
+  drinks, resold (maybe fake) concert tickets, a holiday job, selling on a live stream, a new
+  phone on buy-now-pay-later (refused under 18), online gambling ads, an e-sports tournament,
+  and (18 to 21) the first vote under Undi18.
+- Preschool (2 to 4): the parents choose TASKA KEMAS, PASTI, Little Caliph or Brainy Bunch (a
+  Melayu home), or TASKA KEMAS, Q-dees or Smart Reader Kids (the rest); the child carries on
+  there into tadika at 5 (TASKA KEMAS leads to TABIKA KEMAS).
+- Time together reads right for the player's age: a baby is carried and played with, a child
+  under 6 plays; only from 6 do they take someone out (or walk the dog).
+- Sounds (js/sound.js) are synthesised, with no files to download. Each new year turns a
+  page. What it brings is heard by the diary's tone (`cueFor`, unit-tested):
+  - a rising chime and bell for a good thing (`baik`: SPM, a degree, a job, a wedding, a child)
+  - coins for money
+  - a falling minor line for sad news
+  - a soft bell for other news
+  - a harp question when life asks something
+  A life begins with a music box and ends with three slow tolls; a child taking over rises
+  hopefully. The Bunyi switch on the home page (as in the other games) turns them off (`hidup.sound`).
+- The icon is on a warm parchment tile, not the usual purple. A family tree grows out of
+  an open book (the hikayat, a life's story), drawn in 3D with stacked page edges, a
+  leather cover and one page lifting. The tree's gnarled trunk sends roots across the pages
+  over a bed of moss, under a lush dome of leaves lit from the top left. The leaves are one
+  shape reused (`<use>`), grouped by shade. The hub's
+  `icons/simulasi-hidup.svg` is the same file. A grave on the memorial and for the family who
+  have died has a skull and crossbones, not a religious mark.
+- The look is its own: the character on a **Kad Warga** (an identity card: picture, name, age,
+  state, status, money), four stats (Kebahagiaan, Kesihatan, Kepintaran, Rupa), five tabs
+  (Hidup, the diary on lined paper; Kerjaya; Aset; Keluarga; Aktiviti), and the year's question,
+  the SPM offer letter and the memorial at death as documents over the game. People are drawn
+  in `js/art.js` at five stages of life (baby, child, teen, adult, elder).
+- Each new life is born in a random year from 2000 to this year (an heir carries on from the
+  year the parent died).
+- School by age: tadika at 5, Darjah 1 at 7, Tingkatan 1 at 13 (boarding school with smarts
+  78+), SPM at 17: nine subjects (the four core ones, Pendidikan Islam or Moral, and the stream
+  chosen in Form 4: Sains Tulen, Perakaunan or Sastera; without a choice, science from smarts
+  65), each graded A+ to G from smarts, the day's form and the paper's luck, shown
+  on the offer letter as a slip and summed up as "4A 3B 2C". University needs 3 credits (C or
+  better). With them: a public course the average mark reaches (a UiTM campus for Melayu and
+  Bumiputera Sabah/Sarawak only; another public university for everyone else), but UPU takes
+  the application only with a chance that grows with the A's and B's (5% with none, 11% more
+  for each, up to 95%; `publicChance`), and an appeal (rayuan UPU) wins half that chance back,
+  the letter coming back either way; PTPTN (RM5,000 debt and RM1,500 a year) or a scholarship
+  (7A or more). A private university (real ones: Taylor's, Sunway, UTAR, MMU, …) is open to
+  all with 3 credits and takes a mark 15 points lower (RM9,000 PTPTN a year, or paid by a T20
+  family). A degree, public or private (`DEGREE`, `degreeBasics`), needs Bahasa Melayu among the
+  3 credits and a pass (E or better) in Sejarah. A diploma (`diploma` in COURSES; `DIPLOMA`, `diplomaBasics`) needs 3 credits with
+  Bahasa Melayu and Matematik among them, and a pass (E or better) in Sejarah; through UPU it is
+  for the top scorers only (5 A's and B's or more, `diplomaTop`), a private one takes the basics.
+  A Bumiputera who meets the basics with lower grades (2 A's and B's at most: 3C, 4D and the
+  like) has a 60% chance of UiTM's Pra-Diploma as well: a foundation year, then a three-year
+  diploma (fail it with weak smarts and it ends there). The offer letter says what is missing. Everyone can go straight to work. Jobs from
+  18, some needing a degree, each with an interview against smarts; salaries rise 2.5% a year
+  (`RAISE`; gig and part-time pay never rises), KWSP takes 24% and is paid out at 60, PTPTN is
+  repaid from the salary after the studies. A student working part-time keeps the allowance.
+  Studying (Belajar) adds less the more one knows (a tenth of what is left to 100, half to all of
+  it), and a strong Sains Tulen student who qualifies is offered medicine 70% of the time
+  (`OWN_STREAM`). Cars lose 8% a year, houses gain 3%, ASB pays
+  5%.
+- Money: a baby has none; at 18 the parents give a start by class (B40 RM200, M40 RM2,500, T20
+  RM15,000). Until then the family pays for activities and a child's money never drops below
+  RM0. A child's paid activities come out of a yearly family budget by class (`KIDS_BUDGET`:
+  B40 RM2,500, M40 RM6,000, T20 RM15,000). Living costs (`LIVING`, `livingCost`, rising with
+  prices): RM12,000 a year in a full-time job, or half the take-home pay if more (a bigger pay
+  brings a bigger life); without one (a student or part-time too), living at home is free until
+  25 with a parent alive, else RM5,000 (RM8,000 retired); plus RM4,800 for each child under 18.
+  A first life is often born to older brothers and sisters (0 to 3, named for the father, seeded
+  from the names so the life's own rolls stay the same).
+- Pets: 40% of new lives start with a cat or dog at home, and the stray kitten and puppy events
+  can add one; they are rare (`weight` 0.1: in the running one year in ten) and only come to a
+  home without a pet, about once a life. A dog never comes to a Melayu home: a cat for Melayu, a cat or a dog for the rest
+  (`petKinds`). Pets age, may be played with once a year, die of old age from about 11, and
+  pass to the heir.
+- Illness (`DISEASES`), after Malaysia's leading causes of death and commonest long-term
+  conditions, weighed by gender: heart disease (more in men), high blood pressure, diabetes,
+  high cholesterol, chronic kidney disease, COPD (mostly men), TB (curable), and the cancers that
+  kill most: lung and colorectal (more in men), breast and cervix (women only), prostate (men
+  only), and nasopharynx (more among Chinese and Bumiputera Sabah/Sarawak). From 18 a small
+  chance a year (rising with age, higher in poor health) brings one; each takes health every
+  year and may kill (`risk`). The Aktiviti tab's Rekod kesihatan treats each once a year, at a
+  government hospital (RM50, RM500 for a cancer), a private one (RM800 to RM60,000) or a
+  consultant experienced in the illness (Doktor pakar, 2.5 × the private price, `TREATMENT.pakar`):
+  lower risk, half the toll, and for TB and the cancers a chance of a cure, best with the
+  consultant. TB and the cancers come in stages
+  (`stages`, `STAGE`): they start hidden with a warning sign in the diary ("Tanda awal": a cough
+  over two weeks and night sweats, a painless lump, a changed bowel habit, a nosebleed and a
+  blocked ear, …), shown in Rekod kesihatan as "Tanda-tanda luar biasa" until a doctor names it
+  (the clinic, RM50; a consultant, RM600; the clinic activity; the check-up at 40), once a year
+  each. A clinic doctor may take an early sign for nothing serious (finds it 60% of the time in
+  the first stage, then 80%, 95%, `STAGE.found`); the consultant never misses it. Untreated, it
+  moves on a stage most years (55%; 15% treated at a government hospital, 8% private, 4% by a
+  consultant) and the sign gets worse; the first
+  stage never kills, so the sign always comes at least a year before (about four at the median),
+  and the risk of death grows and the chance of a cure falls with each stage. Never seen by a
+  doctor, the cause reads "lewat dikesan". Seeing a doctor and being treated cuts deaths from
+  TB and cancer about in half. Untreated illness takes
+  about five years off the median life; treated, about the same life as without. Death in old
+  age without a serious illness is one of the leading causes for a man or a woman (pneumonia,
+  ischaemic heart disease, stroke, or simply old age), for the family too.
+- Misfortune (each a `weight` 0.25 event, about four in a life): a motorcycle in a downpour
+  (only for a rider who owns one: shelter under the flyover, ride on, or wait it out at the mamak), a road bully, a snatch
+  thief (ragut), a knife at the ATM, a knife fight at the pasar malam, a house fire at night (an
+  owned house loses 40% of its value), a break-in during balik kampung, a stolen car (wait for
+  the police, or claim 70% from insurance), food poisoning after a kenduri, and an old person's
+  fall in the bathroom (hospital or the tukang urut). The safe choice costs money or pride and
+  is still not quite safe (`unlucky`: 0.2% to 2%, as a hospital, the police or the clinic can
+  still come too late); the reckless one can cost the life far more often (`h.fatal`: the event
+  is written, then the death). Dengue kept at home can kill too. About 3% to 6% of lives end in
+  a misfortune.
+- Weather and the road are a gamble (`HAZARDS`, also `weight` 0.25): the careful choice lowers
+  the odds but never to zero, and the dice roll either way. A storm with the car under a big
+  tree (run out and move it, risking a falling branch on yourself; or wait inside, and the tree
+  may wreck the car, 12%, or dent it to 60% of its value, 25%), strong wind on the walk home,
+  a flash flood on the road (the engine may die, RM2,000 to RM6,000, or the car be swept
+  away), dozing at the wheel on the way to the kampung, a pothole on a dark road (riders only),
+  lightning on the football field, a cracked slope behind an owned house (move out, or wait and
+  maybe be buried), and kepala air at a waterfall. With the misfortunes, about five of these
+  come in a life, and 7% to 10% of lives end in one.
+- Crises (`CRISIS` in `js/events.js`) give each stage of life at least three, from Malaysian
+  life old and new. About four come in a life.
+  - **First years:** HFMD shutting the taska, a fit with a fever at midnight, measles where
+    children went unvaccinated.
+  - **Childhood:** a monsoon flood and the PPS, a stranger at the school gate, the family's
+    factory closing.
+  - **Teens:** bullying in the asrama, weeks of feeling empty (Talian Kasih 15999), a vape pod
+    laced with synthetic drugs.
+  - **Young adults:** a job abroad that is a scam compound, a degree with no job, city rents,
+    unpaid overtime.
+  - **Adults:** a layoff to AI and relocation (pay of two or three months, PERKESO's SIP; never a
+    civil servant, a gig worker or the owner), the cost of living (tariffs, the wider SST,
+    buy-now-pay-later), a relative's voice cloned by AI.
+  - **Middle years:** chest pain on the stairs (the emergency unit finds heart disease half the
+    time; waiting can kill), the KWSP Akaun Fleksibel (only with RM20,000 or more saved; the
+    withdrawal comes out of KWSP), land left undivided once both parents are gone, invitations
+    to friends' weddings, working from home, the school reunion.
+  - **Early years (5 to 6):** sports day at the tadika, the first milk tooth out.
+  - **Old age:** a stroke and its golden hour, a festival without the children (Raya, Chinese
+    New Year, Deepavali or Gawai, by the life's people), a partner who needs care, an exercise
+    class for the elderly, a first smartphone (and a scam link), umrah or a dream trip, a
+    retiree asked to teach.
+
+  A step of a future that is turned down or missed ("not yet") comes again at most
+  `FATE_TRIES` (3) times, then the chance has passed; the last 25 events are kept (`s.seen`) so
+  none comes back soon after. Words about work, a salary or a campus only reach a life that has
+  them.
+
+  The `loseJob` helper ends a job from an event.
+- Sudden death (`SUDDEN_DEATHS`, `suddenDeath`): from birth, a small chance a year (0.2% for a
+  baby, 0.15% to 4, 0.12% to 12, 0.3% from 13 to 29, 0.2% to 59, 0.3% after; doubled with health
+  under 40) that a life ends suddenly, the player's or anyone's in the family, a child's too
+  (about 1 life in 20 now ends before 18). Young lives end in their own ways: SIDS, pneumonia,
+  sepsis after a high fever, choking, a fall from a flat's window, a swimming pool, a car on the
+  way to school, a bicycle, a lombong, merempit at night. Older ones: a motorcycle crash on the way home, the
+  balik kampung rush on the highway, a pothole, a runaway lorry, an express bus at night; a
+  waterfall's kepala air, the monsoon sea, a flash flood; a heart attack on the futsal court, a
+  stroke, dengue, leptospirosis after a flood, heatstroke; a tree felled by a storm, lightning,
+  a landslide; a building site, a house fire from a short circuit, a sinkhole, a gas pipe blast,
+  a cobra, and a crocodile (Sabah and Sarawak only). Each cause fits an age range; road
+  accidents weigh the most. The memorial gives the cause. Adults in the family (parents,
+  partner, grown children) can be taken the same way, as "Berita mengejut" in the diary. About
+  one life in eight ends this way.
+- The dead are named by their ethnicity (`honorific`): Allahyarham or Allahyarhamah, with
+  Al-Fatihah, for a Melayu; Mendiang, with "Semoga bersemadi dengan aman", for everyone else
+  (a person is named by their own ethnicity, kept with them). The memorial heads the name with it.
+- Names come from 30 to 40 given names per group and gender (`ETHNICITIES`). A child's given
+  name (`pickGiven`) is never one already in the family: not the father's, not the grandfather's
+  (from bin/a/l), not a parent's, brother's, sister's or cousin's, so no "Nik Faris bin Nik
+  Faris". A Malay father titled Wan or Nik (`HEREDITARY_TITLES`) passes the title to his sons
+  and daughters, and an untitled father's children never get one.
+- The memorial's "Dikenang sebagai" is one short phrase from how the life was lived, not a
+  fixed line (`legacyWord`):
+  - **A future reached** (takdir) says it all: "Wira sukan yang membawa pulang pingat".
+  - **Else who they were and the strongest mark of their lifestyle** (`LEGACY_TRAITS`):
+    "Pesara Guru, kuat bersukan hingga ke tua". Who: a job title, a pension, a course still
+    being studied, a graduate, or a child who died young. The marks: what they did year after
+    year in Aktiviti (counted in `s.tally`: gym and futsal, hiking, worship, charity, books,
+    cooking, travel, the mamak, sweet drinks, games, shopping, gambling, racing, vape), their
+    habits (a smoker, sugar, saving, debt, bankruptcy, Ah Long), a police record or prison,
+    wealth, many children, divorces, a faithful marriage, pets, a long life, or the Dean's list.
+  - **Else who they were and what others felt** (karma), for a grown-up: "Pesara Guru yang
+    dihormati".
+- Love, from 18: look for a partner (Keluarga tab) or let mak find one (dijodohkan). A partner
+  is always of the player's own ethnicity (`meetPartner`). From 19 to 29 a proposal may come.
+  A partner proposes (`dilamar`): a man asks a woman, and a woman asks a man rather than wait.
+  Or, while single, someone comes to ask (`dipinang`): for a Melayu woman, the man's family
+  with sirih junjung. The answer can be yes (a wedding, RM4,000), an engagement, time to
+  think, or no; for a single life, getting to know them or asking the family. Dating brings
+  anniversaries, meeting the family, jealousy, temptation from the past and a long-distance love;
+  after a year together, "Bila nak langsung?" offers a big kenduri (RM25,000; merisik, bertunang
+  and hantaran for a Melayu), a modest one (RM8,000), a simple one (RM2,000), or waiting. A
+  marriage is solemnised (ijab kabul) when either is Melayu, else registered at the JPN.
+  Marriage brings quarrels over money, the in-laws staying a month and a forgotten anniversary;
+  with the bond under 55, a crisis: a counsellor, silence, or a divorce. A partner whose bond
+  falls under 20 may leave on their own (35% a year). A divorce costs RM3,000 in the Mahkamah
+  Syariah (a Muslim marriage) or the civil court; the one who left becomes the ex, who may come
+  back for a second chance.
+- Partners make a fuss too: whose kampung for raya, a day of unanswered messages ("Okey." "Tak
+  apa."), eyes on the phone at dinner, the dishes, a late night at the mamak with friends, a
+  branded bag a friend got, a forgotten birthday, a "like" on someone's photo, and (with the bond
+  under 75) a sulk with no reason given. Soothing (time, a treat, sharing the chores) raises the
+  bond; brushing it off lowers it, and a low bond can end in a break-up.
+- Children (Rancang anak, once a year when married): about one couple in seven (`INFERTILE`)
+  can never conceive on their own, found out only by trying; the rest conceive with a chance
+  that falls with the mother's age (70% under 30, 60%, 45%, 25% to 45, none after). Trying is
+  free; a birth is paid when the baby comes (`BIRTH`: a government hospital RM500, or a private
+  one RM6,000 with three times its price in hand), even in debt, after IVF too. After three
+  years without a child the doctor explains, and two more ways open: IVF (RM20,000, 40% under 35,
+  less with age, in place of trying that year) and adoption through the Jabatan Kebajikan
+  Masyarakat (RM2,000, sometimes a waiting list; a child up to 3, named "bin/binti Abdullah" in a
+  Melayu home).
+- Hidden habits (`HABITS`, `s.habits`, 0 to 100): sugar, lungs, debt, fitness and saving. Events
+  move them (the canteen's canned drinks, teh tarik kaw, a vape or a cigarette at the mamak, BNPL,
+  a uniformed unit, the gym, ASB), and each fades a little a year (a smoker's lungs only get
+  worse). Nothing shows at once; the bill comes years later (`yearHabits`): a check-up at 40 that
+  says what it finds, diabetes from 40 with sugar at 40+ (a foot lost to it from 65 at 75+), COPD
+  or heart disease from 50 with lungs at 35+ and a harder old age past 75, a CTOS/CCRIS blacklist
+  at debt 50+ (no loans, less happy each year, cleared under 25), a slower decline from 50 and
+  a longer old age with fitness 50+, and a "pesara T20" at 55 with saving 50+ and RM500,000. The
+  illnesses already in the game weigh more with the matching habit. The Aktiviti tab's **Pemantau
+  gaya hidup** shows each as a bar in words (Terkawal, Berhati-hati, Bahaya; Baik, Sederhana,
+  Lemah), with smoking, the licence, CTOS and the wasiat. Lives reach 100 with a centenary.
+- The licence and loans: the JPJ test from 17 (RM1,800, paid by the family under 18; once a year,
+  passed with a chance from smarts) is needed for any vehicle. A car or a house can be bought for
+  cash or on a loan (`buyOnLoan`): 10% down, with a job and no blacklist; the loan is the rest with
+  the bank's profit (×1.35) or, for a house and a civil servant, LPPSA's (×1.15), paid in equal
+  yearly instalments over 9 years (a car) or 30 (a house). Selling it pays the bank first; the
+  net worth counts what is still owed. Buying beyond the salary (a car over a year's pay, a house
+  over seven) pushes the debt habit.
+- Life stages (`STAGES` in `js/events.js`): UASA at the end of Darjah 6, pocket money and the
+  canteen, a uniformed unit, the Form 4 stream, SPM night classes, the JPJ test, a first
+  cigarette (and a stop-smoking programme later), teh tarik kaw, Minggu Destini Siswa at UiTM,
+  industrial training and the final year project, the first car and the first house, taska fees,
+  a child's SPM tuition, ageing parents (the sandwich years), umrah or haji (Melayu) or a family
+  holiday, community work after retiring, a kebun, grandchildren, stories for them, the wasiat,
+  and frailty in the late 80s. Retiring brings a farewell ceremony; a UiTM graduate's
+  convocation is at Dewan Agung Tuanku Canselor.
+- Prices rise (`PRICE_RISE`, `priced`): the activities, a birth, cars and houses (`priceOf`) and IVF
+  (`ivfCost`) go up 10% every 5 years from
+  18 (from the age an heir is taken up, as the pay starts afresh too; an old save from where it
+  is), to RM10. The diary says so that year, and the Aktiviti tab shows how far ("harga naik 21%").
+  A salary keeps up through its yearly raise (2.5%), and living costs rise with prices.
+- Activities (`ACTIVITIES` in `js/aktiviti.js`, once a year each, paid by the family under 18) are
+  grouped on the Aktiviti tab by what they are (`ACTIVITY_GROUPS`: Sukan dan riadah, Makan dan
+  minum, Diri dan penampilan, Hiburan dan percutian, Wang dan gaya hidup, Ilmu dan masyarakat), so
+  the good and the bad sit side by side. A row shows only a plain hint, the price for the year and
+  how often (`freq`: "Setiap minggu", "2× setahun"): nothing says
+  what an activity does or risks, and the notice after it says only "<name>: selesai" (or what
+  happened: an injury, a win, a fine). The player learns from the diary, the stats and the
+  Pemantau gaya hidup. Behind them (`kind`, not shown), healthy: the clinic, sleeping early
+  without the phone, the library, the gym, futsal (10% a sprained knee), hiking Broga or Gunung
+  Datuk (6% a fall, and a rare heart attack from 50), cooking at home (less sugar, RM600 saved),
+  the mosque's kuliah (Melayu) or a house of worship, charity, volunteering at a flood or a food
+  bank, a skills course (30% a 3% raise), a traditional massage, and holidays; temptations, fun
+  now and a price later: the mamak until 3 a.m., a boba or iced coffee every day (sugar +15), an
+  all-you-can-eat buffet (8% food poisoning), gaming until dawn, shopping on impulse (debt), viral
+  slimming pills and whitening cream (25% poisoned by mercury or sibutramine), vaping (15% becomes
+  a smoker; a quit programme, open only to a smoker, works 35% of years), online gambling (35% a win, else a loss and sometimes chasing it; 6% a police fine of
+  RM5,000; a loss on average), 4D at a licensed outlet (from 21, not for a Melayu), and illegal
+  racing (a motorcycle needed, to 40: 2% death, 12% a crash, 10% Ops Samseng Jalanan).
+- Takdir (`js/takdir.js`): what a life does builds tendencies (`TRACKS`, `s.path`, 0 to 100),
+  shown from 15 on the Kerjaya tab's Hala tuju with a level word (Berputik, Berkembang,
+  Menonjol): Jiwa usahawan, Bakat memimpin, Bakat mentadbir, Bakat seni, Pengaruh media sosial,
+  Licik, Bakat sukan, Jiwa pendakwah, Jiwa penyembuh, Darah samseng, Bakat menulis, Air tangan,
+  Minda pencipta, Refleks gamer. Event choices (the pidato, selling kerepek, a viral challenge,
+  keeping a wallet's cash, joining a gang), activities (`path` on an activity: music, sport,
+  writing, cooking, gaming; and new ones: berniaga, persatuan, kandungan media sosial, kelas
+  agama, menulis, a "pelaburan" scam, lepak dengan geng), studying, clubs and years in a post
+  all feed them. A strong tendency opens the three steps of a future (`DESTINIES`), each a
+  milestone event (`TAKDIR_EVENTS`, asked half the years one fits, on top of the year's other
+  events) with a turn-down choice; a no, or a try that fails, puts the step off a few years.
+  The 14 futures: Usahawan Berjaya, Pemimpin Negara (ADUN, Menteri), Pegawai Besar Kerajaan
+  (Gred 48, Pengarah, Ketua Setiausaha), Popstar, Pempengaruh (followers, `s.followers`), Atlet
+  Negara, Pendakwah Terkenal (Melayu), Doktor Pakar (needs the new Ijazah Perubatan, offered only
+  to the Sains Tulen stream), Sasterawan Negara, Chef Selebriti, Saintis Terbilang, Juara
+  E-sukan, and two dark ones, Scammer and Ketua Samseng. A step can bring its own post (`JOBS`
+  with `destiny`, never on the vacancy list); a dark post is not a career (no KWSP, never the
+  best post). Each future has its risks (`TAKDIR_KESAN`): a business that folds, a gossip
+  scandal, cancel culture, a career-ending injury, a doctor's burnout, food poisoning, a failed
+  grant, the SPRM for a crooked official, and for the dark paths an arrest (12% a year, 5% more
+  each year in it) or a gang fight. Prison (`s.jail`) takes the post, half the cash and the
+  name; inside, only prison events come and nothing else can be done; the release lowers the
+  dark tendencies. The memorial shows the Takdir reached (and the years in prison), a top
+  future gives Dato' or Tan Sri, and it leads Dikenang sebagai. An heir starts with a head
+  start on the parent's strongest (not dark) tendency; a parent who went to prison costs the
+  heir 10 karma. In simulated lives, a life played without a plan almost never reaches a
+  future; one that keeps at one thing reaches its first step most of the time.
+- Debt (hutang keliling pinggang; terms in `DEBT` in `js/data.js`, rules in `js/kesan.js`, offers
+  in `js/events.js`). Each year in the red costs happiness, and the overdraft grows by 10% in
+  interest and charges while feeding the debt habit (towards CTOS). A car or house instalment is
+  paid only from money there is; one that isn't is in arrears (`s.arrears`), and after two years
+  the bank takes back the car, after three it auctions the house (lelong), at 60% and 70% of their
+  value, the sale paying the loan first. AKPK (an event when deep in the red or on CTOS) turns the
+  overdraft into a five-year plan with no new loans meanwhile, then clears the record. Ah Long (an
+  event when broke) gives RM5,000 or RM20,000 for twice that within the year; unpaid, the debt
+  grows by 80% a year with red paint on the door, posters and threats (10% a beating), until it is
+  paid (Aset tab) or the police break the syndicate (25% a year). Over RM100,000 of unsecured debt
+  (the overdraft and Ah Long), a creditor files for bankruptcy (50% a year): the Official Assignee
+  sells the cars and houses and takes the ASB, and for three years there are no loans, no property
+  and no travel abroad (the activity is closed), with 10% of the pay to the Insolvency Department,
+  then the discharge. Three years in a row in the red cost health and happiness each year and may
+  bring high blood pressure, and the diary points once to Talian Kasih 15999. In simulated lives,
+  a working life almost never comes to it (6% go into the red, 0.1% bankrupt); a life that never
+  works loses about five years.
+- Yes or no (`PELUANG` in `js/peluang.js`, `chanceOf` in `life.js`): UPU, a private university, a
+  job interview, looking for love and a proposal each answer by chance, built from the life's own
+  record and never shown. A base (UPU: the A's and B's; a job: smarts against what the post wants;
+  love: looks; a proposal: the bond), capped first so a reason against always counts, then each
+  criterion that fits multiplies it, and the one
+  that lowers it most is the reason given for a no, in the diary, the toast or the offer letter.
+  UPU counts the co-curriculum (`edu.koko`, a year of school clubs each: none costs, three or more
+  help) and a hard fight for the most wanted courses; a private university mostly says yes, less
+  often to a bare pass. An employer weighs experience, the Dean's list, UiTM alumni at UiTM, looks
+  at a counter (`front`), spirit, health, age (from 45, much more from 55, near the retirement
+  age of 60; not for gig work, `gig`, or one's own business), bankruptcy (a civil servant's vetting,
+  a company director), CTOS at a finance firm (`finance`), a police record (`s.record`: caught
+  gambling or racing), and for one's own business the money to start it (`capital`). The civil
+  service takes no one past `GOV_ENTRY_MAX` (57: two years before retiring at 60), not even a civil
+  servant moving post, and a teacher (`cikgu`) only up to `entryMax` 40 (`jobBlock`). Love turns
+  away the broke, the bankrupt, someone chased by Ah Long, the jobless, the unhappy and the ill,
+  the older, a bad name, a smoker and two divorces, and favours a big salary and a fit body. A
+  proposal (Pinang dan kahwin for a man, Ajak kahwin for a woman; once a year) needs the partner and the family: too soon, no job,
+  debt, bankruptcy, Ah Long, a divorce or a bad name all count against, and a civil servant's
+  steady job for; a no costs bond and happiness, not the RM8,000. In the red, a partner quarrels
+  over money and the bond wears down (`gaduh-duit` in `kesan.js`). A new criterion is one more
+  factor in `PELUANG`.
+- Most things can be done once a year (`s.done`): study, a club, working hard, each job
+  application, each activity, time with each person, looking for a partner, planning a child.
+- Death from poor health or old age (from 70: 1.5% a year, growing 9% a year, about 8% at 90
+  and 20% at 100, `OLD_AGE`, before habits; at the latest 110). The body declines from 50, and
+  only gently more from 65. A child's sudden death is rarer (`SUDDEN_CHANCE`). The
+  estate (net worth less 10%, or 2% with a wasiat and hibah made from 55) is shared by the children, and the player may carry on as one of
+  them (`continueAs`), the next generation: siblings, both parents (the other parent is the
+  husband or wife now, or else the last one, late or divorced) and the share come along. A married heir also brings their spouse and their children.
+- Grown children live lives of their own (`childLife`, `KIN`). From 24 to 40 a child may marry
+  (13% a year), always within the family's own ethnicity. Until 42 a married child may have
+  children (24% a year) up to a number settled at the wedding (`cucuWant`): none 40%, one 45%,
+  two 15%, never more. The diary notes each menantu and cucu, and the Keluarga tab
+  shows a child's spouse and how many children they have. The events about in-laws and
+  grandchildren wait for these: raya at the mentua's (`raya-sunyi`) needs a married child, and
+  names them; a grandchild at the weekend (`jaga-cucu`) and the diary's "Cucu datang melawat"
+  need a grandchild; stories of the old days (`kisah-zaman-muda`) need two grandchildren aged 5
+  or more.
+- The life is saved on the phone after every change (`hidup.save` in localStorage). It writes
+  `arked.game.simulasi-hidup.lastPlayedAt` for the hub's Sambung bermain card. No Cabaran
+  Harian.
+- A life is a round. When it ends, its points (`lifeScore`, `SCORE` in `life.js`) are shown on
+  the memorial, part by part, and sent once to the Papan Markah with the player's profile:
+  Umur (12 a year, to 1,200 at 100), Pendidikan (20 an SPM A, 300 a degree, 100 a Dean's award, to
+  900), Kerjaya (the best post's monthly pay / 6, to 2,000), Harta (RM4,000 of the estate a
+  point, to 3,000), Keluarga (200 married, 150 a child up to six), Nama baik (karma over 50, 20 a point, to 1,000;
+  karma drifts back towards 50 a little each year, so a good name needs keeping) and
+  Kebahagiaan (happiness over 40, to 500) and Takdir (100 a step of the highest future reached, to 300);
+  bankruptcy (−500), a police record (−300), an Ah Long debt (−300) and each step of a dark
+  future (−200) cost points, never below 0. Each generation that carries the family on multiplies its
+  own life's points: × 1.25 for Generasi 2, × 1.5 for 3, up to × 3 from 9 (`SCORE_MAX`,
+  30,000, the hub's limit). The memorial also shows the family's total over its generations (`legacy`, carried
+  by `continueAs`). In a simulation of 300 played families, a first life scores about 4,400
+  (2,800 to 5,800); a family that reaches Generasi 6 about 44,000 in all.
+- The round's seconds are the time spent playing that life (taps on the game screen; a gap over
+  a minute, or a hidden page, is left out). No profile yet: the memorial offers to set one and
+  sends then; a failed send has Cuba semula. A round not yet sent waits on the phone
+  (`hidup.unsent`, up to 20, oldest first, one every 11 s) until the hub has it. Each round has
+  its own id (`p_round_id`), so one sent twice is recorded once, and the family's id
+  (`p_chain_id`, `lineId`), so the hub checks its points against the whole family's play time:
+  an heir who dies at the first tap still counts. A hub without that check refuses such a round;
+  it then goes once more capped at its seconds × 1,000, and the memorial says so. A save from
+  before scores: an ended life scores nothing; a living one counts two seconds a year already
+  played.
+- The people and events are made up; universities are real, other places generic (no brands).
+- Rules in `simulasi-hidup/js/life.js` (pure, with the randomness passed in), unit-tested with a
+  seeded generator, including 60 whole lives (`simulasi-hidup/tests/`).
+- Plug-ins: the engine (`life.js`) only runs lists, so new content is a new object in one of
+  them, with no change to the engine:
+  - an event: `js/events.js` (`EVENTS`; ages, `when`, `weight`, three or four choices that
+    each move a stat; the `title`, the `text` and a choice's `label` may be `(s) => words` when they depend on the life (a price, or who is in
+    it: an event never speaks of children, a partner or siblings the life does not have); `parents` (`ibu`, `bapa`, `both`,
+    `any`) when its words have the mother or father in them, so it comes only while they are
+    alive: a legacy life can start without its late mother);
+  - an activity: `js/aktiviti.js` (`ACTIVITIES`; its tab group from `ACTIVITY_GROUPS`, its
+    hidden `kind` from `ACTIVITY_KINDS`; hints plain, with no benefit or risk; `cost` for the year
+    and `freq`, how often in it);
+  - a kesan-akibat rule (something that comes due in a year: ages, `when`, `chance`, `once`,
+    `do`) or a change to the old-age chance (`PANJANG_UMUR`): `js/kesan.js`;
+  - a habit (shown on the Pemantau gaya hidup at once, as its level only: a bar and a
+    word (Baik/Sederhana/Lemah, or Terkawal/Berhati-hati/Bahaya), by `warn`; `start`, `drift`, `warn`): `HABITS` in
+    `js/data.js`;
+  - an illness (`habitRisk` for the habits that bring it; `stages` and `signs` for one that
+    creeps up): `DISEASES` in `js/data.js`.
+  - a future (takdir): `js/takdir.js`, a track in `TRACKS` if it needs a new tendency, an
+    entry in `DESTINIES`, three `step()` events in `TAKDIR_EVENTS`, its risks in
+    `TAKDIR_KESAN`, and its posts in `JOBS` (`destiny`);
+  - a criterion for a yes or a no (a university, an interview, love, a proposal): a factor in
+    `PELUANG` in `js/peluang.js` (`when`, `times`, and `why` when it lowers the chance).
+  - a diary line for a quiet year: `AMBIENT` in `js/data.js` (ages, `when`; `once` for a
+    milestone such as the first word, written once and in its years). A line is not written
+    again within `AMBIENT_MEMORY` quiet years.
+
+  Every change goes through one set of helpers (`h`, `helpers` in `life.js`): `h.stat`,
+  `h.habit`, `h.money`, `h.bill`, `h.karma`, `h.log`, `h.chance`, `h.int`, `h.pick`,
+  `h.diagnose`, `h.checkUp`, `h.fatal` (the life ends after the event, activity or year), and
+  more; a new kind of change is added there once. The "plug-ins" tests check every entry of
+  every list (unique ids, its fields, that it runs, and that each `h.<name>` it calls exists),
+  so a new one is tested without a new test.
 
 ## Guru Vokal
 

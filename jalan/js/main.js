@@ -81,7 +81,9 @@ let lastResult = null;
 let rafId = 0;
 let toastTimer = 0;
 let view = { w: 300, h: 300, dpr: 1 };
-const input = { left: false, right: false, jump: false };
+// jumpQueued: a jump press not yet seen by a step. A quick tap on a phone can land and lift
+// between two frames; it still jumps.
+const input = { left: false, right: false, jump: false, jumpQueued: false };
 
 // ---------- helpers ----------
 
@@ -370,7 +372,8 @@ function loop(ts) {
       game.acc -= DT;
       game.levelTime += DT;
       game.totalTime += DT;
-      const jumpPressed = input.jump && !game.prevJump;
+      const jumpPressed = (input.jump && !game.prevJump) || input.jumpQueued;
+      input.jumpQueued = false;
       game.prevJump = input.jump;
       for (const e of step(game.s, { ...input, jumpPressed })) onEvent(e);
     }
@@ -443,7 +446,7 @@ function onEvent(e) {
       // A cross where it happened, kept through every try at this level.
       fx.marks.push({ x: cx, y: Math.min(10, s.y + PLAYER.h) });
       // Keep a held direction through the death (a thumb still on ▶ carries on); only the jump lets go.
-      input.jump = false;
+      input.jump = input.jumpQueued = false;
       document.querySelector('.jl-pad[data-key="jump"]')?.classList.remove('on');
       playSound('die');
       appsWargaHaptic('notification', 'error');
@@ -621,7 +624,7 @@ function renderLives() {
 // ---------- controls ----------
 
 function releaseAll() {
-  input.left = input.right = input.jump = false;
+  input.left = input.right = input.jump = input.jumpQueued = false;
   for (const b of document.querySelectorAll('.jl-pad.on')) b.classList.remove('on');
 }
 
@@ -629,6 +632,7 @@ function initPads() {
   for (const b of document.querySelectorAll('.jl-pad')) {
     const key = b.dataset.key;
     const set = (on) => {
+      if (key === 'jump' && on && !input.jump) input.jumpQueued = true;
       input[key] = on;
       b.classList.toggle('on', on);
     };
@@ -657,6 +661,7 @@ function onKey(e, down) {
   if (k && !(e.key === ' ' && e.target.closest?.('button'))) {
     e.preventDefault();
     if (down && game.phase === 'ready') start();
+    if (k === 'jump' && down && !input.jump) input.jumpQueued = true;
     input[k] = down;
     document.querySelector(`.jl-pad[data-key="${k}"]`)?.classList.toggle('on', down);
   } else if (down && (e.key === 'p' || e.key === 'P' || e.key === 'Escape')) {

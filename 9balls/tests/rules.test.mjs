@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BALL_R, PLAY_LEFT, PLAY_RIGHT, PLAY_TOP, PLAY_BOTTOM, TOP_SPOT, HEAD_STRING_Y, POCKETS, AI_LEVELS,
-  rack, lowestBall, cueBall, newShot, strike, tick, moving, judge, spotBall, validPlacement, returnCueBall,
+  RACK_NUDGE, rack, lowestBall, cueBall, newShot, strike, tick, moving, judge, spotBall, validPlacement, returnCueBall,
   simulate, planShot, placeCueForAI, roundPoints, aimRay, tracePath, planSafety, planPushOut, acceptPush,
   bestShotScore,
 } from '../js/rules.js';
@@ -19,12 +19,21 @@ test('the rack: 10 balls, the 1 at the front, the 9 in the middle, none touching
   assert.deepEqual(balls.map((x) => x.id).sort((p, q) => p - q), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
   const one = balls.find((x) => x.id === 1), nine = balls.find((x) => x.id === 9);
   assert.equal(one.y, Math.max(...balls.filter((x) => x.id).map((x) => x.y))); // nearest the cue ball
-  assert.ok(Math.abs(nine.x - TOP_SPOT.x) < 0.01);
+  assert.ok(Math.abs(nine.x - TOP_SPOT.x) <= RACK_NUDGE);
   for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) {
     assert.ok(Math.hypot(balls[i].x - balls[j].x, balls[i].y - balls[j].y) >= BALL_R * 2, 'no overlap');
   }
   assert.ok(cueBall(balls).y > HEAD_STRING_Y);
   assert.equal(lowestBall(balls).id, 1);
+});
+
+test('the rack is nudged, so one fixed break (as key presses set it) does not replay: no repeatable golden break', () => {
+  // Aim 0.05 left of straight, 95% power, low spin: on a perfect rack this sank the 9 every time.
+  const racks = [1, 2, 3, 4, 5, 6, 7, 8].map((s) => rack(seeded(s)));
+  assert.ok(racks.some((r) => r[5].x !== racks[0][5].x), 'racks differ');
+  let golden = 0;
+  for (let s = 1; s <= 40; s++) if (judge(simulate(rack(seeded(s)), -Math.PI / 2 - 0.05, 0.95, 4000, { x: 0, y: -1 }).shot, true).golden) golden++;
+  assert.ok(golden <= 8, `golden on ${golden} of 40 racks`);
 });
 
 test('a struck ball slows to a stop and never leaves the table, whatever the angle', () => {
@@ -256,17 +265,21 @@ test('push-out: anything goes but a scratch; nothing potted counts; the 9 comes 
 
 test('a safety is always legal, and leaves a worse shot than the table had', () => {
   const random = seeded(5);
+  let found = 0;
   for (let k = 0; k < 4; k++) {
     const balls = simulate(rack(seeded(20 + k)), -Math.PI / 2, 0.94).balls; // after a break
     const cue = cueBall(balls);
     if (cue.pocketed) continue;
+    // Now and then (the racks differ) no soft shot at the target is legal: planShot then goes for the pot.
     const safe = planSafety(balls, 'susah', random);
-    assert.ok(safe, 'found one');
+    if (!safe) continue;
+    found++;
     const after = simulate(balls, safe.angle, safe.power);
     const v = judge(after.shot);
     assert.equal(v.foul, null, `layout ${k}`);
     if (!v.keepTurn) assert.ok(bestShotScore(after.balls) <= Math.max(bestShotScore(balls), 100), `layout ${k}`);
   }
+  assert.ok(found >= 2, `a safety in ${found} of 4 layouts`);
 });
 
 test('a push-out never scratches; the AI hands a bad push back and plays a good one', () => {

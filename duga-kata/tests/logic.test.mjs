@@ -9,6 +9,8 @@ import {
   dailyAnswer,
   puzzleNumber,
   randomAnswer,
+  upcomingDailies,
+  SPOILER_DAYS,
   emojiGrid,
   MAX_GUESSES,
 } from '../js/logic.js';
@@ -124,6 +126,23 @@ test('puzzle numbers count from launch day', () => {
 test('random answers avoid the word just played', () => {
   const rng = mulberry32(7);
   for (let i = 0; i < 50; i++) assert.notEqual(randomAnswer(rng, 'BBBBB', ['AAAAA', 'BBBBB']), 'BBBBB');
+});
+
+test('Main Bebas never gives today\'s daily word or the next 30 days\'', () => {
+  const date = '2026-12-04';
+  const upcoming = upcomingDailies(date);
+  assert.ok(upcoming.has(dailyAnswer(date)));
+  assert.ok(upcoming.has(dailyAnswer('2027-01-03')), 'the 30th day after');
+  assert.equal(upcoming.size, SPOILER_DAYS + 1);
+  const rng = mulberry32(11);
+  for (let i = 0; i < 2000; i++) assert.ok(!upcoming.has(randomAnswer(rng, null, undefined, upcoming)));
+});
+
+test('random answers fall back when everything is excluded', () => {
+  const rng = mulberry32(3);
+  const answers = ['AAAAA', 'BBBBB'];
+  assert.equal(randomAnswer(rng, 'AAAAA', answers, new Set(answers)), 'BBBBB');
+  assert.equal(randomAnswer(rng, null, ['AAAAA'], new Set(['AAAAA'])), 'AAAAA');
 });
 
 test('emoji grid has one row per guess', () => {

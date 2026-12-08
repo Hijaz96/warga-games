@@ -14,7 +14,9 @@ import { dirname, join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const GAMES = ['teka-kata', 'ular', 'duga-kata', 'kejar-lapan', '2048', 'blok', 'memori', 'congkak', '9balls', 'pemadam', 'congak', 'letup-letup', 'jalan', 'lif', 'uji-minda', 'raja-ping-pong', 'bina-kata', 'sudoku', 'karom', 'guru-vokal'];
+export const GAMES = ['teka-kata', 'ular', 'duga-kata', 'kejar-lapan', '2048', 'blok', 'memori', 'congkak', '9balls', 'pemadam', 'congak', 'letup-letup', 'jalan', 'lif', 'uji-minda', 'raja-ping-pong', 'bina-kata', 'sudoku', 'karom', 'teka-negara', 'gerai', 'huffaz-cilik', 'simulasi-hidup', 'guru-vokal'];
+// Games with no scores (no Papan Markah): kit.test.mjs doesn't look for the shared board in them.
+export const UNSCORED = [];
 // Files the hub doesn't prefetch: too big to fetch on the chance the game is played.
 const PREFETCH_MAX_BYTES = 150_000;
 const START = '<!-- modulepreload:start (tools/preload.mjs) -->';

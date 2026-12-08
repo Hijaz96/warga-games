@@ -8,6 +8,7 @@ import {
   applyProgress,
   filledIndices,
   dailyIndex,
+  upcomingDailies,
   MAX_MISTAKES,
 } from './game.js';
 import { mulberry32, hashString, randomSeed, todayKL } from '../../shared/rng.js';
@@ -25,7 +26,8 @@ import { initTouchButtons } from '../../shared/touch-buttons.js';
 const $ = (sel) => document.querySelector(sel);
 // The profile is shared with Arked Warga and its other games (js/shared-store.js); the rest is
 // Teka Kata's own. 'tk.profile' is where the profile was kept before Arked Warga.
-const K = { daily: 'tk.daily', stats: 'tk.stats', seen: 'tk.freeSeen' };
+// solved: ids of phrases solved on this device (either mode); a Main Bebas repeat scores less.
+const K = { daily: 'tk.daily', stats: 'tk.stats', seen: 'tk.freeSeen', solved: 'tk.solved' };
 const GAME_ID = 'teka-kata';
 const board = createBoard({ game: GAME_ID, subtitles: { daily: (date) => `Jumlah hari ini · ${formatDateMs(date)}` } }); // Papan Markah (shared/board.js)
 const PROGRESS_KEY = gameKey(GAME_ID);
@@ -219,12 +221,28 @@ function startDaily() {
   recordProgress({ date, status: 'playing' });
 }
 
+/**
+ * Phrases solved on this device. Before it was kept, the free phrases seen stood for it (a lost
+ * one is taken off that list), so the first call starts it from those.
+ */
+function solvedIds() {
+  let solved = store.get(K.solved, null);
+  if (!Array.isArray(solved)) {
+    solved = store.get(K.seen, []);
+    store.set(K.solved, solved);
+  }
+  return solved;
+}
+
+/** A Main Bebas phrase: none of the coming dailies, and ones not yet seen first. */
 function pickFreePhrase() {
+  const upcoming = upcomingDailies(todayKL(), PHRASES.length);
+  const allowed = PHRASES.filter((p, i) => !upcoming.has(i));
   let seen = store.get(K.seen, []);
-  let pool = PHRASES.filter((p) => !seen.includes(p.id));
+  let pool = allowed.filter((p) => !seen.includes(p.id));
   if (!pool.length) {
     seen = [];
-    pool = PHRASES;
+    pool = allowed;
   }
   const phrase = pool[Math.floor(Math.random() * pool.length)];
   store.set(K.seen, [...seen, phrase.id]);
@@ -232,9 +250,11 @@ function pickFreePhrase() {
 }
 
 function startFree() {
+  const solved = solvedIds(); // before picking, which marks the phrase seen
   const phrase = pickFreePhrase();
   const state = createPuzzle(phrase.text, mulberry32(randomSeed()));
-  session = { mode: 'free', date: todayKL(), phrase, state, startedAt: Date.now() };
+  const repeat = solved.includes(phrase.id);
+  session = { mode: 'free', date: todayKL(), phrase, state, startedAt: Date.now(), repeat };
   beginSession();
   recordProgress();
 }
@@ -242,7 +262,7 @@ function startFree() {
 function beginSession() {
   show('game');
   $('#game-mode').textContent = modeLabel(session.mode);
-  $('#game-cat').textContent = `Kategori: ${CATEGORIES[session.phrase.cat] ?? ''}`;
+  $('#game-cat').textContent = `Kategori: ${CATEGORIES[session.phrase.cat] ?? ''}${session.repeat ? ' · Pernah diselesaikan' : ''}`;
   view.mount(session.state);
   renderDots();
   startTimer();
@@ -310,7 +330,7 @@ async function finish() {
   stopTimer();
   const s = session;
   s.finishing = true;
-  const { state, phrase, mode, date } = s;
+  const { state, phrase, mode, date, repeat = false } = s;
   const won = state.status === 'won';
   const seconds = elapsedSeconds();
   const result = {
@@ -324,13 +344,18 @@ async function finish() {
     seconds,
     mistakes: state.mistakes,
     hidden: state.hiddenCount,
-    score: won ? computeScore(state.hiddenCount, seconds, state.mistakes) : 0,
+    repeat,
+    score: won ? computeScore(state.hiddenCount, seconds, state.mistakes, { repeat }) : 0,
     submit: { status: won ? 'pending' : 'skipped' },
   };
   lastResult = result;
   saveResult(result);
   recordStats(result);
   recordProgress(mode === 'daily' ? { date, status: 'done', won, score: result.score } : undefined);
+  if (won) {
+    const solved = solvedIds();
+    if (!solved.includes(phrase.id)) store.set(K.solved, [...solved, phrase.id]);
+  }
   // The answer stays secret on a loss, so let that phrase come up again in free play.
   if (!won && mode === 'free') store.set(K.seen, store.get(K.seen, []).filter((id) => id !== phrase.id));
   $('#timer').textContent = formatTime(seconds);
@@ -364,7 +389,8 @@ function renderResult() {
   $('#res-badge').textContent = r.won ? '🎉' : '💔';
   $('#res-title').textContent = r.won ? 'Tahniah!' : 'Cuba Lagi';
   $('#res-mode').textContent =
-    r.mode === 'daily' ? `Cabaran Harian · ${formatDateMs(r.date)}` : 'Main Bebas';
+    r.mode === 'daily' ? `Cabaran Harian · ${formatDateMs(r.date)}`
+      : r.repeat ? 'Main Bebas · pernah diselesaikan: 10 mata sehuruf' : 'Main Bebas';
   // A lost round keeps the answer secret; the fact is hidden too since it can give the phrase away.
   $('#res-phrase').textContent = r.won ? r.text : 'Jawapan dirahsiakan';
   $('#res-fact').textContent = r.won ? r.fact : 'Cuba frasa lain dan pecahkan kodnya!';

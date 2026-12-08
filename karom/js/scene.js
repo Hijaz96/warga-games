@@ -21,9 +21,11 @@ const MOVE_PX = 6;
 // Pressing the striker: a move this far (px) decides it. Mostly along the baseline, the striker
 // slides; any other way, it aims. Held still this long (ms), it is picked up to slide.
 const DECIDE_PX = 10, HOLD_MS = 380;
-// A piece going into a pocket: seconds to glide over the hole, to drop to its bottom, and to lie
-// there before it goes; and how far it tips (radians) as it drops.
-const SINK = { glide: 0.14, fall: 0.2, rest: 0.08, tip: 0.45 };
+// A piece going into a pocket. It goes over the edge the way it was moving, tips down on the
+// hole's side as it loses the rim, and drops: `g` (units/s², slowed from life so the drop reads
+// on screen, about 0.17 s), `drag` how fast the rim and the pocket's wall take its speed away,
+// `tip` the most it leans (radians), `rest` seconds at the bottom before it goes.
+const SINK = { g: 34, drag: 7, tip: 0.85, rest: 0.12 };
 // A weaker phone (little memory or few cores, where the browser says): a smaller shadow map, fewer
 // pixels and a slower pulse round the striker, so it stays smooth and cool.
 const LOW = (navigator.deviceMemory ?? 8) <= 4 || (navigator.hardwareConcurrency ?? 8) <= 4;
@@ -450,8 +452,11 @@ function makeBoard() {
 
 // ---------- the pieces ----------
 
+// edge: a darker band round the face's rim (the bevel), for a man as pale as the plywood. Seen
+// from straight above the lamp is behind the camera and each shadow sits right under its piece,
+// so nothing else outlines a White man on the board; the band and darker grooves do.
 const LOOK = {
-  [WHITE]: { body: 0xf3ead6, ring: 0xc9ab7c },
+  [WHITE]: { body: 0xfbf7ee, ring: 0xa9824f, edge: 0x8a6438 },
   [BLACK]: { body: 0x2a2622, ring: 0x6b625a },
   [QUEEN]: { body: 0xc8231c, ring: 0xf3c94e },
   [STRIKER]: { body: 0xf5ecd7, ring: 0x2f6fc0 },
@@ -476,7 +481,16 @@ function makePiece(kind) {
     group.add(ring);
   }
   // Polished in 3D; from above (the lamp behind the camera) matte, or their faces glare white.
-  group.userData = { h, mat, gloss: [[mat, striker ? 0.2 : 0.34, 0.8], [ringMat, 0.4, 0.85]] };
+  const gloss = [[mat, striker ? 0.2 : 0.34, 0.8], [ringMat, 0.4, 0.85]];
+  if (look.edge) {
+    const edgeMat = new THREE.MeshStandardMaterial({ color: look.edge, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -1 });
+    const edge = new THREE.Mesh(new THREE.RingGeometry(r * 0.88, r, 40), edgeMat);
+    edge.rotation.x = -Math.PI / 2;
+    edge.position.y = h / 2 + 0.002;
+    group.add(edge);
+    gloss.push([edgeMat, 0.45, 0.85]);
+  }
+  group.userData = { h, mat, gloss };
   return group;
 }
 
@@ -750,19 +764,35 @@ export function createScene(stage, opts) {
     last = now;
     onFrame(dt);
     if (aimCamera(1 - Math.exp(-dt * 5))) dirty = true;
-    // A piece going in: it glides on over the hole to its middle (it was counted in when its
-    // centre crossed the rim, still mostly on the board), and as it clears the edge it drops,
-    // faster and faster, tipping over the way it was going, to the bottom of the pocket.
+    // A piece going in (it lost the rim's support: rules.js dropRadius). It carries on the way it
+    // was going, slowing, tips down on the hole's side and drops, faster and faster; as it goes
+    // down it slides off the rim into the hole (the deeper, the further in it must be, so at the
+    // bottom it lies inside the pocket's wall), never pulled sideways to the middle.
     for (const [m, s] of sinking) {
       s.t += dt;
-      const glide = Math.min(1, s.t / SINK.glide);
-      const ease = 1 - (1 - glide) ** 2;
-      m.position.x = s.fromX + (s.x - s.fromX) * ease;
-      m.position.z = s.fromZ + (s.z - s.fromZ) * ease;
-      const fall = Math.max(0, Math.min(1, (s.t - SINK.glide * 0.55) / SINK.fall));
-      m.position.y = m.userData.h / 2 - fall * fall * (POCKET_DEPTH - 0.01);
-      m.rotation.set(s.tipX * fall, 0, s.tipZ * fall);
-      if (s.t >= SINK.glide * 0.55 + SINK.fall + SINK.rest) { m.visible = false; m.rotation.set(0, 0, 0); sinking.delete(m); }
+      const slow = Math.exp(-SINK.drag * dt);
+      s.vx *= slow;
+      s.vz *= slow;
+      s.x += s.vx * dt;
+      s.z += s.vz * dt;
+      const depth = POCKET_DEPTH - 0.01;
+      const drop = Math.min(depth, 0.5 * SINK.g * s.t * s.t);
+      const f = drop / depth;
+      const ox = s.x - s.px, oz = s.z - s.pz, d = Math.hypot(ox, oz);
+      const room = s.d0 + (Math.max(0, POCKET_R - s.r) - s.d0) * f; // how far from the middle it can be now
+      if (d > room && d > 1e-6) {
+        const ux = ox / d, uz = oz / d;
+        s.x = s.px + ux * room;
+        s.z = s.pz + uz * room;
+        const out = s.vx * ux + s.vz * uz; // the pocket's wall takes the outward speed
+        if (out > 0) { s.vx -= out * ux; s.vz -= out * uz; }
+      }
+      m.position.set(s.x, m.userData.h / 2 - drop, s.z);
+      // It leans down towards the hole, most as it goes over, settling a little at the bottom.
+      const lean = SINK.tip * Math.sin(Math.min(1, f * 1.4) * Math.PI * 0.6);
+      m.rotation.set(s.lx * lean, 0, s.lz * lean);
+      if (f >= 1) s.rested = (s.rested ?? 0) + dt;
+      if (s.rested >= SINK.rest) { m.visible = false; m.rotation.set(0, 0, 0); sinking.delete(m); }
       dirty = true;
     }
     if (turnRing.visible) {
@@ -788,10 +818,18 @@ export function createScene(stage, opts) {
       const m = meshes[i];
       if (b.in) {
         if (m.visible && !sinking.has(m)) {
-          // From where it was last drawn to the pocket's middle (b.x, b.z); it tips that way.
-          const fromX = m.position.x, fromZ = m.position.z;
-          const dx = b.x - fromX, dz = b.z - fromZ, d = Math.hypot(dx, dz) || 1;
-          sinking.set(m, { t: 0, x: b.x, z: b.z, fromX, fromZ, tipX: (dz / d) * SINK.tip, tipZ: (-dx / d) * SINK.tip });
+          // From where it went over the edge (b.x, b.z), at the speed it had (b.vx, b.vz).
+          const p = POCKETS.reduce((a, q) => (Math.hypot(q.x - b.x, q.z - b.z) < Math.hypot(a.x - b.x, a.z - b.z) ? q : a));
+          const dx = p.x - b.x, dz = p.z - b.z, d0 = Math.hypot(dx, dz);
+          // It leans down on the hole's side: towards the pocket's middle, and the way it moves.
+          let hx = (d0 ? dx / d0 : 0) + b.vx * 0.04, hz = (d0 ? dz / d0 : 0) + b.vz * 0.04;
+          const hl = Math.hypot(hx, hz) || 1;
+          hx /= hl;
+          hz /= hl;
+          sinking.set(m, {
+            t: 0, x: b.x, z: b.z, vx: b.vx || 0, vz: b.vz || 0, px: p.x, pz: p.z, d0, r: b.r,
+            lx: hz, lz: -hx, // the axis it turns about, square to that lean
+          });
         }
         return;
       }

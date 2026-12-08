@@ -176,6 +176,7 @@ html.from-arked .profile-chip {
   padding-right: 0;
   padding-bottom: 0;
   overflow: hidden;
+  overflow: visible clip; /* the keyboard's colour reaches the sides (base.css) */
 }
 
 .screen-game .bar,

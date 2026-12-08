@@ -10,6 +10,38 @@ test('2048 merges equal tiles once and accumulates points', () => {
   assert.equal(game.board.filter(Boolean).length, 2);
 });
 
+test('2048 saved and restored carries on exactly, the same tiles coming next', () => {
+  const play = (game, n) => { const dirs = ['left', 'down', 'right', 'up']; for (let k = 0; k < n && !game.over; k++) dirs.some((d) => game.move(d)); };
+  const a = new Game2048(7);
+  play(a, 40);
+  const saved = JSON.parse(JSON.stringify(a.save()));
+  const b = Game2048.restore(saved);
+  assert.deepEqual(b.save(), a.save());
+  play(a, 60);
+  play(b, 60);
+  assert.deepEqual(b.save(), a.save());
+  for (const bad of [null, {}, { ...saved, board: [1, 2] }, { ...saved, score: -1 }, { ...saved, rng: 'x' }]) assert.equal(Game2048.restore(bad), null);
+});
+
+test('Susun Blok saved and restored carries on exactly, the same pieces coming next', () => {
+  const play = (game, n) => {
+    for (let k = 0; k < n && !game.over; k++) {
+      let done = false;
+      for (let p = 0; p < 3 && !done; p++) for (let i = 0; i < 64 && !done; i++) done = game.place(p, Math.floor(i / 8), i % 8);
+    }
+  };
+  const a = new BlockGame(11);
+  play(a, 25);
+  a.tray[1] = undefined; // a used piece, as the page leaves it
+  const saved = JSON.parse(JSON.stringify(a.save()));
+  const b = BlockGame.restore(saved);
+  assert.deepEqual(b.save(), a.save());
+  play(a, 80);
+  play(b, 80);
+  assert.deepEqual(b.save(), a.save());
+  for (const bad of [null, {}, { ...saved, board: [1] }, { ...saved, tray: [[[9, 9]], null, null] }, { ...saved, score: -5 }]) assert.equal(BlockGame.restore(bad), null);
+});
+
 test('block game places a piece, clears a line and rejects overlap', () => {
   const game = new BlockGame(1);
   game.board.fill(0);

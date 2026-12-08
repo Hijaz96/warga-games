@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Hikayat Warga</title>
+  <meta name="description" content="Jalani satu kehidupan di Malaysia, tahun demi tahun: sekolah, SPM, universiti, kerjaya, keluarga dan legasi untuk generasi seterusnya.">
+  <meta name="theme-color" content="#1f4fa8">
+  <script src="../shared/theme-boot.js"></script>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="css/hidup.css">
+  <!-- modulepreload:start (tools/preload.mjs) -->
+  <link rel="modulepreload" href="js/life.js">
+  <link rel="modulepreload" href="js/data.js">
+  <link rel="modulepreload" href="js/events.js">
+  <link rel="modulepreload" href="js/takdir.js">
+  <link rel="modulepreload" href="js/aktiviti.js">
+  <link rel="modulepreload" href="js/kesan.js">
+  <link rel="modulepreload" href="js/peluang.js">
+  <link rel="modulepreload" href="js/art.js">
+  <link rel="modulepreload" href="../shared/appswarga.js">
+  <link rel="modulepreload" href="../shared/arked-link.js">
+  <link rel="modulepreload" href="../shared/shared-store.js">
+  <link rel="modulepreload" href="../shared/select.js">
+  <link rel="modulepreload" href="../shared/reload.js">
+  <link rel="modulepreload" href="../shared/profile.js">
+  <link rel="modulepreload" href="../shared/profile-options.js">
+  <link rel="modulepreload" href="../shared/uuid.js">
+  <link rel="modulepreload" href="../shared/account.js">
+  <link rel="modulepreload" href="../shared/config.js">
+  <link rel="modulepreload" href="../shared/leaderboard.js">
+  <link rel="modulepreload" href="../shared/board.js">
+  <link rel="modulepreload" href="../shared/rng.js">
+  <link rel="modulepreload" href="js/sound.js">
+  <!-- modulepreload:end -->
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-screen="home">
+  <div id="app">
+    <!-- Laman utama -->
+    <section id="screen-home" class="screen screen-home">
+      <header class="home-head">
+        <!-- Only when opened from Arked Warga (html.from-arked): back to the game hub. -->
+        <button type="button" class="icon-btn" id="btn-hub" aria-label="Kembali ke Arked Warga">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="profile-chip" id="profile-chip">
+          <span class="avatar" id="chip-avatar" aria-hidden="true">?</span>
+          <span class="chip-text">
+            <strong id="chip-name">Tetapkan profil</strong>
+            <small id="chip-meta">Nama, kategori &amp; kampus</small>
+          </span>
+        </button>
+        <div class="head-actions">
+          <button type="button" class="icon-btn" id="btn-help" aria-label="Cara bermain">?</button>
+          <!-- Only inside AppsWarga, unless opened from Arked Warga: leaves the webapp. -->
+          <button type="button" class="icon-btn" id="btn-close-app" aria-label="Tutup permainan">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="sh-brand">
+        <img src="icon.svg" alt="" width="84" height="84">
+        <h1>Hikayat Warga</h1>
+        <p>Satu kehidupan, tahun demi tahun. Sekolah, SPM, universiti, kerjaya, keluarga, dan legasi untuk anak cucu.</p>
+      </div>
+
+      <!-- The saved life, if any: its card and Sambung. -->
+      <article class="sh-saved" id="saved" hidden>
+        <div class="sh-saved-pic" id="saved-pic"></div>
+        <div class="sh-saved-text">
+          <span class="tag" id="saved-tag">Generasi 1</span>
+          <strong id="saved-name"></strong>
+          <small id="saved-meta"></small>
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-continue">Sambung</button>
+      </article>
+
+      <div class="sh-settings" role="group" aria-label="Tetapan">
+        <button type="button" class="switch-row" id="set-sound" role="switch" aria-checked="true">
+          <span class="switch-text">
+            <strong>Bunyi</strong>
+            <small id="set-sound-hint">Kesan bunyi</small>
+          </span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <button type="button" class="btn btn-gold btn-wide" id="btn-new">Hidup Baharu</button>
+      <button type="button" class="btn btn-ghost btn-wide" id="btn-board">Papan Markah</button>
+
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.4. Ketik untuk muat semula permainan.">Versi 1.4</button>
+    </section>
+
+    <!-- Permainan -->
+    <section id="screen-game" class="screen screen-game" hidden>
+      <header class="sh-bar">
+        <button type="button" class="icon-btn" id="btn-home" aria-label="Kembali ke laman utama">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <span class="sh-bar-title">Hikayat Warga</span>
+        <button type="button" class="icon-btn" id="btn-help-2" aria-label="Cara bermain">?</button>
+      </header>
+
+      <!-- The identity card: who this is, now. -->
+      <article class="sh-card" id="card" aria-label="Kad watak">
+        <div class="sh-card-head"><span>Kad Warga</span><b id="card-gen">Gen 1</b></div>
+        <div class="sh-card-body">
+          <div class="sh-card-pic" id="card-pic"></div>
+          <dl class="sh-card-fields">
+            <div class="wide"><dt>Nama</dt><dd id="card-name"></dd></div>
+            <div><dt>Umur</dt><dd id="card-age"></dd></div>
+            <div><dt>Negeri</dt><dd id="card-state"></dd></div>
+            <div><dt>Status</dt><dd id="card-status"></dd></div>
+            <div><dt>Wang</dt><dd id="card-money"></dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <div class="sh-stats" id="stats" role="group" aria-label="Statistik"></div>
+
+      <nav class="sh-tabs" role="tablist" aria-label="Bahagian">
+        <button type="button" role="tab" data-tab="hidup" aria-selected="true"></button>
+        <button type="button" role="tab" data-tab="kerjaya" aria-selected="false"></button>
+        <button type="button" role="tab" data-tab="aset" aria-selected="false"></button>
+        <button type="button" role="tab" data-tab="keluarga" aria-selected="false"></button>
+        <button type="button" role="tab" data-tab="aktiviti" aria-selected="false"></button>
+      </nav>
+
+      <div class="sh-panel" id="panel" role="tabpanel" tabindex="-1"></div>
+
+      <!-- Next year: a page torn off the calendar. -->
+      <footer class="sh-foot">
+        <button type="button" class="sh-next" id="btn-next">
+          <span class="sh-cal" aria-hidden="true"><i></i><b id="next-year">2027</b><small>Tahun</small></span>
+          <span class="sh-next-text"><strong id="next-label">Tahun Depan</strong><small id="next-sub">Umur 1</small></span>
+          <span class="sh-next-arrow" aria-hidden="true"></span>
+        </button>
+      </footer>
+
+      <!-- A question of the year, the SPM offer letter, or the end of a life: over the game. -->
+      <div class="sh-overlay" id="overlay" hidden>
+        <div class="sh-doc" id="doc" role="dialog" aria-modal="true" aria-labelledby="doc-title"></div>
+      </div>
+
+      <!-- Waiting for a result (an interview, SPM, a draw): a short pause before the answer. -->
+      <div class="sh-suspense" id="suspense" hidden>
+        <div class="sh-suspense-card" role="status" aria-live="polite">
+          <span class="sh-suspense-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <p id="suspense-text"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Papan markah -->
+    <section id="screen-board" class="screen screen-board" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="btn-board-back" aria-label="Kembali">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid"><span class="bar-title">Papan Markah</span><span class="bar-sub" id="board-sub"></span></div>
+        <button type="button" class="icon-btn" id="btn-board-refresh" aria-label="Muat semula">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="daily" aria-selected="true">Hari Ini</button>
+        <button type="button" role="tab" data-tab="alltime" aria-selected="false">Keseluruhan</button>
+        <button type="button" role="tab" data-tab="campus" aria-selected="false">Kampus</button>
+      </div>
+      <div class="lb-body" id="lb-body" role="tabpanel"></div>
+    </section>
+  </div>
+
+  <!-- Profil -->
+  <dialog id="dlg-profile" class="dialog">
+    <form id="profile-form" method="dialog" novalidate>
+      <h2>Profil Pemain</h2>
+      <p class="muted">Digunakan dalam semua permainan dan papan markah.</p>
+      <label class="field">
+        <span>Nama panggilan</span>
+        <input id="pf-name" name="nickname" maxlength="20" required autocomplete="nickname" placeholder="cth. Siti_FSKM">
+      </label>
+      <label class="field">
+        <span>Kategori</span>
+        <span class="select-wrap"><select id="pf-type" name="user_type" required aria-describedby="pf-type-hint"></select></span>
+        <small class="field-hint" id="pf-type-hint" hidden></small>
+      </label>
+      <label class="field">
+        <span>Kampus</span>
+        <span class="select-wrap"><select id="pf-campus" name="campus" required></select></span>
+      </label>
+      <p class="form-error" id="pf-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="pf-cancel">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Hidup baharu -->
+  <dialog id="dlg-new" class="dialog">
+    <form id="new-form" method="dialog" novalidate>
+      <h2>Hidup Baharu</h2>
+      <p class="muted">Lahir sebagai sesiapa sahaja secara rawak, atau pilih sendiri.</p>
+      <button type="button" class="btn btn-primary btn-wide" id="new-random">Lahir Secara Rawak</button>
+      <div class="sh-or"><span>atau pilih sendiri</span></div>
+      <label class="field">
+        <span>Nama (kosongkan untuk rawak)</span>
+        <input id="nf-name" name="name" maxlength="40" autocomplete="off" placeholder="cth. Amirul Hakim bin Razak">
+      </label>
+      <div class="sh-grid">
+        <label class="field">
+          <span>Jantina</span>
+          <span class="select-wrap"><select id="nf-gender">
+            <option value="L">Lelaki</option>
+            <option value="P">Perempuan</option>
+          </select></span>
+        </label>
+        <label class="field">
+          <span>Kaum</span>
+          <span class="select-wrap"><select id="nf-eth"></select></span>
+        </label>
+        <label class="field">
+          <span>Negeri</span>
+          <span class="select-wrap"><select id="nf-state"></select></span>
+        </label>
+        <label class="field">
+          <span>Keluarga</span>
+          <span class="select-wrap"><select id="nf-cls">
+            <option value="B40">B40</option>
+            <option value="M40">M40</option>
+            <option value="T20">T20</option>
+          </select></span>
+        </label>
+      </div>
+      <p class="sh-warn" id="nf-warn" hidden>Hidup yang sedang dijalani akan diganti.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="nf-cancel">Batal</button>
+        <button type="submit" class="btn btn-primary" id="nf-go">Mula</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Cara bermain -->
+  <dialog id="dlg-help" class="dialog">
+    <h2 tabindex="-1" autofocus>Cara Bermain</h2>
+    <ol class="help-list">
+      <li><b>Hidup setahun demi setahun.</b> Ketik <b>Tahun Depan</b> untuk menambah umur. Sesekali ada <b>peristiwa</b> untuk anda putuskan; akibatnya mungkin muncul bertahun kemudian.</li>
+      <li><b>Jaga empat statistik:</b> Kebahagiaan, Kesihatan, Kepintaran dan Rupa. Kebanyakan tindakan hanya <b>sekali setahun</b>.</li>
+      <li><b>Belajar.</b> Ke universiti perlukan 3 kredit SPM termasuk Bahasa Melayu, dan lulus Sejarah. Universiti awam mahukan banyak A dan B; swasta lebih mudah tetapi mahal.</li>
+      <li><b>Bekerja.</b> <b>Kerja sambilan</b> dari umur 18; kerja sepenuh masa selepas tamat belajar. Ada jawatan yang berhad umur.</li>
+      <li><b>Tiada yang pasti.</b> Universiti, majikan dan kekasih menilai rekod hidup anda. Ditolak? Cuba lagi tahun depan.</li>
+      <li><b>Wang.</b> Dari umur 18, simpan dalam ASB dan beli kereta atau rumah, tunai atau <b>pinjaman</b>. Hutang tertunggak boleh membawa kepada lelong, Ah Long dan <b>muflis</b>.</li>
+      <li><b>Aktiviti.</b> Kesannya tidak diberitahu: ada yang membantu, ada yang membawa padah. Perhatikan diari dan statistik.</li>
+      <li><b>Takdir.</b> Pilihan dan aktiviti anda membentuk bakat yang membuka 14 masa depan, dari usahawan hingga menteri, atau <b>scammer</b> dan <b>samseng</b> yang berakhir di penjara. Lihat tab Kerjaya.</li>
+      <li><b>Kesihatan.</b> Periksa segera tanda awal penyakit. Hospital swasta dan <b>doktor pakar</b> lebih berkesan tetapi mahal.</li>
+      <li><b>Keluarga.</b> Cari jodoh, berkahwin dan dapatkan anak. Luangkan masa supaya hubungan kekal erat.</li>
+      <li><b>Legasi.</b> Bila watak meninggal dunia, sambung hidup sebagai anaknya: <b>generasi seterusnya</b>.</li>
+      <li><b>Markah.</b> Dikira bila hidup tamat, dan setiap generasi menggandakannya (hingga ×3). <b>Legasi paling panjang, markah paling tinggi.</b> Markah dihantar ke <b>Papan Markah</b> Arked Warga.</li>
+      <li>Hidup anda disimpan dalam peranti ini. Semua watak dan peristiwa adalah rekaan.</li>
+    </ol>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-primary" id="help-close">Faham!</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

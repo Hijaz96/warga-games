@@ -85,12 +85,29 @@ export function dailyAnswer(dateKey, answers = ANSWERS) {
 /** The puzzle number shown when sharing: #1 on LAUNCH_DATE. */
 export const puzzleNumber = (dateKey) => dayNumber(dateKey) - dayNumber(LAUNCH_DATE) + 1;
 
-/** A random answer for Main Bebas, never `avoid` (the word just played). */
-export function randomAnswer(rng, avoid = null, answers = ANSWERS) {
-  for (;;) {
-    const w = answers[Math.floor(rng() * answers.length)];
-    if (w !== avoid || answers.length < 2) return w;
-  }
+/**
+ * Main Bebas never gives the word that is Cabaran Harian today or in the next SPOILER_DAYS
+ * days, so playing it a lot doesn't give away an upcoming daily answer.
+ */
+export const SPOILER_DAYS = 30;
+
+/** The answers that are Cabaran Harian on `dateKey` (YYYY-MM-DD) and the `days` after it. */
+export function upcomingDailies(dateKey, days = SPOILER_DAYS, answers = ANSWERS) {
+  const start = Date.parse(`${dateKey}T00:00:00Z`);
+  const out = new Set();
+  for (let d = 0; d <= days; d++) out.add(dailyAnswer(new Date(start + d * 86400000).toISOString().slice(0, 10), answers));
+  return out;
+}
+
+/**
+ * A random answer for Main Bebas: never `avoid` (the word just played) nor a word in `exclude`
+ * (the upcoming daily answers), unless that would leave nothing to pick.
+ */
+export function randomAnswer(rng, avoid = null, answers = ANSWERS, exclude = new Set()) {
+  let pool = answers.filter((w) => w !== avoid && !exclude.has(w));
+  if (!pool.length) pool = answers.filter((w) => w !== avoid);
+  if (!pool.length) pool = answers;
+  return pool[Math.floor(rng() * pool.length)];
 }
 
 const EMOJI = { correct: '🟩', present: '🟨', absent: '⬜' };

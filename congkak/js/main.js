@@ -14,7 +14,7 @@ import { hardReload } from '../../shared/reload.js';
 const GAME_ID = 'congkak';
 const board = createBoard({ game: GAME_ID }); // Papan Markah (shared/board.js)
 const SCREENS = ['home', 'game', 'result', 'board'];
-const K = { stats: 'congkak.stats', settings: 'congkak.settings', seenHelp: 'congkak.seenHelp', view: 'congkak.view' };
+const K = { stats: 'congkak.stats', settings: 'congkak.settings', seenHelp: 'congkak.seenHelp', view: 'congkak.view', osom: 'congkak.osom' };
 const OSOM = { batu: '✊', gunting: '✌️', kain: '✋' };
 const OSOM_NAME = { batu: 'Batu', gunting: 'Gunting', kain: 'Kain' };
 const BEATS = { batu: 'gunting', gunting: 'kain', kain: 'batu' };
@@ -153,6 +153,15 @@ async function startGame() {
   scene.setTurn(session.state, false);
   renderScores(session.state);
   $('#game-mode').textContent = LEVELS[level].name;
+  // An osom stands until its round is played out: leaving and starting again keeps who starts,
+  // so the osom can't be played again until the player goes first.
+  const kept = storeGet(K.osom, null);
+  if (kept === PLAYER || kept === AI) {
+    session.deciding = false;
+    session.state.turn = kept;
+    toast(kept === PLAYER ? 'Osom tadi masih dikira: anda mula dahulu.' : 'Osom tadi masih dikira: AI mula dahulu.');
+    return nextTurn();
+  }
   setStatus('Osom dahulu: siapa mula?', null);
   openOsom();
 }
@@ -231,6 +240,7 @@ function chooseOsom(mine) {
       return;
     }
     const playerFirst = BEATS[mine] === theirs;
+    storeSet(K.osom, playerFirst ? PLAYER : AI);
     $(playerFirst ? '#osom-side-you' : '#osom-side-ai').classList.add('won');
     $('#osom-sub').textContent = playerFirst ? `${OSOM_NAME[mine]} menang ${OSOM_NAME[theirs]}.` : `${OSOM_NAME[theirs]} menang ${OSOM_NAME[mine]}.`;
     result.replaceChildren(h('span', playerFirst ? 'win' : 'lose', playerFirst ? 'Anda mula dahulu!' : 'AI mula dahulu.'));
@@ -301,6 +311,7 @@ function finish() {
   const points = roundPoints(st, s.level);
   const seconds = Math.min(86400, Math.max(1, Math.round((Date.now() - s.startedAt) / 1000)));
   lastResult = { stores: st.stores.slice(), win, points, seconds, level: s.level, submit: { status: 'pending' } };
+  storeSet(K.osom, null); // the next round has its own osom
   const t = stats();
   t.played++;
   if (win === PLAYER) t.won++;
