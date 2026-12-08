@@ -284,7 +284,8 @@
       </div>
       <!-- During and after: the ayat, their words showing as they are recited. -->
       <div class="hc-oral-run" id="oral-run" hidden>
-        <div class="hc-mushaf hc-mushaf-oral" id="oral-text"></div>
+        <!-- The frame stays still; the ayat scroll inside its inner line. -->
+        <div class="hc-mushaf hc-mushaf-oral"><div class="hc-oral-scroll" id="oral-text"></div></div>
         <div class="hc-oral-result" id="oral-result" hidden></div>
         <div class="hc-oral-controls" id="oral-controls">
           <button type="button" class="btn btn-ghost" id="oral-help">Bantu</button>
@@ -412,7 +413,7 @@
   <!-- Mikrofon: sekali sahaja, sebelum ujian lisan yang pertama -->
   <dialog id="dlg-mic" class="dialog" aria-labelledby="mic-title">
     <h2 id="mic-title">Guna mikrofon?</h2>
-    <p class="muted">Suara anda dihantar ke perkhidmatan pengecaman suara pelayar (Google atau Apple) untuk disemak. Ia tidak disimpan oleh Huffaz Cilik.</p>
+    <p class="muted">Suara anda dihantar ke perkhidmatan pengecaman suara telefon atau pelayar (Google atau Apple) untuk disemak. Ia tidak disimpan oleh Huffaz Cilik.</p>
     <p class="muted">AI menyemak perkataan dan susunannya sahaja, bukan tajwid atau makhraj.</p>
     <div class="dialog-actions">
       <button type="button" class="btn btn-ghost" id="mic-self">Semak Sendiri</button>

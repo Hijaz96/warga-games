@@ -46,6 +46,19 @@
 .hc-mushaf-oral {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* The ayat scroll here, inside the frame's inner line (.hc-mushaf's outline, 7px in), so they
+   never pass over it. */
+.hc-oral-scroll {
+  flex: 1;
+  min-height: 0;
+  margin: 8px;
+  padding: 6px 6px 10px;
   overflow: auto;
   overscroll-behavior: contain;
 }

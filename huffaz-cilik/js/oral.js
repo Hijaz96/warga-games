@@ -10,17 +10,28 @@ import { LINES } from './lines.js';
 import { rosette, stars, ICONS } from './art.js';
 import { setQuiet, unlockSound, play as playSound } from './sound.js';
 import { playAyah, playAyat, stopAll, qariAvailable } from './qari.js';
-import { createReciter, speechSupported as browserHasSpeech } from './recite.js';
+import { createReciter, speechEngine } from './recite.js';
 import { $, h, button, arabic, svgInto, toast, line, ayahOf } from './ui.js';
 import { K, storeGet, storeSet, settings, saveSetting, progress } from './store.js';
 import { todayKL } from '../../shared/rng.js';
 import { appsWargaHaptic } from '../../shared/appswarga.js';
+import { enhanceSelect, refreshSelect } from '../../shared/select.js';
 
 /**
- * Whether to check by voice: the browser has recognition, and it hasn't already failed here for
- * want of a speech service (Vivaldi, Brave, Opera…: settings().speechOff, set on that failure).
+ * Where a failed voice check is remembered, per engine (recite.js speechEngine): the browser's
+ * (Vivaldi, Brave, Opera…: no speech service) apart from AppsWarga's (no Arabic on the phone), so
+ * an iPhone whose web view once failed still tries AppsWarga's own recognition.
  */
-const speechSupported = () => browserHasSpeech() && !settings().speechOff;
+const offKey = (engine) => (engine === 'bridge' ? 'bridgeSpeechOff' : 'speechOff');
+
+/** Whether to check by voice: something can listen, and it hasn't already failed here. */
+const speechSupported = () => {
+  const engine = speechEngine();
+  return Boolean(engine) && !settings()[offKey(engine)];
+};
+
+/** Inside AppsWarga, listening through the phone's own recognition. */
+const inApp = () => speechEngine() === 'bridge';
 
 /** main.js's class: { show(screen), mountStage(screen), caption(text), teacher, bubble }. */
 let ctx = null;
@@ -62,6 +73,9 @@ export function renderOral(no) {
     o.value = `${a}-${b}`;
     return o;
   }));
+  // The games' own dropdown (a bottom sheet), as in the profile; its button shows the first range.
+  enhanceSelect(select);
+  refreshSelect(select);
   $('#oral-range-field').hidden = ranges.length === 1;
   setOralMode('ingat');
   $('#oral-mode').querySelector('[data-mode="sambung"]').hidden = s.ayat.length < 2;
@@ -74,30 +88,45 @@ export function renderOral(no) {
 /** Under the choice of ayat: how the recitation will be checked, and why when not by voice. */
 function renderOralNote(no) {
   const note = $('#oral-note');
+  const engine = speechEngine();
   if (speechSupported()) {
-    note.textContent = 'Semakan suara (beta): menyemak perkataan dan susunan, bukan tajwid. Jika tersilap tanda, anda boleh betulkan selepas tamat.';
+    note.textContent = engine === 'bridge'
+      ? 'Semakan suara (beta) guna pengecaman suara telefon anda: menyemak perkataan dan susunan, bukan tajwid. Jika tersilap tanda, anda boleh betulkan selepas tamat.'
+      : 'Semakan suara (beta): menyemak perkataan dan susunan, bukan tajwid. Jika tersilap tanda, anda boleh betulkan selepas tamat.';
     return;
   }
-  if (!browserHasSpeech()) {
-    note.textContent = 'Pelayar ini tiada pengecaman suara, jadi anda akan Semak Sendiri. Untuk semakan suara, buka dalam Chrome, Edge atau Safari.';
+  if (!engine) {
+    note.textContent = window.appswarga?.ready
+      ? 'Kemas kini AppsWarga untuk semakan suara. Buat masa ini anda akan Semak Sendiri.'
+      : 'Pelayar ini tiada pengecaman suara, jadi anda akan Semak Sendiri. Untuk semakan suara, buka dalam Chrome, Edge atau Safari.';
     return;
   }
-  // It has the API, but its speech service failed here before: say so, and let them try again.
+  // It can listen, but it failed here before: say so, and let them try again.
   note.replaceChildren(
-    'Semakan suara tidak tersedia dalam pelayar ini (seperti Vivaldi, Brave atau Opera), jadi anda akan Semak Sendiri. Untuk semakan suara, buka dalam Chrome, Edge atau Safari. ',
+    engine === 'bridge'
+      ? 'Semakan suara tidak tersedia pada telefon ini (pengecaman suara bahasa Arab tiada), jadi anda akan Semak Sendiri. '
+      : 'Semakan suara tidak tersedia dalam pelayar ini (seperti Vivaldi, Brave atau Opera), jadi anda akan Semak Sendiri. Untuk semakan suara, buka dalam Chrome, Edge atau Safari. ',
     button('hc-oral-retry', 'Cuba semakan suara lagi', () => {
-      saveSetting({ speechOff: false });
+      saveSetting({ [offKey(engine)]: false });
       renderOralNote(no);
     }),
   );
 }
 
-/** Why the voice check stopped, for the toast (the test goes on in Semak Sendiri). */
+/** Why the voice check stopped, for the toast (the test goes on in Semak Sendiri): in a browser… */
 const SPEECH_FAILED = {
   service: 'Pelayar ini tidak dapat menyemak suara (cuba Chrome, Edge atau Safari). Beralih ke Semak Sendiri.',
   'language-not-supported': 'Pelayar ini tidak dapat mengecam bahasa Arab. Beralih ke Semak Sendiri.',
   network: 'Semakan suara perlukan internet. Beralih ke Semak Sendiri.',
   denied: 'Mikrofon disekat: benarkan dalam tetapan pelayar (Mac: Tetapan Sistem › Privasi › Mikrofon). Beralih ke Semak Sendiri.',
+};
+
+/** … and inside AppsWarga (the phone's own recognition). */
+const SPEECH_FAILED_APP = {
+  service: 'Telefon ini tidak dapat menyemak suara. Beralih ke Semak Sendiri.',
+  'language-not-supported': 'Telefon ini tidak dapat mengecam bahasa Arab. Beralih ke Semak Sendiri.',
+  'not-enabled': 'Semakan suara belum dibuka dalam AppsWarga. Beralih ke Semak Sendiri.',
+  denied: 'Mikrofon disekat: benarkan Mikrofon (dan Pengecaman Pertuturan pada iPhone) untuk AppsWarga dalam Tetapan telefon. Beralih ke Semak Sendiri.',
 };
 
 export function setOralMode(mode) {
@@ -288,8 +317,8 @@ export function micPressed() {
       // Every error ends the voice check (a silence or an abort never comes here): the test goes on
       // in Semak Sendiri. A browser with no speech service is remembered, so it isn't tried again.
       if (code) {
-        if (code === 'service' || code === 'language-not-supported') saveSetting({ speechOff: true });
-        toast(SPEECH_FAILED[code] ?? 'Mikrofon tidak dapat digunakan. Beralih ke Semak Sendiri.');
+        if (code === 'service' || code === 'language-not-supported') saveSetting({ [offKey(speechEngine())]: true });
+        toast((inApp() ? SPEECH_FAILED_APP : SPEECH_FAILED)[code] ?? 'Mikrofon tidak dapat digunakan. Beralih ke Semak Sendiri.');
         o.method = 'self';
         o.view = null; // what was only being heard is no longer shown: the player marks it now
         clearInterval(o.timer);

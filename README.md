@@ -1149,6 +1149,16 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   The voice check is labelled beta: general Arabic recognition mishears recitation now and then,
   so after it the player can open the marks in Semak Sendiri (**Mungkin betul? Semak sendiri**)
   and put them right.
+- **Ujian Lisan inside AppsWarga**: Android's web view has no speech recognition and iOS's refuses
+  it, so inside AppsWarga (bridge version 6 or later) the game listens through the phone's own
+  recognition instead: the bridge's `dictation.start` (`language: 'ar'`, `pauseFor: 6`, as a
+  pause between ayat is often longer than 3 s), its `appswargaDictation` events (each session's
+  whole text so far, settled with `done`) and `appswargaDictationEnd` (after a pause a new
+  session starts, as in the browser). It needs AppsWarga's **Speech to text** switch on for the
+  Arked Warga mini-app (the games open inside the hub's shortcut). An older AppsWarga gets Semak
+  Sendiri, with a note to update; no Arabic on the phone is remembered on its own
+  (`bridgeSpeechOff`), apart from the browser's `speechOff`. The toasts point to the phone's
+  settings for AppsWarga, not the Mac's.
 - **Progress** (`huffaz-cilik.progress`): each surah's best written and oral marks; **Hafal**
   (a crown on the map) at 80%+ in both. **Ulang Kaji** on the home screen suggests up to 3
   surahs due, on a Leitner schedule (1, 2, 4, 7, 14 days; Mumtaz moves a surah up, below
