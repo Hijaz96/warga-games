@@ -499,6 +499,17 @@
   padding: 0;
 }
 
+/* Rumi's second row has ten keys too (the apostrophe at its end), so it is not set in either. */
+.hc-kb.latin .kb-row:nth-child(2) {
+  padding: 0;
+}
+
+/* The hyphen and the apostrophe: marks, not letters, so a little larger and bolder to see. */
+.hc-kb .key-mark {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
 /* The number pad: three keys a row, larger figures, kept to a phone's width, and shorter than
    the letter keyboards (a few digits to type, the question keeps its room). */
 .hc-kb.digits {
@@ -669,4 +680,70 @@
 .hc-float.minus {
   background: linear-gradient(180deg, #ff8a80, var(--bad));
   color: #fff;
+}
+
+/* Short phones (an iPhone X in Safari shows about 635px; older and smaller phones less): the
+   class gets smaller and the card and options closer together, so the options show without
+   scrolling as far as can be. The Arabic stays large enough to read with its marks. */
+@media (max-height: 720px) {
+  .hc-class-game {
+    --stage-h: clamp(76px, 16dvh, 130px);
+  }
+
+  .screen-game .hc-talk {
+    margin-top: -14px;
+  }
+
+  .screen-game .hc-bubble {
+    padding: 6px 12px;
+  }
+
+  .screen-game .hc-say {
+    font-size: 0.88rem;
+  }
+
+  .hc-work {
+    gap: 8px;
+  }
+
+  .hc-qcard {
+    padding: 8px 10px;
+  }
+
+  .hc-q-where {
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+  }
+
+  .hc-q-ayah.ayah-text {
+    font-size: 1.35rem;
+    line-height: 1.9;
+  }
+
+  .hc-hidden-ayah {
+    padding: 4px 0;
+  }
+
+  .hc-listen {
+    margin-top: 2px;
+    padding: 5px 14px;
+  }
+
+  .hc-opt {
+    min-height: 46px;
+    padding: 6px 10px;
+  }
+
+  .hc-opt .ayah-text {
+    font-size: 1.2rem;
+    line-height: 1.65;
+  }
+}
+
+/* Very short (a small phone with its browser's bars, a flip phone's outer screen): the teacher
+   becomes a strip, still there to speak. */
+@media (max-height: 600px) {
+  .hc-class-game {
+    --stage-h: clamp(60px, 12dvh, 90px);
+  }
 }

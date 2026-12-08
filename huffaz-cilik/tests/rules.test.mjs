@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   gradeFor, percent, partFor, timeLimit, timeBonus, combo, pointsFor, summary, oralPercent,
-  updateSurah, isHafal, starsFor, dueToday, updateStreak, streakNow, addDays, nameKey, judgeName, oralCovered,
+  updateSurah, isHafal, starsFor, dueToday, updateStreak, streakNow, addDays, nameKey, judgeName, oralCovered, autoCap,
   MAX_EACH, MAX_POINTS, MAX_PER_SEC, BOARD_LIMITS, ROUND, LEVELS, FASTEST_S, SKIP_PART,
   dailyLevel, DAILY_LEVELS, dueCount, roundX, scopeKey, FOCUS_X, REPEAT_X,
 } from '../js/rules.js';
@@ -250,4 +250,19 @@ test('dueCount counts every started surah that is due, not just the three listed
   assert.equal(dueCount(p, today, order), 4);
   assert.equal(dueToday(p, today, order).length, 3);
   assert.equal(dueCount({}, today, order), 0);
+});
+
+test('the Rumi keyboard writes a surah name with its capitals, and it is judged right', () => {
+  const type = (keys) => [...keys].reduce((v, k) => v + autoCap(v, k), '');
+  assert.equal(type('al-lail'), 'Al-Lail');
+  assert.equal(type("al-'asr"), "Al-'Asr");
+  assert.equal(type("'abasa"), "'Abasa");
+  assert.equal(type("an-nazi'at"), "An-Nazi'at");
+  assert.equal(type("al-a'la"), "Al-A'la");
+  assert.equal(type('asy-syams'), 'Asy-Syams');
+  // Every surah's own name, typed in small letters, comes out as it is written.
+  for (const [no, n] of Object.entries(NAMES)) {
+    assert.equal(type(n.ms.toLowerCase()), n.ms, n.ms);
+    assert.equal(judgeName(Number(no), type(n.ms.toLowerCase())), 'right', n.ms);
+  }
 });

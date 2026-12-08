@@ -1083,7 +1083,17 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   table with a rehal and speaks in comic speech bubbles (typed out; a tap shows the whole line).
   Three.js (`shared/vendor/`) loads lazily after the home screen shows (`js/muallim.js`); it
   renders only while something moves, at most ~30 fps and a pixel ratio of 1.5. Without WebGL a
-  flat SVG portrait of the same teacher stands in (`js/art.js`).
+  flat SVG portrait of the same teacher stands in (`js/art.js`). The ustazah wears a dark blue
+  tudung labuh that rests on her shoulders and falls to her chest (longer in front, higher at the
+  sides where her arms come out), over a slate-blue baju kurung: calm colours for the class.
+- **Sound**: besides the effects, the teacher murmurs while their words are typed out (a soft
+  syllable on each vowel, at most one every 75 ms, pitched for the ustaz or the ustazah), and
+  **Suasana** plays the class's surroundings very softly: a breeze (low noise, rising and falling)
+  and a bird outside now and then. Never music. Both are synthesised (`js/sound.js`), follow the
+  **Bunyi** switch (Suasana has its own switch under it), start on the first touch (browsers
+  require one) and keep away while the qari recites; Suasana also stops on the oral test's screen
+  (the microphone would hear it) and while the page is out of sight, and the murmur never plays
+  while the microphone listens.
 - **Ujian Bertulis**: 10 questions on one surah (its card), the surahs due for review, or the
   whole Juz (the map's ➜). Three levels: **Mudah** (choices, a second try at half marks, ×1.5
   time), **Sederhana**, **Mahir** (typed Arabic). Question kinds (`js/bank.js`, seeded):
@@ -1107,7 +1117,15 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   phones have one; Rumi and digits use it only on a touch screen. It is Arked Warga's keyboard
   (`shared/keyboard.js`, the look in base.css), laid out as Duga Kata's: the last row starts with
   a wide **SEMAK** in the game's colour and ends with Padam; Rumi letters show in capitals; the
-  Arabic one has a space for Tulis Ayat; numbers get a 3-by-3 pad. Typed Arabic is compared
+  Arabic one has a space for Tulis Ayat; numbers get a 3-by-3 pad. Rumi has the hyphen and the
+  apostrophe of surah names, and writes a name with its own capitals (`autoCap` in `rules.js`:
+  after the start, a hyphen or a space, and an apostrophe that opens a part), so typing
+  `al-lail` shows **Al-Lail** and `an-nazi'at` **An-Nazi'at**; AppsWarga's web view brings no
+  phone keyboard for them.
+- The options answer as the finger lifts without having moved (the kit's `initTouchButtons`, no
+  `data-press` on them): a finger that lands on an option to scroll a long question never answers
+  it. On short screens (720px tall or less: an iPhone X in Safari shows about 635px) the class
+  becomes smaller and the card and options closer, so the options show without scrolling. Typed Arabic is compared
   without harakat, alif forms, ta marbuta and alif maqsura folded; a word one letter off (4+
   letters) is 'close'.
 - **Time**: each question has a relaxed limit, shown as a ring: choice 20 s, order and match
@@ -1115,7 +1133,17 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   once the teacher has finished speaking (the answers are open before that) and stops while a
   dialog is open or the page is hidden.
   Leaving the game (another app or tab) while a question is open costs that question its time
-  bonus, since the answer could have been looked up meanwhile; a toast says so on return.
+  bonus, since the answer could have been looked up meanwhile.
+- **Jeda** (⏸, top left, also the phone's Back and Esc): the clock stops and the question hides
+  under a heavy blur. **Sambung** goes on; **Keluar, sambung kemudian** keeps the round on the
+  phone (`huffaz-cilik.paused`, today's Cabaran Harian apart in `huffaz-cilik.pausedDaily`) and
+  the home screen offers it back (a card, or Cabaran Harian's **Sambung**), even after the app is
+  closed; **Tamatkan** ends it as leaving used to (recorded if it has points). The round is also
+  kept after every answer and whenever the page goes out of sight, and coming back mid-round
+  opens Jeda. It goes on from the question it was on, with the time that question had left and
+  Mudah's spent first try; that question has no time bonus (it was seen before the pause).
+  Paused time isn't counted in the round's seconds. One written round waits at a time (a new one
+  ends it); a paused Cabaran Harian goes on only on its own day.
   At 5 s left the ring turns gold and the teacher says to hurry; at 0 the question scores 0, the
   answer is shown, and the round goes on (no lives, no game over).
 - **Marks** (for the player): 10 a question with part marks (orders and pairs by the share
@@ -1129,14 +1157,16 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   in full twice a day, then ×0.5 (kept on the phone by surah set; the whole Juz is never
   halved). A skip is −4, −8 or −12. The answers open as soon as the question shows, while the
   teacher is still asking; an answer before the clock starts keeps its whole time bonus. The
-  result shows the round's multiplier and how many surahs are hafal.
+  result shows the round's multiplier in words ("Bonus mata ×1.25: soalan dari seluruh Juz
+  'Amma") and how many surahs are hafal.
 - Score limits: a question earns at most 20 × 3 × 1.3 × 2 × 1.25 = 195. A round's streak builds
   from the first answer (×1, ×1, ×1.5 three times, ×2 five times), so at most 1,609: **1,650**.
   195 in the fastest believable second a question (`FASTEST_S`: read, tap, Seterusnya; the game
   holds nothing back) is 195 a second: **200** (`MAX_POINTS`, `MAX_PER_SEC` in `js/rules.js`,
   tested against `BOARD_LIMITS`).
 - **Cabaran Harian**: 10 questions from the whole Juz, the same for everyone that day (seeded by
-  the date), one try, saved after every answer. Its level goes by the day (`dailyLevel`): Mudah
+  the date), one try, saved after every answer; closed mid-way, it waits paused (Jeda) to go on
+  the same day. Its level goes by the day (`dailyLevel`): Mudah
   on Saturday and Sunday, Sederhana Monday to Thursday, Mahir on Friday. No Dengar & Sambung in it, so it
   doesn't depend on the audio loading.
 - **Ujian Lisan** (not on the board): recite a surah (long ones in parts of about 10 ayat) from
@@ -1173,7 +1203,8 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   a row. The home screen's map card has a square for each surah, from bare (not started) through
   greens (its written stars) to gold (Hafal), outlined red when due; a tap opens the surah.
 - **Peta Juz 'Amma**: the 37 surahs on a winding path from An-Nas (bottom) up to An-Naba', each
-  with its stars, a mic when the oral test is passed and a crown when hafal; all open.
+  with its stars, a mic when the oral test is passed and a crown when hafal; all open. Only the
+  list scrolls, so the bar (‹ back, ➜ the whole Juz) stays at the top while it opens at An-Nas.
 - **Data** (`js/juz30.js`, `js/terjemahan.js`): never typed by hand. `node tools/huffaz-data.mjs`
   downloads the Uthmani and Simple-Clean texts and the Basmeih translation from Tanzil (or reads
   them with `--from DIR`), takes surahs 78–114, drops the basmalah Tanzil puts at the start of each

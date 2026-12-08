@@ -315,6 +315,19 @@ export function nameKey(s) {
     .replace(/(.)\1+/g, '$1');
 }
 
+/**
+ * A letter of a surah's name as it is written: a capital to begin it and after a hyphen or a
+ * space (Al-Lail), and after an apostrophe that opens a part ('Abasa, Al-'Asr) but not inside
+ * one (An-Nazi'at).
+ */
+export function autoCap(value, k) {
+  if (!/^[a-z]$/.test(k)) return k;
+  const last = value.at(-1);
+  if (last && /[a-z]/i.test(last)) return k;
+  if (last === "'" && /[a-z]/i.test(value.at(-2) ?? '')) return k;
+  return k.toUpperCase();
+}
+
 const NAME_KEYS = Object.fromEntries(Object.entries(NAMES).map(([no, n]) => [no, new Set([n.ms, ...n.alias].map(nameKey))]));
 
 /** A typed surah name against surah `no`: 'right', 'close' (one letter off, names of 4 or more), or 'wrong'. */

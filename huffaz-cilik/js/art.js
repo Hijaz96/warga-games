@@ -5,7 +5,7 @@
 
 const LOOK = {
   ustaz: { skin: '#e2b088', cloth: '#3f8f6b', trim: '#2c6b4f', cap: '#f7f3ea', capLine: '#d9d0bc' },
-  ustazah: { skin: '#e7b893', cloth: '#7a57a8', trim: '#5c3f86', hood: '#c79ad6', hoodDark: '#a776bd', inner: '#f6f0e6' },
+  ustazah: { skin: '#e7b893', cloth: '#5d6f95', trim: '#3d4c6e', hood: '#33446b', hoodDark: '#1f2a45', inner: '#f3eee4' },
 };
 
 /** A teacher's portrait, head and shoulders, facing us: 'ustaz' or 'ustazah'. */

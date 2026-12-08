@@ -17,7 +17,7 @@
 @keyframes star-in { from { transform: scale(0) rotate(-40deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .hc-brand, .hc-bubble.pop, .hc-reply.pop, .hc-combo.bump, .hc-qcard.in, .hc-surah-card, .hc-result,
+  .hc-brand, .hc-bubble.pop, .hc-combo.bump, .hc-qcard.in, .hc-surah-card, .hc-result,
   .hc-portrait svg, .hc-portrait.talking .mouth, .hc-portrait .eye, .hc-opt.wrong.shake, .hc-clock.late b,
   .hc-float, .hc-mic.on, .hc-stars .star.on {
     animation: none;
