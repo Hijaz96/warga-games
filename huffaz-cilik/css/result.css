@@ -1,0 +1,237 @@
+/* Huffaz Cilik, the result of a written round: the grade, its numbers and the questions to revise.
+   Loaded after huffaz.css, in the order index.html gives (huffaz, round, oral, result, motion):
+   together they are one stylesheet, split for reading. */
+
+/* ---------- result ---------- */
+.hc-class-result {
+  --stage-h: 150px;
+}
+
+.hc-result {
+  text-align: center;
+  animation: rise 0.4s ease both;
+}
+
+.hc-grade {
+  margin-top: 6px;
+}
+
+.hc-stars {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.hc-stars .star {
+  width: 40px;
+  height: 40px;
+}
+
+.hc-stars .star.on {
+  animation: star-in 0.45s both cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.hc-stars .star:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.hc-stars .star:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.hc-grade h2 {
+  margin: 4px 0 0;
+  font-size: 1.7rem;
+  color: var(--hc-green);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .hc-grade h2 {
+    color: #7fd1ad;
+  }
+}
+
+.hc-grade p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.res-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 16px 0 10px;
+}
+
+.res-stats div {
+  background: var(--bg-2);
+  border-radius: 14px;
+  padding: 10px 4px;
+}
+
+.res-stats div.hl {
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  color: var(--gold-ink);
+}
+
+.res-stats dt {
+  font-size: 0.72rem;
+  opacity: 0.8;
+}
+
+.res-stats dd {
+  margin: 2px 0 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.res-extra {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.res-extra:empty {
+  display: none;
+}
+
+.res-best {
+  padding: 2px 12px;
+  border-radius: 999px;
+  font-weight: 700;
+  color: var(--gold-ink);
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+}
+
+.res-submit {
+  min-height: 24px;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+
+.res-submit.ok {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.res-submit.err {
+  color: var(--bad);
+}
+
+.res-submit.busy span::after {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-left: 6px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.res-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.res-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.res-row .btn {
+  padding-inline: 10px;
+  white-space: nowrap;
+  font-size: 0.95rem;
+}
+
+.hc-missed {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  text-align: left;
+}
+
+.hc-missed:empty {
+  display: none;
+}
+
+.hc-missed h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.hc-miss {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--hc-paper);
+  color: var(--hc-paper-ink);
+  border: 1.5px solid color-mix(in srgb, var(--hc-frame) 60%, transparent);
+  border-radius: 12px;
+}
+
+.hc-miss-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.hc-miss .ayah-text {
+  font-size: 1.25rem;
+  text-align: right;
+}
+
+/* The surah's name in Arabic, on one line at the head's size (not the ayah's, below). */
+.hc-miss .hc-miss-ar {
+  margin-left: auto;
+  font-family: var(--hc-ayah-font);
+  font-size: 1rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/* The ayah, with the play button at the bottom left. */
+.hc-miss-body {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.hc-miss-body > p {
+  flex: 1;
+  min-width: 0;
+  margin: 4px 0 0;
+}
+
+.hc-miss-body > .hc-miss-play {
+  order: -1;
+  flex: none;
+}
+
+.hc-miss-skip {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.hc-miss-play {
+  border: 0;
+  background: none;
+  color: var(--hc-green-2);
+  padding: 2px;
+}

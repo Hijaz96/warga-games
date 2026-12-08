@@ -1,0 +1,1044 @@
+/* Huffaz Cilik. Builds on ../shared/base.css (tokens, buttons, header, dialogs, leaderboard).
+   A Quran class: the teacher on a stage at the top, speaking in comic bubbles; the ayat on calm,
+   Mushaf-like paper (never comic-styled), the answers below. */
+
+/* The Quran's font comes with the game (fonts/, SIL Open Font License: fonts/OFL.txt), so the ayat
+   look right offline and in app webviews that block Google Fonts. Arabic letters only: the rest of
+   the page is in Lexend. */
+@font-face {
+  font-family: 'Amiri Quran';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/amiri-quran-arabic.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+:root {
+  --hc-green: #1b5e4a;
+  --hc-green-2: #2f8a6c;
+  --hc-paper: #fbf6e8;
+  --hc-paper-ink: #2a2117;
+  --hc-frame: #c9a24a;
+  --hc-ink: #2a1d33; /* the comic outlines */
+  --hc-bubble: #ffffff;
+  --hc-caption: #ffe27a;
+  --hc-ayah-font: 'Amiri Quran', 'Amiri', 'Scheherazade New', 'Noto Naskh Arabic', serif;
+  --hc-pair-1: #4f9e7a;
+  --hc-pair-2: #e0a42c;
+  --hc-pair-3: #7a68c9;
+  --hc-pair-4: #d0607a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --hc-paper: #2a2433;
+    --hc-paper-ink: #f4ecdc;
+    --hc-frame: #a88a45;
+    --hc-ink: #0d0a12;
+    --hc-bubble: #f7f2fb;
+  }
+}
+
+/* ---------- the toast (base.css), for this game's longer messages ----------
+   At the top, under the bar: at the bottom it would cover the round's and the oral test's
+   controls. As wide as the screen allows (base.css's left: 50% alone would hold it to half),
+   and a rounded card, not a pill, when it runs to two lines or more. */
+.toast {
+  top: calc(env(safe-area-inset-top) + 64px);
+  bottom: auto;
+  width: max-content;
+  max-width: min(440px, calc(100vw - 32px));
+  border-radius: 14px;
+  text-align: center;
+  line-height: 1.35;
+  transform: translate(-50%, -12px);
+  z-index: 70;
+}
+
+.toast.show {
+  transform: translate(-50%, 0);
+}
+
+/* ---------- back to Arked (shared/arked-link.js) ---------- */
+#btn-close-app,
+#btn-hub {
+  display: none;
+}
+
+html.in-appswarga #btn-close-app,
+html.from-arked #btn-hub {
+  display: grid;
+}
+
+html.from-arked #btn-close-app {
+  display: none;
+}
+
+html.from-arked .profile-chip {
+  margin-right: auto;
+}
+
+.hc-bar-gap {
+  width: 42px;
+  flex: none;
+}
+
+/* ---------- switches (as in the other games) ---------- */
+.switch-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 0;
+  background: none;
+  text-align: left;
+  min-height: 60px;
+  color: inherit;
+  font: inherit;
+}
+
+.switch-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.switch-text small {
+  color: var(--ink-2);
+  font-size: 0.78rem;
+}
+
+.switch {
+  flex: none;
+  position: relative;
+  width: 50px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--key-off);
+  transition: background 0.2s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+  transition: transform 0.2s;
+}
+
+.switch-row[aria-checked='true'] .switch {
+  background: var(--primary);
+}
+
+.switch-row[aria-checked='true'] .switch::after {
+  transform: translateX(20px);
+}
+
+/* A row of choices, one picked (level, the oral test's way). */
+/* A choice of two or three (Tahap, Cara): a tinted, outlined track, so it stands out on the page
+   and on a card alike; the one chosen filled in the game's colour. */
+.hc-seg {
+  display: flex;
+  background: var(--track);
+  border-radius: 12px;
+  padding: 3px;
+  gap: 3px;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+.hc-seg button {
+  flex: 1;
+  border: 0;
+  border-radius: 9px;
+  padding: 8px 10px;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hc-seg button[aria-checked='true'] {
+  background: var(--primary);
+  color: var(--primary-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, #000 25%, var(--primary));
+}
+
+.hc-seg-wide {
+  width: 100%;
+}
+
+/* ---------- the stage: the teacher in the class ---------- */
+.hc-class {
+  position: relative;
+  margin: 4px 0 6px;
+}
+
+.hc-stage-slot {
+  height: var(--stage-h, 190px);
+}
+
+.hc-stage {
+  position: relative;
+  height: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 3px solid var(--hc-ink);
+  background: linear-gradient(180deg, #f3e7cf 0 72%, #9c3b3b 72%);
+  box-shadow: 4px 4px 0 var(--hc-ink);
+}
+
+/* Until it is placed in a screen, the stage stays out of sight. */
+#app > .hc-stage {
+  display: none;
+}
+
+.hc-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.hc-stage.three canvas {
+  opacity: 1;
+}
+
+/* The drawn teacher: shown until the 3D class is ready, and wherever it can't run. */
+.hc-portrait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: end center;
+  background:
+    radial-gradient(ellipse 18% 32% at 22% 40%, #bfe2ef 60%, transparent 62%),
+    radial-gradient(ellipse 18% 32% at 78% 40%, #bfe2ef 60%, transparent 62%);
+  transition: opacity 0.4s;
+}
+
+.hc-stage.three .hc-portrait {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hc-portrait svg {
+  width: auto;
+  height: 92%;
+  animation: bob 4s ease-in-out infinite;
+}
+
+.hc-portrait.talking .mouth {
+  animation: talk 0.18s ease-in-out infinite alternate;
+  transform-origin: 100px 126px;
+}
+
+.hc-portrait .eye {
+  animation: blink 4.2s infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.hc-caption {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 9px;
+  background: var(--hc-caption);
+  color: #2a1d00;
+  border: 2px solid var(--hc-ink);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 2px 2px 0 var(--hc-ink);
+  transform: rotate(-1.5deg);
+}
+
+/* ---------- comic speech bubbles ---------- */
+.hc-talk {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  margin-top: -18px;
+  padding: 0 6px;
+  z-index: 2;
+}
+
+.hc-bubble {
+  position: relative;
+  justify-self: start;
+  max-width: 92%;
+  padding: 10px 14px;
+  background:
+    radial-gradient(circle, rgba(42, 29, 51, 0.07) 1px, transparent 1.4px) 0 0 / 7px 7px,
+    var(--hc-bubble);
+  color: #24142b;
+  border: 3px solid var(--hc-ink);
+  border-radius: 20px;
+  box-shadow: 3px 3px 0 var(--hc-ink);
+  transform: rotate(-0.6deg);
+  cursor: pointer;
+}
+
+/* The tail, up towards the teacher: an outlined triangle (the ink one under the white one). */
+.hc-bubble::before,
+.hc-bubble::after {
+  content: '';
+  position: absolute;
+  left: 28%;
+  width: 0;
+  height: 0;
+  border-style: solid;
+}
+
+.hc-bubble::before {
+  top: -17px;
+  border-width: 0 10px 17px 10px;
+  border-color: transparent transparent var(--hc-ink) transparent;
+}
+
+.hc-bubble::after {
+  top: -11px;
+  margin-left: 4px;
+  border-width: 0 6px 12px 6px;
+  border-color: transparent transparent var(--hc-bubble) transparent;
+}
+
+.hc-bubble.pop {
+  animation: pop 0.25s ease-out;
+}
+
+.hc-say {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  min-height: 1.4em;
+}
+
+.hc-bubble.typing .hc-say::after {
+  content: '▌';
+  margin-left: 2px;
+  opacity: 0.5;
+  animation: blink-caret 0.6s steps(1) infinite;
+}
+
+.hc-say-extra:empty {
+  display: none;
+}
+
+.hc-say-extra {
+  margin-top: 6px;
+}
+
+.hc-say-extra .ayah-text {
+  color: #24142b;
+  font-size: 1.35rem;
+}
+
+/* The player's reply: on the right, their initial beside it. */
+.hc-reply {
+  justify-self: end;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 88%;
+}
+
+.hc-reply[hidden] {
+  display: none;
+}
+
+.hc-reply-text {
+  position: relative;
+  margin: 0;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--primary-2) 22%, #fff);
+  color: #24142b;
+  border: 3px solid var(--hc-ink);
+  border-radius: 18px 18px 4px 18px;
+  box-shadow: -3px 3px 0 var(--hc-ink);
+  font-weight: 600;
+  transform: rotate(0.8deg);
+}
+
+.hc-reply .avatar {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--hc-ink);
+  font-size: 0.8rem;
+}
+
+.hc-reply.pop {
+  animation: pop 0.25s ease-out;
+}
+
+.hc-combo {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  padding: 3px 10px;
+  border: 2px solid var(--hc-ink);
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  color: var(--gold-ink);
+  font-weight: 800;
+  font-size: 0.8rem;
+  box-shadow: 2px 2px 0 var(--hc-ink);
+  z-index: 3;
+}
+
+.hc-combo[hidden] {
+  display: none;
+}
+
+.hc-combo.bump {
+  animation: pop 0.3s ease-out;
+}
+
+/* ---------- the Arabic text ---------- */
+.ayah-text {
+  font-family: var(--hc-ayah-font);
+  direction: rtl;
+  line-height: 2.1;
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+
+.rosette {
+  width: 1.5em;
+  height: 1.5em;
+  vertical-align: middle;
+  color: var(--hc-frame);
+  margin: 0 0.15em;
+}
+
+/* ---------- home ---------- */
+.screen-home > .btn {
+  margin-top: 12px;
+}
+
+.hc-brand {
+  text-align: center;
+  margin: 10px 0 8px;
+  animation: rise 0.4s both ease-out;
+}
+
+.hc-brand h1 {
+  font-size: clamp(1.8rem, 8vw, 2.3rem);
+  line-height: 1.05;
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--hc-green);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .hc-brand h1 {
+    color: #7fd1ad;
+  }
+}
+
+.hc-brand p {
+  color: var(--ink-2);
+  margin: 2px auto 0;
+  font-size: 0.9rem;
+}
+
+.screen-home .hc-class {
+  --stage-h: 180px;
+  margin-bottom: 10px;
+}
+
+.hc-guru {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.hc-guru-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 6px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.82rem;
+  line-height: 1.15;
+  text-align: left; /* a name that wraps on a narrow phone stays lined up with its picture */
+}
+
+.hc-guru-btn[aria-checked='true'] {
+  border-color: var(--hc-green-2);
+  background: color-mix(in srgb, var(--hc-green-2) 14%, var(--surface));
+}
+
+.hc-guru-pic {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #f3e7cf;
+  flex: none;
+}
+
+.hc-guru-pic svg {
+  width: 100%;
+  height: 100%;
+}
+
+.hc-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.hc-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.hc-card-daily {
+  grid-column: 1 / -1;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--gold-2) 30%, var(--surface)), var(--surface) 60%);
+}
+
+.hc-card-review {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--hc-green-2) 16%, var(--surface)), var(--surface) 60%);
+}
+
+.hc-card-map {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--primary-2) 16%, var(--surface)), var(--surface) 60%);
+}
+
+/* On a phone, Ulang Kaji and the map each take a full row: side by side they are too narrow
+   (the map's squares) and too tall. */
+@media (max-width: 599px) {
+  .hc-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hc-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hc-card-date {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.hc-card-text {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  flex: 1;
+  line-height: 1.4;
+}
+
+.hc-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #d9682b;
+}
+
+.hc-streak svg {
+  width: 16px;
+  height: 16px;
+}
+
+.hc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+  align-content: flex-start;
+  justify-content: center;
+}
+
+.hc-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.hc-chip.due {
+  border-color: var(--gold);
+}
+
+.hc-juzbar {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.hc-juzbar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--hc-green-2), var(--gold));
+  transition: width 0.5s;
+}
+
+/* The juz at a glance: a square a surah, from bare (not started) to gold (Hafal). */
+.hc-juzgrid {
+  display: grid;
+  /* Seven a row (the 37 surahs in five rows and two), whatever the card's width. */
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin: 10px 0 6px;
+}
+
+.hc-juzcell {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--track);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.66rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.hc-juzcell.m1, .hc-juzkey .m1 { background: color-mix(in srgb, var(--hc-green-2) 22%, var(--track)); color: var(--ink); }
+.hc-juzcell.m2 { background: color-mix(in srgb, var(--hc-green-2) 45%, var(--track)); color: var(--ink); }
+.hc-juzcell.m3, .hc-juzkey .m3 { background: color-mix(in srgb, var(--hc-green-2) 70%, var(--track)); color: #fff; }
+.hc-juzcell.m4 { background: var(--hc-green-2); color: #fff; }
+.hc-juzcell.m5, .hc-juzkey .m5 { background: var(--gold); color: var(--hc-ink); }
+.hc-juzcell.due { box-shadow: inset 0 0 0 2px var(--bad); }
+
+.hc-juzkey {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.hc-juzkey i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.hc-settings {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.hc-level-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--surface-2);
+}
+
+/* The words above, the three levels across the full width below. */
+.hc-level-row {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.hc-level-row .hc-seg {
+  flex: none;
+}
+
+.screen-home .app-version {
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+/* ---------- map ---------- */
+.hc-map-hint {
+  margin: 4px 0 8px;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+.hc-map {
+  list-style: none;
+  margin: 0;
+  padding: 10px 0 24px;
+  display: grid;
+  gap: 22px; /* room for the path between one node and the next */
+  position: relative;
+}
+
+.hc-map li {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  transform: translateX(calc(var(--x, 0) * 1%));
+}
+
+/* The winding path from node to node (drawn by drawMapPath once the nodes are laid out). */
+.hc-map li.hc-map-path {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  transform: none;
+  pointer-events: none;
+}
+
+.hc-map-path svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.hc-map-path path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--hc-frame) 70%, transparent);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 10;
+}
+
+.hc-node {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 150px;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+}
+
+.hc-node-disc {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 3px solid var(--line);
+  box-shadow: var(--shadow);
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.hc-node-ar {
+  font-family: var(--hc-ayah-font);
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+
+.hc-node.started .hc-node-disc {
+  border-color: var(--hc-green-2);
+}
+
+.hc-node.hafal .hc-node-disc {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gold-2) 50%, var(--surface)), var(--surface));
+}
+
+.hc-node.due .hc-node-disc::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bad);
+  border: 2px solid var(--surface);
+}
+
+.hc-node-crown {
+  position: absolute;
+  top: -12px;
+  color: var(--gold);
+}
+
+.hc-node-crown svg {
+  width: 22px;
+  height: 22px;
+}
+
+.hc-node-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--bg);
+  padding: 0 6px;
+  border-radius: 6px;
+}
+
+.hc-node-marks {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--bg);
+  padding: 0 4px;
+  border-radius: 6px;
+}
+
+.star {
+  width: 14px;
+  height: 14px;
+  fill: var(--track);
+}
+
+.star.on {
+  fill: var(--gold);
+}
+
+.hc-node-mic {
+  color: var(--track);
+}
+
+.hc-node-mic.on {
+  color: var(--hc-green-2);
+}
+
+.hc-node-mic svg {
+  width: 14px;
+  height: 14px;
+}
+
+.hc-map-all svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------- a surah's card ---------- */
+.hc-surah-card {
+  margin: 10px 0 14px;
+  padding: 18px 16px;
+  text-align: center;
+  background: var(--hc-paper);
+  color: var(--hc-paper-ink);
+  border: 2px solid var(--hc-frame);
+  outline: 1px solid var(--hc-frame);
+  outline-offset: -7px;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  animation: rise 0.3s ease both;
+}
+
+.hc-surah-ar {
+  margin: 0 0 6px;
+  font-family: var(--hc-ayah-font);
+  font-size: 2.1rem;
+  line-height: 2;
+}
+
+.hc-surah-card h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.hc-surah-meaning {
+  margin: 2px 0 12px;
+  opacity: 0.8;
+  font-size: 0.9rem;
+}
+
+.hc-surah-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0;
+}
+
+.hc-surah-stats div {
+  background: color-mix(in srgb, var(--hc-frame) 14%, transparent);
+  border-radius: 12px;
+  padding: 8px 4px;
+}
+
+.hc-surah-stats dt {
+  font-size: 0.72rem;
+  opacity: 0.8;
+}
+
+.hc-surah-stats dd {
+  margin: 2px 0 0;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+.hc-surah-hafal {
+  margin: 12px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--gold-2), var(--gold));
+  color: var(--gold-ink);
+  font-weight: 800;
+}
+
+.hc-surah-hafal svg {
+  width: 18px;
+  height: 18px;
+}
+
+.hc-surah-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.hc-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  text-align: left;
+  font: inherit;
+}
+
+.hc-action b {
+  display: block;
+}
+
+.hc-action small {
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}
+
+.hc-action-ico {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--hc-green-2) 16%, var(--surface));
+  color: var(--hc-green-2);
+}
+
+.hc-action-ico svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* ---------- reading a surah, and the oral test's text ---------- */
+.hc-read-tools {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin: 8px 0 10px;
+  overflow: hidden;
+}
+
+.hc-mushaf {
+  padding: 14px 14px 18px;
+  background: var(--hc-paper);
+  color: var(--hc-paper-ink);
+  border: 2px solid var(--hc-frame);
+  outline: 1px solid var(--hc-frame);
+  outline-offset: -7px;
+  border-radius: 16px;
+  text-align: center;
+}
+
+.hc-basmalah {
+  margin: 4px 0 10px;
+  font-family: var(--hc-ayah-font);
+  font-size: 1.6rem;
+  line-height: 1.8;
+}
+
+.hc-ayah-block {
+  display: block;
+  width: 100%;
+  border: 0;
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+
+.hc-ayah-block.playing {
+  background: color-mix(in srgb, var(--gold-2) 30%, transparent);
+}
+
+.hc-ayah-block .ayah-text {
+  display: block;
+}
+
+.hc-ayah-meaning {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  opacity: 0.85;
+  line-height: 1.45;
+}
+
+.hc-credit {
+  margin: 12px 0 0;
+  font-size: 0.72rem;
+  color: var(--ink-2);
+  text-align: center;
+}

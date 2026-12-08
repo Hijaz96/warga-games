@@ -26,6 +26,7 @@ AppsWarga app (hub repo: `nullifye/arcade`). Static site on GitHub Pages, no bui
 | Sudoku (daily and four levels, puzzles made in code) | [`sudoku/`](sudoku/) | https://nullifye.github.io/warga-games/sudoku/ |
 | Karom (carrom in 3D, against the AI or a friend) | [`karom/`](karom/) | https://nullifye.github.io/warga-games/karom/ |
 | Teka Negara (name the country lit up on a 3D globe) | [`teka-negara/`](teka-negara/) | https://nullifye.github.io/warga-games/teka-negara/ |
+| Huffaz Cilik (revise Juz 'Amma by heart: written and oral tests with a 3D ustaz or ustazah) | [`huffaz-cilik/`](huffaz-cilik/) | https://nullifye.github.io/warga-games/huffaz-cilik/ |
 | Hikayat Warga (a life sim, year by year; the longest family legacy scores most) | [`simulasi-hidup/`](simulasi-hidup/) | https://nullifye.github.io/warga-games/simulasi-hidup/ |
 
 The site root redirects to the hub. Each game shows its version at the bottom of its home
@@ -132,6 +133,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Sudoku | 4,125 | 160 |
 | Karom | 2,000 | 200 |
 | Teka Negara | 300,000 | 2,500 |
+| Huffaz Cilik | 800 | 80 |
 | Hikayat Warga | 30,000 | 1,000 |
 
 ## Teka Kata
@@ -1072,6 +1074,124 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - Rules in `teka-negara/js/rules.js`, unit-tested with the countries, the map decoding and the
   globe's mapping (`teka-negara/tests/`). Synthesised sounds (`js/sound.js`).
 
+## Huffaz Cilik
+
+- Revision of Juz 'Amma (Juz 30: An-Naba' to An-Nas, 37 surahs, 564 ayat) in a mengaji class: a
+  low-poly 3D **Ustaz Anas** or **Ustazah Aisyah** (picked on the home screen) sits behind a low
+  table with a rehal and speaks in comic speech bubbles (typed out; a tap shows the whole line).
+  Three.js (`shared/vendor/`) loads lazily after the home screen shows (`js/muallim.js`); it
+  renders only while something moves, at most ~30 fps and a pixel ratio of 1.5. Without WebGL a
+  flat SVG portrait of the same teacher stands in (`js/art.js`).
+- **Ujian Bertulis**: 10 questions on one surah (its card), the surahs due for review, or the
+  whole Juz (the map's ➜). Three levels: **Mudah** (choices, a second try at half marks, ×1.5
+  time), **Sederhana**, **Mahir** (typed Arabic). Question kinds (`js/bank.js`, seeded):
+  - Sambung Ayat (M, S): the next ayah, from 4; **Dengar & Sambung** (S, Mh, online only): the
+    same after hearing the ayah from the qari.
+  - Teka Surah (all; not in a one-surah round): which surah an ayah is from; typed in Rumi above
+    Mudah, any common spelling ('an nas', 'annas', 'al-nas'), but another surah's name is wrong.
+  - Isi Tempat Kosong (all): the missing word, from 4 (M), from letter tiles (S) or typed (Mh).
+  - Susun Ayat (S, Mh): an ayah's words (up to 8) in order, right to left.
+  - Suai Padan (M, S): 4 pairs, surah ↔ its opening (M) or ayah ↔ its meaning (S).
+  - Urutan Surah and Bilangan Ayat (M), Maksud Ayat (M, S: needs the translation), Tulis Ayat
+    (Mh: a short ayah, up to 6 words, typed whole).
+- Each question's card starts with the surah it is on and the ayah shown, in Rumi and Arabic
+  (`Surah Al-Fil · Ayat 3 … سورة الفيل`). Not on Teka Surah, whose surah is the answer (`Surah ?`,
+  the ayah's number hidden too until answered), nor on questions over several surahs (Urutan
+  Surah, Suai Padan by names).
+- **Langkau**: shows the answer at once, and the question costs 2 of its 10 marks (a wrong answer
+  is 0), and 2, 4 or 6 points by the level. The round's points and the marks never go below 0,
+  so the board limits are unchanged. The result counts the skips, and the review list marks them.
+- The game has its own Arabic keyboard (28 letters and the hamza forms), always, since few
+  phones have one; Rumi and digits use it only on a touch screen. It is Arked Warga's keyboard
+  (`shared/keyboard.js`, the look in base.css), laid out as Duga Kata's: the last row starts with
+  a wide **SEMAK** in the game's colour and ends with Padam; Rumi letters show in capitals; the
+  Arabic one has a space for Tulis Ayat; numbers get a 3-by-3 pad. Typed Arabic is compared
+  without harakat, alif forms, ta marbuta and alif maqsura folded; a word one letter off (4+
+  letters) is 'close'.
+- **Time**: each question has a relaxed limit, shown as a ring: choice 20 s, order and match
+  40 s, typed 45 s, Tulis Ayat 60 s + 5 s a word, Dengar +10 s; Mudah ×1.5. The clock starts
+  once the teacher has finished speaking (the answers are open before that) and stops while a
+  dialog is open or the page is hidden.
+  Leaving the game (another app or tab) while a question is open costs that question its time
+  bonus, since the answer could have been looked up meanwhile; a toast says so on return.
+  At 5 s left the ring turns gold and the teacher says to hurry; at 0 the question scores 0, the
+  answer is shown, and the round goes on (no lives, no game over).
+- **Marks** (for the player): 10 a question with part marks (orders and pairs by the share
+  right, Tulis Ayat by words right, a 'close' word 5, a skip −2), as a percentage and a tahfiz grade:
+  **Mumtaz** 90+ (★★★), **Jayyid Jiddan** 80+ (★★), **Jayyid** 65+ (★), **Maqbul** 50+,
+  **Ulang Lagi** below.
+- **Points** (Papan Markah, written tests only): 10 × part right × level (Mudah 1, Sederhana 2,
+  Mahir 3) × (1 + up to 0.3 for the time left, fully right answers only) × the streak (×1.5
+  from 3 right in a row, ×2 from 6). The answers open as soon as the question shows, while the
+  teacher is still asking; an answer before the clock starts keeps its whole time bonus.
+- Score limits: a question earns at most 10 × 3 × 1.3 × 2 = 78, a round 780: **800**; 78 in the
+  fastest believable second a question (`FASTEST_S`: read, tap, Seterusnya; the game holds
+  nothing back) is 78 a second: **80** (`MAX_POINTS`, `MAX_PER_SEC` in `js/rules.js`,
+  tested against `BOARD_LIMITS`).
+- **Cabaran Harian**: 10 questions from the whole Juz, the same for everyone that day (seeded by
+  the date), one try, saved after every answer. Its level goes by the day (`dailyLevel`): Mudah
+  on Saturday and Sunday, Sederhana Monday to Thursday, Mahir on Friday. No Dengar & Sambung in it, so it
+  doesn't depend on the audio loading.
+- **Ujian Lisan** (not on the board): recite a surah (long ones in parts of about 10 ayat) from
+  memory, or **Sambung Ayat** (the qari reads one ayah, the player goes on for three). The
+  browser's speech recognition (`ar-SA`, Web Speech API, `js/recite.js`) hears it; each word
+  turns green as it is matched (`js/arabic.js`: the Tanzil Simple-Clean text, letters folded,
+  a few letters' slack, a look-ahead of 3 words for split or joined words). **Bantu** shows the
+  next word (half a mark); after 6 s without progress the teacher shows how it begins. Words
+  never heard are red. It checks words and their order, not tajwid, and says so. Without speech
+  recognition, or without the microphone, **Semak Sendiri**: recite, then open the text and tap
+  the words missed. A one-time notice says the voice goes to the browser's recognition service.
+  Chromium's recognition needs Google's speech service, which only Chrome may use (Edge has its
+  own): Vivaldi, Brave and Opera have the API but fail ('network' while online, or ending at once
+  without a word, three times). The game then says so, goes on in Semak Sendiri and remembers it
+  (`speechOff` in the settings), so the setup screen says Semak Sendiri from then on, with a link
+  to try the voice check again. A blocked microphone gets a hint for the Mac's privacy settings.
+  The voice check is labelled beta: general Arabic recognition mishears recitation now and then,
+  so after it the player can open the marks in Semak Sendiri (**Mungkin betul? Semak sendiri**)
+  and put them right.
+- **Ujian Lisan inside AppsWarga**: Android's web view has no speech recognition and iOS's refuses
+  it, so inside AppsWarga (bridge version 6 or later) the game listens through the phone's own
+  recognition instead: the bridge's `dictation.start` (`language: 'ar'`, `pauseFor: 6`, as a
+  pause between ayat is often longer than 3 s), its `appswargaDictation` events (each session's
+  whole text so far, settled with `done`) and `appswargaDictationEnd` (after a pause a new
+  session starts, as in the browser). It needs AppsWarga's **Speech to text** switch on for the
+  Arked Warga mini-app (the games open inside the hub's shortcut). An older AppsWarga gets Semak
+  Sendiri, with a note to update; no Arabic on the phone is remembered on its own
+  (`bridgeSpeechOff`), apart from the browser's `speechOff`. The toasts point to the phone's
+  settings for AppsWarga, not the Mac's.
+- **Progress** (`huffaz-cilik.progress`): each surah's best written and oral marks; **Hafal**
+  (a crown on the map) at 80%+ in both. **Ulang Kaji** on the home screen suggests up to 3
+  surahs due, on a Leitner schedule (1, 2, 4, 7, 14 days; Mumtaz moves a surah up, below
+  Jayyid back to the start), and says how many are due in all. **Istiqamah**: days practised in
+  a row. The home screen's map card has a square for each surah, from bare (not started) through
+  greens (its written stars) to gold (Hafal), outlined red when due; a tap opens the surah.
+- **Peta Juz 'Amma**: the 37 surahs on a winding path from An-Nas (bottom) up to An-Naba', each
+  with its stars, a mic when the oral test is passed and a crown when hafal; all open.
+- **Data** (`js/juz30.js`, `js/terjemahan.js`): never typed by hand. `node tools/huffaz-data.mjs`
+  downloads the Uthmani and Simple-Clean texts and the Basmeih translation from Tanzil (or reads
+  them with `--from DIR`), takes surahs 78–114, drops the basmalah Tanzil puts at the start of each
+  first ayah (the page shows it above the surah) and writes the files with Tanzil's notice and the sources' SHA-256.
+  `tests/data.test.mjs` checks 564 ayat, each surah's count, and the same number of words in
+  both texts, ayah by ayah. Malay surah names and their meanings are in `js/names.js`.
+- Text: Tanzil.net (CC BY 3.0, unchanged), shown in Amiri Quran, which comes with the game
+  (`fonts/`, its Arabic letters only, SIL Open Font License in `fonts/OFL.txt`), so the ayat look
+  right offline and where Google Fonts is blocked. Audio: Mishary Rashid Alafasy, ayah by ayah
+  from everyayah.com, played on a tap; the buttons hide when offline. The next question's ayah is
+  fetched while the current one is open. A browser refusing to play before a tap (autoplay) is
+  not a failure: the Dengar button pulses instead; three files that fail to load turn the qari
+  off for the session. Translation: Abdullah Muhammad Basmeih, as published by Tanzil
+  (tanzil.net/trans allows it for non-commercial use only, any other use needing the translator's
+  or publisher's permission; Arked Warga is non-commercial and open source, so it may be used);
+  if it is missing the Maksud questions are left out.
+- Adab: the text is never animated (no bursting, dropping or breaking); celebrations stay off the
+  ayah card; the basmalah heads every surah; sounds stop while the qari recites.
+- Rules in `huffaz-cilik/js/rules.js`, questions in `js/bank.js`, matching in `js/arabic.js`, the
+  teacher's lines in `js/lines.js`, all unit-tested (`huffaz-cilik/tests/`). Synthesised sounds
+  (`js/sound.js`). `js/main.js` drives the screens and the written round, `js/oral.js` the oral
+  test; `js/store.js` is what the phone keeps, `js/ui.js` the small DOM helpers. The stylesheet is
+  split in the same way (`css/huffaz.css`, `round.css`, `oral.css`, `result.css`, `motion.css`,
+  loaded in that order). `?debug` exposes `window.__hc` for browser tests, on localhost only (as
+  in Sudoku), and a round played with it is never sent to the board.
 ## Hikayat Warga
 
 (Its folder, game id and save keep the first name, `simulasi-hidup`.)

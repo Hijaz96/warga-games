@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Huffaz Cilik</title>
+  <meta name="description" content="Ulang kaji hafazan Juz 'Amma bersama Ustaz dan Ustazah: ujian bertulis yang interaktif, dan ujian lisan yang menyemak bacaan anda.">
+  <meta name="theme-color" content="#1b5e4a">
+  <script src="../shared/theme-boot.js"></script>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap">
+  <link rel="preload" href="fonts/amiri-quran-arabic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="css/huffaz.css">
+  <link rel="stylesheet" href="css/round.css">
+  <link rel="stylesheet" href="css/oral.css">
+  <link rel="stylesheet" href="css/result.css">
+  <link rel="stylesheet" href="css/motion.css">
+  <!-- modulepreload:start (tools/preload.mjs) -->
+  <link rel="modulepreload" href="js/rules.js">
+  <link rel="modulepreload" href="../shared/rng.js">
+  <link rel="modulepreload" href="js/names.js">
+  <link rel="modulepreload" href="js/bank.js">
+  <link rel="modulepreload" href="js/juz30.js">
+  <link rel="modulepreload" href="js/arabic.js">
+  <link rel="modulepreload" href="js/lines.js">
+  <link rel="modulepreload" href="js/dialog.js">
+  <link rel="modulepreload" href="js/art.js">
+  <link rel="modulepreload" href="js/sound.js">
+  <link rel="modulepreload" href="js/qari.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/store.js">
+  <link rel="modulepreload" href="../shared/profile.js">
+  <link rel="modulepreload" href="../shared/shared-store.js">
+  <link rel="modulepreload" href="../shared/profile-options.js">
+  <link rel="modulepreload" href="../shared/select.js">
+  <link rel="modulepreload" href="../shared/appswarga.js">
+  <link rel="modulepreload" href="../shared/uuid.js">
+  <link rel="modulepreload" href="../shared/account.js">
+  <link rel="modulepreload" href="../shared/config.js">
+  <link rel="modulepreload" href="js/oral.js">
+  <link rel="modulepreload" href="js/recite.js">
+  <link rel="modulepreload" href="../shared/icons.js">
+  <link rel="modulepreload" href="../shared/keyboard.js">
+  <link rel="modulepreload" href="../shared/arked-link.js">
+  <link rel="modulepreload" href="../shared/leaderboard.js">
+  <link rel="modulepreload" href="../shared/board.js">
+  <link rel="modulepreload" href="../shared/reload.js">
+  <link rel="modulepreload" href="../shared/touch-buttons.js">
+  <!-- modulepreload:end -->
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-screen="home">
+  <div id="app">
+    <!-- The class: the teacher, in 3D once it has loaded (a drawn portrait until then), moved
+         into whichever screen shows it. -->
+    <div class="hc-stage" id="stage" aria-hidden="true">
+      <canvas id="stage-canvas"></canvas>
+      <div class="hc-portrait" id="portrait"></div>
+      <span class="hc-caption" id="caption" hidden></span>
+    </div>
+
+    <!-- Laman utama -->
+    <section id="screen-home" class="screen screen-home">
+      <header class="home-head">
+        <!-- Only when opened from Arked Warga (html.from-arked): back to the game hub. -->
+        <button type="button" class="icon-btn" id="btn-hub" aria-label="Kembali ke Arked Warga">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="profile-chip" id="profile-chip">
+          <span class="avatar" id="chip-avatar" aria-hidden="true">?</span>
+          <span class="chip-text">
+            <strong id="chip-name">Tetapkan profil</strong>
+            <small id="chip-meta">Nama, kategori &amp; kampus</small>
+          </span>
+        </button>
+        <div class="head-actions">
+          <button type="button" class="icon-btn" id="btn-help" aria-label="Cara bermain">?</button>
+          <!-- Only inside AppsWarga, unless opened from Arked Warga: leaves the webapp. -->
+          <button type="button" class="icon-btn" id="btn-close-app" aria-label="Tutup permainan">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="hc-brand">
+        <h1>Huffaz Cilik</h1>
+        <p>Ulang kaji hafazan Juz 'Amma</p>
+      </div>
+
+      <div class="hc-class">
+        <div class="hc-stage-slot"></div>
+        <div class="hc-talk">
+          <div class="hc-bubble" id="home-bubble"><p class="hc-say">Assalamualaikum! Jom kita ulang kaji Juz 'Amma hari ini.</p><div class="hc-say-extra"></div></div>
+        </div>
+      </div>
+
+      <div class="hc-guru" role="radiogroup" aria-label="Guru">
+        <button type="button" class="hc-guru-btn" role="radio" data-guru="ustaz" aria-checked="true"><span class="hc-guru-pic" data-pic="ustaz"></span><span>Ustaz Anas</span></button>
+        <button type="button" class="hc-guru-btn" role="radio" data-guru="ustazah" aria-checked="false"><span class="hc-guru-pic" data-pic="ustazah"></span><span>Ustazah Aisyah</span></button>
+      </div>
+
+      <div class="hc-cards">
+        <article class="hc-card hc-card-daily">
+          <div class="hc-card-top">
+            <span class="tag tag-gold">Cabaran Harian</span>
+            <span class="hc-card-date" id="daily-date"></span>
+          </div>
+          <p class="hc-card-text" id="daily-status">10 soalan dari serata Juz 'Amma. Sama untuk semua pemain, satu cubaan sehari.</p>
+          <button type="button" class="btn btn-gold" id="btn-daily">Mula</button>
+        </article>
+        <article class="hc-card hc-card-review">
+          <div class="hc-card-top">
+            <span class="tag">Ulang Kaji</span>
+            <span class="hc-streak" id="streak" hidden></span>
+          </div>
+          <p class="hc-card-text" id="due-status"></p>
+          <div class="hc-chips" id="due-list"></div>
+          <button type="button" class="btn btn-primary" id="btn-review">Uji Surah Ini</button>
+        </article>
+        <article class="hc-card hc-card-map">
+          <div class="hc-card-top">
+            <span class="tag">Peta Juz 'Amma</span>
+          </div>
+          <div class="hc-juzbar" aria-hidden="true"><span id="juz-fill"></span></div>
+          <p class="hc-card-text" id="juz-status">0 / 37 surah dihafal</p>
+          <div class="hc-juzgrid" id="juz-grid" role="group" aria-label="Kemajuan setiap surah"></div>
+          <p class="hc-juzkey" aria-hidden="true"><i class="m1"></i>Dimulakan <i class="m3"></i>Bertulis baik <i class="m5"></i>Dihafal</p>
+          <button type="button" class="btn btn-ghost" id="btn-map">Buka Peta</button>
+        </article>
+      </div>
+
+      <div class="hc-settings" role="group" aria-label="Tetapan">
+        <div class="hc-level-row">
+          <span class="switch-text"><strong>Tahap</strong><small id="level-hint">Pilihan jawapan, lebih masa</small></span>
+          <div class="hc-seg" role="radiogroup" aria-label="Tahap" id="level-seg">
+            <button type="button" role="radio" data-level="mudah" aria-checked="true">Mudah</button>
+            <button type="button" role="radio" data-level="sederhana" aria-checked="false">Sederhana</button>
+            <button type="button" role="radio" data-level="mahir" aria-checked="false">Mahir</button>
+          </div>
+        </div>
+        <button type="button" class="switch-row" id="set-sound" role="switch" aria-checked="true">
+          <span class="switch-text">
+            <strong>Bunyi</strong>
+            <small id="set-sound-hint">Kesan bunyi</small>
+          </span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <button type="button" class="btn btn-ghost btn-wide" id="btn-board">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Papan Markah
+      </button>
+
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.0. Ketik untuk muat semula permainan.">Versi 1.0</button>
+    </section>
+
+    <!-- Peta Juz 'Amma -->
+    <section id="screen-map" class="screen screen-map" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="map-back" aria-label="Kembali ke laman utama">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid"><span class="bar-title">Peta Juz 'Amma</span><span class="bar-sub" id="map-sub"></span></div>
+        <button type="button" class="icon-btn hc-map-all" id="map-all" aria-label="Ujian dari seluruh Juz 'Amma">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+      <p class="hc-map-hint">Mula dari bawah: An-Nas, kemudian naik surah demi surah.</p>
+      <ol class="hc-map" id="map" aria-label="Surah Juz 'Amma"></ol>
+    </section>
+
+    <!-- Kad surah -->
+    <section id="screen-surah" class="screen screen-surah" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="surah-back" aria-label="Kembali">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid"><span class="bar-title" id="surah-title"></span><span class="bar-sub" id="surah-sub"></span></div>
+        <span class="hc-bar-gap"></span>
+      </header>
+      <div class="hc-surah-card">
+        <p class="hc-surah-ar" id="surah-ar" lang="ar" dir="rtl"></p>
+        <h2 id="surah-name"></h2>
+        <p class="hc-surah-meaning" id="surah-meaning"></p>
+        <dl class="hc-surah-stats">
+          <div><dt>Bertulis</dt><dd id="surah-tulis">–</dd></div>
+          <div><dt>Lisan</dt><dd id="surah-lisan">–</dd></div>
+          <div><dt>Ulang kaji</dt><dd id="surah-due">–</dd></div>
+        </dl>
+        <p class="hc-surah-hafal" id="surah-hafal" hidden></p>
+      </div>
+      <div class="hc-surah-actions">
+        <button type="button" class="hc-action" id="surah-read"><span class="hc-action-ico" data-ico="book"></span><span><b>Baca &amp; Dengar</b><small>Baca ayat dan dengar bacaan qari</small></span></button>
+        <button type="button" class="hc-action" id="surah-write"><span class="hc-action-ico" data-ico="pen"></span><span><b>Ujian Bertulis</b><small id="surah-write-hint">10 soalan</small></span></button>
+        <button type="button" class="hc-action" id="surah-oral"><span class="hc-action-ico" data-ico="mic"></span><span><b>Ujian Lisan</b><small>Baca dari ingatan, Ustaz dengar</small></span></button>
+      </div>
+    </section>
+
+    <!-- Baca & Dengar -->
+    <section id="screen-read" class="screen screen-read" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="read-back" aria-label="Kembali">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid"><span class="bar-title" id="read-title"></span><span class="bar-sub" id="read-sub">Ketik ayat untuk dengar</span></div>
+        <button type="button" class="icon-btn" id="read-play" aria-label="Dengar semua"></button>
+      </header>
+      <div class="hc-read-tools">
+        <button type="button" class="switch-row" id="read-meaning" role="switch" aria-checked="false">
+          <span class="switch-text"><strong>Maksud</strong><small>Terjemahan Melayu</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+      </div>
+      <div class="hc-mushaf" id="read-text"></div>
+      <p class="hc-credit">Teks: Tanzil.net · Bacaan: Mishary Alafasy (everyayah.com) · Maksud: Abdullah Basmeih</p>
+    </section>
+
+    <!-- Ujian bertulis -->
+    <section id="screen-game" class="screen screen-game" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="btn-quit" aria-label="Kembali ke laman utama">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid">
+          <span class="bar-title" id="game-title">Ujian Bertulis</span>
+          <span class="bar-sub" id="game-sub">Soalan 1 / 10 · 0 mata</span>
+        </div>
+        <div class="hc-clock" id="clock" role="timer" aria-label="Masa">
+          <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="hc-clock-track" cx="18" cy="18" r="15"/><circle class="hc-clock-ring" id="clock-ring" cx="18" cy="18" r="15" pathLength="100"/></svg>
+          <b id="clock-text">20</b>
+        </div>
+      </header>
+      <div class="hc-class hc-class-game">
+        <div class="hc-stage-slot"></div>
+        <div class="hc-talk">
+          <div class="hc-bubble" id="game-bubble" role="status" aria-live="polite"><p class="hc-say"></p><div class="hc-say-extra"></div></div>
+          <div class="hc-reply" id="game-reply" hidden><p class="hc-reply-text"></p><span class="avatar" aria-hidden="true"></span></div>
+        </div>
+        <span class="hc-combo" id="combo" hidden></span>
+      </div>
+      <div class="hc-work" id="work">
+        <div class="hc-qcard" id="qcard"></div>
+        <div class="hc-answers" id="answers" data-press></div>
+      </div>
+      <div class="hc-kb" id="keyboard" hidden></div>
+      <div class="hc-foot" id="game-foot">
+        <button type="button" class="btn btn-ghost hc-skip" id="btn-skip" hidden>Langkau<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l7 6-7 6zM13 6l7 6-7 6z" fill="currentColor"/></svg></button>
+        <button type="button" class="btn btn-primary btn-wide" id="btn-check" hidden>Semak</button>
+        <button type="button" class="btn btn-gold btn-wide" id="btn-next" hidden>Seterusnya</button>
+      </div>
+    </section>
+
+    <!-- Ujian lisan -->
+    <section id="screen-oral" class="screen screen-oral" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="oral-back" aria-label="Kembali">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid"><span class="bar-title" id="oral-title">Ujian Lisan</span><span class="bar-sub" id="oral-sub"></span></div>
+        <span class="hc-bar-gap"></span>
+      </header>
+      <div class="hc-class hc-class-game">
+        <div class="hc-stage-slot"></div>
+        <div class="hc-talk">
+          <div class="hc-bubble" id="oral-bubble" role="status" aria-live="polite"><p class="hc-say"></p><div class="hc-say-extra"></div></div>
+        </div>
+      </div>
+      <!-- Before: which ayat, and how. -->
+      <div class="hc-oral-setup" id="oral-setup">
+        <label class="field" id="oral-range-field">
+          <span>Ayat</span>
+          <span class="select-wrap"><select id="oral-range"></select></span>
+        </label>
+        <div class="hc-seg hc-seg-wide" role="radiogroup" aria-label="Cara" id="oral-mode">
+          <button type="button" role="radio" data-mode="ingat" aria-checked="true">Baca dari Ingatan</button>
+          <button type="button" role="radio" data-mode="sambung" aria-checked="false">Sambung Ayat</button>
+        </div>
+        <p class="hc-oral-note" id="oral-note">Semakan suara (beta): menyemak perkataan dan susunan, bukan tajwid.</p>
+        <button type="button" class="btn btn-gold btn-wide" id="oral-start">Mula</button>
+      </div>
+      <!-- During and after: the ayat, their words showing as they are recited. -->
+      <div class="hc-oral-run" id="oral-run" hidden>
+        <!-- The frame stays still; the ayat scroll inside its inner line. -->
+        <div class="hc-mushaf hc-mushaf-oral"><div class="hc-oral-scroll" id="oral-text"></div></div>
+        <div class="hc-oral-result" id="oral-result" hidden></div>
+        <div class="hc-oral-controls" id="oral-controls">
+          <button type="button" class="btn btn-ghost" id="oral-help">Bantu</button>
+          <button type="button" class="hc-mic" id="oral-mic" aria-label="Mula membaca"></button>
+          <button type="button" class="btn btn-ghost" id="oral-done">Selesai</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Keputusan -->
+    <section id="screen-result" class="screen screen-result" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="res-home" aria-label="Kembali ke laman utama">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid"><span class="bar-title">Keputusan</span><span class="bar-sub" id="res-mode"></span></div>
+        <span class="hc-bar-gap"></span>
+      </header>
+      <div class="hc-class hc-class-result">
+        <div class="hc-stage-slot"></div>
+        <div class="hc-talk">
+          <div class="hc-bubble" id="res-bubble"><p class="hc-say"></p><div class="hc-say-extra"></div></div>
+        </div>
+      </div>
+      <div class="hc-result">
+        <div class="hc-grade" id="res-grade">
+          <div class="hc-stars" id="res-stars"></div>
+          <h2 id="res-title"></h2>
+          <p id="res-ms"></p>
+        </div>
+        <dl class="res-stats">
+          <div><dt>Markah</dt><dd id="res-marks"></dd></div>
+          <div><dt>Kombo terbaik</dt><dd id="res-streak"></dd></div>
+          <div class="hl"><dt>Mata</dt><dd id="res-points"></dd></div>
+        </dl>
+        <p class="res-extra" id="res-extra"></p>
+        <div class="res-submit" id="res-submit" role="status"></div>
+        <div class="hc-missed" id="res-missed"></div>
+        <div class="res-actions">
+          <button type="button" class="btn btn-primary" id="res-again">Ulang Ujian</button>
+          <div class="res-row">
+            <button type="button" class="btn btn-ghost" id="res-share">Kongsi</button>
+            <button type="button" class="btn btn-ghost" id="res-board">Papan Markah</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Papan markah -->
+    <section id="screen-board" class="screen screen-board" hidden>
+      <header class="bar">
+        <button type="button" class="icon-btn" id="btn-board-back" aria-label="Kembali">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="bar-mid"><span class="bar-title">Papan Markah</span><span class="bar-sub" id="board-sub"></span></div>
+        <button type="button" class="icon-btn" id="btn-board-refresh" aria-label="Muat semula">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="daily" aria-selected="true">Hari Ini</button>
+        <button type="button" role="tab" data-tab="alltime" aria-selected="false">Keseluruhan</button>
+        <button type="button" role="tab" data-tab="campus" aria-selected="false">Kampus</button>
+      </div>
+      <div class="lb-body" id="lb-body" role="tabpanel"></div>
+    </section>
+  </div>
+
+  <!-- Profil -->
+  <dialog id="dlg-profile" class="dialog">
+    <form id="profile-form" method="dialog" novalidate>
+      <h2>Profil Pemain</h2>
+      <p class="muted">Digunakan dalam semua permainan dan papan markah.</p>
+      <label class="field">
+        <span>Nama panggilan</span>
+        <input id="pf-name" name="nickname" maxlength="20" required autocomplete="nickname" placeholder="cth. Siti_FSKM">
+      </label>
+      <label class="field">
+        <span>Kategori</span>
+        <span class="select-wrap"><select id="pf-type" name="user_type" required aria-describedby="pf-type-hint"></select></span>
+        <small class="field-hint" id="pf-type-hint" hidden></small>
+      </label>
+      <label class="field">
+        <span>Kampus</span>
+        <span class="select-wrap"><select id="pf-campus" name="campus" required></select></span>
+      </label>
+      <p class="form-error" id="pf-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="pf-cancel">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Cara bermain -->
+  <dialog id="dlg-help" class="dialog">
+    <h2>Cara Bermain</h2>
+    <ol class="help-list">
+      <li>Pilih <b>Ustaz</b> atau <b>Ustazah</b>, dan <b>tahap</b>: Mudah, Sederhana atau Mahir.</li>
+      <li><b>Ujian Bertulis</b>: 10 soalan. Sambung ayat, isi tempat kosong, susun ayat, suai padan dan lain-lain. Jam bermula selepas guru habis bercakap.</li>
+      <li><b>Markah</b>: 10 setiap soalan. Gred: <b>Mumtaz</b> 90+, <b>Jayyid Jiddan</b> 80+, <b>Jayyid</b> 65+, <b>Maqbul</b> 50+.</li>
+      <li><b>Langkau</b>: terus lihat jawapan, tetapi soalan itu ditolak 2 markah (dan 2, 4 atau 6 mata ikut tahap). Lebih baik cuba jawab!</li>
+      <li><b>Mata</b> Papan Markah: lebih tinggi bagi tahap lebih sukar, jawapan cepat (+30%) dan betul berturut-turut (×1.5, ×2).</li>
+      <li><b>Ujian Lisan</b>: baca dari ingatan, perkataan menyala bila dibaca betul. Ia menyemak perkataan dan susunan, bukan tajwid.</li>
+      <li>Surah <b>dihafal</b> bila bertulis dan lisan kedua-duanya 80% ke atas. <b>Ulang Kaji Hari Ini</b> mengingatkan surah yang perlu diulang.</li>
+      <li><b>Cabaran Harian</b>: 10 soalan yang sama untuk semua, satu cubaan sehari. Tahapnya ikut hari: <b>Mudah</b> pada Sabtu dan Ahad, <b>Sederhana</b> Isnin hingga Khamis, <b>Mahir</b> pada Jumaat.</li>
+      <li><b>Peta Juz 'Amma</b>: setiap petak satu surah. Warnanya bertambah apabila markah meningkat, dan menjadi emas apabila surah itu dihafal.</li>
+    </ol>
+    <p class="hc-credit">Teks al-Quran: <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a> (CC BY 3.0, tanpa pengubahsuaian). Bacaan: Mishary Rashid Alafasy (everyayah.com). Maksud: Abdullah Muhammad Basmeih, Tafsir Pimpinan Ar-Rahman (melalui Tanzil.net, untuk kegunaan bukan komersial). Fon: Amiri Quran (SIL Open Font License).</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-primary" id="help-close">Faham!</button>
+    </div>
+  </dialog>
+
+  <!-- Keluar dari Cabaran Harian -->
+  <dialog id="dlg-leave" class="dialog" aria-labelledby="leave-title">
+    <h2 id="leave-title">Tamatkan Cabaran Harian?</h2>
+    <p class="muted">Anda hanya ada satu cubaan hari ini. Jika keluar sekarang, cubaan ini tamat dengan markah setakat ini.</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" id="leave-stay">Teruskan</button>
+      <button type="button" class="btn btn-primary" id="leave-go">Tamatkan</button>
+    </div>
+  </dialog>
+
+  <!-- Mikrofon: sekali sahaja, sebelum ujian lisan yang pertama -->
+  <dialog id="dlg-mic" class="dialog" aria-labelledby="mic-title">
+    <h2 id="mic-title">Guna mikrofon?</h2>
+    <p class="muted">Suara anda dihantar ke perkhidmatan pengecaman suara telefon atau pelayar (Google atau Apple) untuk disemak. Ia tidak disimpan oleh Huffaz Cilik.</p>
+    <p class="muted">AI menyemak perkataan dan susunannya sahaja, bukan tajwid atau makhraj.</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" id="mic-self">Semak Sendiri</button>
+      <button type="button" class="btn btn-primary" id="mic-ok">Guna Mikrofon</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

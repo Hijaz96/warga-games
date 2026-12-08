@@ -20,6 +20,7 @@ const TYPES = {
   '.png': 'image/png',
   '.json': 'application/json',
   '.mp3': 'audio/mpeg',
+  '.woff2': 'font/woff2',
 };
 const port = Number(process.argv[2] || process.env.PORT || 8080);
 
