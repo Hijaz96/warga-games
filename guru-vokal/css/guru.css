@@ -95,11 +95,13 @@ body[data-screen='game'] { background: #120a24; }
   overflow: hidden;
   width: 100vw;
   margin-left: calc(50% - 50vw);
-  padding: 0;
+  padding-left: 0;
+  padding-right: 0;
+  padding-bottom: 0;
 }
-/* The screen has no padding of its own (the stage is edge to edge), so the bar keeps the other
-   games' room at the top: 12px, or below the notch / status bar. */
-.screen-game .bar { position: relative; z-index: 3; width: 100%; max-width: 520px; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) 16px 0; }
+/* The screen keeps the shared top padding (12px, or below the notch / status bar, and AppsWarga's
+   full-screen safe top), so the bar adds none of its own, as in Pemadam and Raja Ping Pong. */
+.screen-game .bar { position: relative; z-index: 3; width: 100%; max-width: 520px; margin: 0 auto; padding: 0 16px; }
 .screen-game .icon-btn { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line), var(--shadow); flex: none; }
 .screen-game,
 .screen-game * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
