@@ -1971,6 +1971,17 @@ function init() {
   $('#res-home').addEventListener('click', () => go(''));
   $('#btn-board-back').addEventListener('click', () => go(''));
 
+  // The round's bubble floats over the top of the question (round.css): the list begins below it,
+  // however many lines the teacher says and however tall the class is (typing makes it smaller).
+  const talk = $('#screen-game .hc-talk');
+  const fitTalk = () => {
+    const over = talk.getBoundingClientRect().bottom - $('#work').getBoundingClientRect().top;
+    $('#screen-game').style.setProperty('--talk-h', `${Math.max(0, Math.ceil(over))}px`);
+  };
+  const fit = new ResizeObserver(fitTalk);
+  fit.observe(talk);
+  fit.observe($('#screen-game .hc-class-game'));
+
   onQari((on) => setQuiet(on));
   // Sound needs a touch first (browsers): the first one anywhere wakes it, and the surroundings
   // begin; a touch also brings them back after AppsWarga was put away.
