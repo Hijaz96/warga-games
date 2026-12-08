@@ -8,6 +8,7 @@
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
+  overflow: visible clip; /* the keyboard's colour reaches the sides (base.css) */
 }
 
 .hc-class-game {
@@ -470,6 +471,21 @@
 
 .hc-kb[hidden] {
   display: none;
+}
+
+/* Arabic takes four rows (33 letters, أ إ آ and the space) to the others' three: shorter keys
+   and gaps, so it is about 24px taller than Rumi, not 57px (4 × 40 + 3 × 8 against 3 × 46 + 2 × 11). */
+.hc-kb.ar {
+  --kb-key-h: 40px;
+  gap: 8px;
+}
+
+/* Short phones (base.css makes the others 42px keys, 8px gaps): shorter still. */
+@media (max-height: 640px) {
+  .hc-kb.ar {
+    --kb-key-h: 36px;
+    gap: 7px;
+  }
 }
 
 /* Arabic letters in a naskh face, a little larger to read. */

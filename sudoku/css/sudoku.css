@@ -140,6 +140,7 @@
   gap: 5px;
   padding: 0 0 max(6px, env(safe-area-inset-bottom));
   background: none;
+  border-image: none; /* keys only, no panel */
 }
 .sd-num { position: relative; padding: 0 0 13px; font-size: 1.6rem; }
 .sd-num small { position: absolute; bottom: 5px; left: 0; right: 0; font-size: 0.62rem; font-weight: 500; color: var(--kb-key-off-ink); }

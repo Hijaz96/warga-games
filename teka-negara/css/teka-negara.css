@@ -648,7 +648,7 @@ html.appswarga-fullscreen.aw-close-visible .tn-bar {
 }
 
 /* The game's keyboard on a phone (shared/keyboard.js, looked like the phone's own in base.css):
-   dark keys to suit the night globe, in a glass box under the answer bar. On the body, so the
+   dark keys to suit the night globe, on a glass panel under the answer bar. On the body, so the
    bubble over a pressed key (appended to the body) takes them too. */
 body[data-screen='game'] {
   --kb-key: #2c3648;
@@ -657,12 +657,19 @@ body[data-screen='game'] {
   --kb-key-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
 }
 
+/* Edge to edge at the bottom like the other games' keyboards: out over the panel's sides and
+   bottom, the glass colour on to the screen's sides (base.css), a line along its top. */
 .tn-kb {
   --kb-key-h: 42px;
+  --kb-bg: rgba(10, 18, 34, 0.78);
   gap: 8px;
-  margin-top: 8px;
-  padding: 8px 4px;
-  border-radius: 18px;
+  margin: 8px -12px calc(-1 * max(12px, env(safe-area-inset-bottom)));
+  padding: 10px 4px calc(max(10px, env(safe-area-inset-bottom)) + 10px);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  border-image: linear-gradient(rgba(56, 189, 248, 0.22) 0 1px, var(--kb-bg) 0) fill 0 / 0 / 0 100vw;
 }
 
 .tn-kb .key {
