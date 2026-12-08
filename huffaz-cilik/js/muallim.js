@@ -49,6 +49,31 @@ function sphereWithHole(r, ws, hs, thetaLength, hole) {
   return geo;
 }
 
+/**
+ * The tudung labuh below the face: from under the chin it follows the shoulders' curve (over the
+ * shoulder caps, so it rests on them), then falls to the chest. Its hem is longest in front and
+ * behind and higher at the sides, where the arms come out from under it, as a tudung falls.
+ */
+function khimar() {
+  const SHOULDER = 0.45;
+  const profile = [
+    [0.08, 0.62], [0.12, 0.58], [0.17, 0.545], [0.222, 0.515], [0.256, 0.485], [0.268, SHOULDER],
+    [0.272, 0.38], [0.268, 0.28], [0.262, 0.17],
+  ].map(([r, y]) => new THREE.Vector2(r, y));
+  const geo = new THREE.LatheGeometry(profile, 16);
+  const pos = geo.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const y = pos.getY(i);
+    if (y >= SHOULDER) continue;
+    const side = (x * x) / (x * x + z * z || 1); // 0 in front and behind, 1 at the sides
+    pos.setY(i, SHOULDER - (SHOULDER - y) * (1 - 0.5 * side));
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
 const UPPER_ARM = 0.27;
 const FOREARM = 0.25;
 
@@ -71,7 +96,8 @@ function makeArm(mats) {
 
 const LOOKS = {
   ustaz: { cloth: 0x4f9e7a, trim: 0x2f6f53, skin: 0xd9a27a, hair: 0x2b211c, cap: 0xf4efe3 },
-  ustazah: { cloth: 0x8a68b8, trim: 0x6a4c93, skin: 0xe2b28c, hood: 0xc99ad8, inner: 0xf6f0e6, hair: 0x2b211c },
+  // Calm colours for the class: a dark blue tudung over a soft slate-blue baju kurung.
+  ustazah: { cloth: 0x5d6f95, trim: 0x3d4c6e, skin: 0xe2b28c, hood: 0x34477a, inner: 0xf3eee4, hair: 0x2b211c },
 };
 
 /** A teacher sitting cross-legged, from the waist up (the table hides the rest). */
@@ -178,17 +204,18 @@ function makeTeacher(who) {
     const innerCap = mesh(new THREE.SphereGeometry(0.113, 14, 4, Math.PI / 2 - 1.1, 2.2, Math.PI * 0.2, Math.PI * 0.13), facet(c.inner));
     innerCap.scale.set(0.9, 1.12, 0.98);
     head.add(hood, innerCap);
-    const drape = mesh(new THREE.CylinderGeometry(0.14, 0.3, 0.34, 14, 1, true), hoodMat);
-    drape.position.y = 0.42;
+    const drape = mesh(khimar(), hoodMat);
     drape.scale.z = 0.7;
     upper.add(drape);
   }
   upper.add(head);
 
+  // The ustazah's shoulders a little narrower, so her tudung falls from them, not out over them.
+  const sx = who === 'ustazah' ? 0.19 : 0.215;
   const armR = makeArm(mats); // the teacher's right hand: on our left
-  armR.shoulder.position.set(-0.215, 0.44, 0);
+  armR.shoulder.position.set(-sx, 0.44, 0);
   const armL = makeArm(mats);
-  armL.shoulder.position.set(0.215, 0.44, 0);
+  armL.shoulder.position.set(sx, 0.44, 0);
   upper.add(armR.shoulder, armL.shoulder);
 
   return { root, upper, torso, head, eyes, mouth, armR, armL };

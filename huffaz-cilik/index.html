@@ -40,6 +40,7 @@
   <link rel="modulepreload" href="../shared/uuid.js">
   <link rel="modulepreload" href="../shared/account.js">
   <link rel="modulepreload" href="../shared/config.js">
+  <link rel="modulepreload" href="js/pause.js">
   <link rel="modulepreload" href="js/oral.js">
   <link rel="modulepreload" href="js/recite.js">
   <link rel="modulepreload" href="../shared/icons.js">
@@ -103,6 +104,18 @@
       </div>
 
       <div class="hc-cards">
+        <!-- A written round put aside with Jeda (or cut off by closing the app): go on, or end it. -->
+        <article class="hc-card hc-card-resume" id="resume-card" hidden>
+          <div class="hc-card-top">
+            <span class="tag tag-gold">Rehat Sebentar</span>
+            <span class="hc-card-date" id="resume-level"></span>
+          </div>
+          <p class="hc-card-text" id="resume-status"></p>
+          <div class="hc-resume-actions">
+            <button type="button" class="btn btn-ghost" id="resume-end">Tamatkan</button>
+            <button type="button" class="btn btn-primary" id="resume-go">Sambung</button>
+          </div>
+        </article>
         <article class="hc-card hc-card-daily">
           <div class="hc-card-top">
             <span class="tag tag-gold">Cabaran Harian</span>
@@ -127,7 +140,7 @@
           <div class="hc-juzbar" aria-hidden="true"><span id="juz-fill"></span></div>
           <p class="hc-card-text" id="juz-status">0 / 37 surah dihafal</p>
           <div class="hc-juzgrid" id="juz-grid" role="group" aria-label="Kemajuan setiap surah"></div>
-          <p class="hc-juzkey" aria-hidden="true"><i class="m1"></i>Dimulakan <i class="m3"></i>Bertulis baik <i class="m5"></i>Dihafal</p>
+          <p class="hc-juzkey" aria-hidden="true"><span><i class="m1"></i>Dimulakan</span> <span><i class="m3"></i>Bertulis baik</span> <span><i class="m5"></i>Dihafal</span></p>
           <button type="button" class="btn btn-ghost" id="btn-map">Buka Peta</button>
         </article>
       </div>
@@ -148,6 +161,20 @@
           </span>
           <span class="switch" aria-hidden="true"></span>
         </button>
+        <button type="button" class="switch-row" id="set-voice" role="switch" aria-checked="true">
+          <span class="switch-text">
+            <strong>Suara Guru</strong>
+            <small id="set-voice-hint">Guru bergumam perlahan semasa bercakap</small>
+          </span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="switch-row" id="set-ambience" role="switch" aria-checked="false">
+          <span class="switch-text">
+            <strong>Suasana</strong>
+            <small id="set-ambience-hint">Tiada bunyi latar</small>
+          </span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
       </div>
 
       <button type="button" class="btn btn-ghost btn-wide" id="btn-board">
@@ -155,7 +182,7 @@
         Papan Markah
       </button>
 
-      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.2. Ketik untuk muat semula permainan.">Versi 1.2</button>
+      <button type="button" class="app-version" id="btn-version" aria-label="Versi 1.3. Ketik untuk muat semula permainan.">Versi 1.3</button>
     </section>
 
     <!-- Peta Juz 'Amma -->
@@ -170,7 +197,7 @@
         </button>
       </header>
       <p class="hc-map-hint">Mula dari bawah: An-Nas, kemudian naik surah demi surah.</p>
-      <ol class="hc-map" id="map" aria-label="Surah Juz 'Amma"></ol>
+      <div class="hc-map-scroll" id="map-scroll"><ol class="hc-map" id="map" aria-label="Surah Juz 'Amma"></ol></div>
     </section>
 
     <!-- Kad surah -->
@@ -222,8 +249,9 @@
     <!-- Ujian bertulis -->
     <section id="screen-game" class="screen screen-game" hidden>
       <header class="bar">
-        <button type="button" class="icon-btn" id="btn-quit" aria-label="Kembali ke laman utama">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <!-- Jeda: the clock stops, and the round can go on now or later (even after closing the app). -->
+        <button type="button" class="icon-btn" id="btn-pause" aria-label="Jeda">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
         </button>
         <div class="bar-mid">
           <span class="bar-title" id="game-title">Ujian Bertulis</span>
@@ -238,13 +266,14 @@
         <div class="hc-stage-slot"></div>
         <div class="hc-talk">
           <div class="hc-bubble" id="game-bubble" role="status" aria-live="polite"><p class="hc-say"></p><div class="hc-say-extra"></div></div>
-          <div class="hc-reply" id="game-reply" hidden><p class="hc-reply-text"></p><span class="avatar" aria-hidden="true"></span></div>
         </div>
         <span class="hc-combo" id="combo" hidden></span>
       </div>
       <div class="hc-work" id="work">
         <div class="hc-qcard" id="qcard"></div>
-        <div class="hc-answers" id="answers" data-press></div>
+        <!-- No data-press: the options can scroll, so a tap counts as the finger lifts without moving
+             (shared/touch-buttons.js), never as it lands to start a scroll. -->
+        <div class="hc-answers" id="answers"></div>
       </div>
       <div class="hc-kb" id="keyboard" hidden></div>
       <div class="hc-foot" id="game-foot">
@@ -386,9 +415,10 @@
     <ol class="help-list">
       <li>Pilih <b>Ustaz</b> atau <b>Ustazah</b>, dan <b>tahap</b>: Mudah, Sederhana atau Mahir.</li>
       <li><b>Ujian Bertulis</b>: 10 soalan. Sambung ayat, isi tempat kosong, susun ayat, suai padan dan lain-lain. Jam bermula selepas guru habis bercakap.</li>
-      <li><b>Markah</b>: 10 setiap soalan. Gred: <b>Mumtaz</b> 90+, <b>Jayyid Jiddan</b> 80+, <b>Jayyid</b> 65+, <b>Maqbul</b> 50+.</li>
-      <li><b>Langkau</b>: terus lihat jawapan, tetapi soalan itu ditolak 2 markah (dan 4, 8 atau 12 mata ikut tahap). Lebih baik cuba jawab!</li>
-      <li><b>Mata</b> Papan Markah: lebih tinggi bagi tahap lebih sukar, jawapan cepat (+30%, kecuali Mudah) dan betul berturut-turut (×1.5, ×2). Ujian seluruh Juz dan Ulang Kaji dapat ×1.25. Surah yang sama lebih dua kali sehari hanya dapat separuh mata.</li>
+      <li><b>Markah</b>: 10 setiap soalan, dan <b>15</b> untuk soalan maksud (tafsir: Maksud Ayat, dan padankan ayat dengan maksudnya) kerana ia lebih sukar. Soalan yang tidak dijawab (ujian ditamatkan awal) dikira 0. Gred: <b>Mumtaz</b> 90+, <b>Jayyid Jiddan</b> 80+, <b>Jayyid</b> 65+, <b>Maqbul</b> 50+.</li>
+      <li><b>Langkau</b>: terus lihat jawapan, tetapi soalan itu ditolak 2 markah (3 untuk soalan maksud), dan 4, 8 atau 12 mata ikut tahap. Lebih baik cuba jawab!</li>
+      <li><b>Mata</b> Papan Markah: lebih tinggi bagi tahap lebih sukar, jawapan cepat (+30%, kecuali Mudah) dan betul berturut-turut (×1.5, ×2). Ujian seluruh Juz dan Ulang Kaji dapat mata bonus 25%. Soalan maksud dapat 1.5 kali mata. Surah yang sama lebih dua kali sehari hanya dapat separuh mata.</li>
+      <li><b>Rehat Sebentar</b> (butang ⏸ di atas kiri): jam berhenti dan soalan disembunyikan. Sambung terus, atau keluar dan sambung kemudian dari laman utama, walaupun selepas aplikasi ditutup. Cabaran Harian hanya boleh disambung atau ditamatkan, dan mesti disambung pada hari yang sama. Satu ujian sahaja boleh dijeda: ujian baharu akan menamatkannya (anda ditanya dahulu). Soalan yang sedang dibuka ketika anda berehat, tidak lagi dapat bonus masa.</li>
       <li><b>Ujian Lisan</b>: baca dari ingatan, perkataan menyala bila dibaca betul. Ia menyemak perkataan dan susunan, bukan tajwid.</li>
       <li>Surah <b>dihafal</b> bila bertulis dan lisan kedua-duanya 80% ke atas. <b>Ulang Kaji Hari Ini</b> mengingatkan surah yang perlu diulang.</li>
       <li><b>Cabaran Harian</b>: 10 soalan yang sama untuk semua, satu cubaan sehari. Tahapnya ikut hari: <b>Mudah</b> pada Sabtu dan Ahad, <b>Sederhana</b> Isnin hingga Khamis, <b>Mahir</b> pada Jumaat.</li>
@@ -397,6 +427,27 @@
     <p class="hc-credit">Teks al-Quran: <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a> (CC BY 3.0, tanpa pengubahsuaian). Bacaan: Mishary Rashid Alafasy (everyayah.com). Maksud: Abdullah Muhammad Basmeih, Tafsir Pimpinan Ar-Rahman (melalui Tanzil.net, untuk kegunaan bukan komersial). Fon: Amiri Quran (SIL Open Font License).</p>
     <div class="dialog-actions">
       <button type="button" class="btn btn-primary" id="help-close">Faham!</button>
+    </div>
+  </dialog>
+
+  <!-- Jeda -->
+  <dialog id="dlg-pause" class="dialog hc-pause" aria-labelledby="pause-title">
+    <h2 id="pause-title">Rehat Sebentar</h2>
+    <p class="muted" id="pause-text"></p>
+    <div class="hc-pause-actions">
+      <button type="button" class="btn btn-primary btn-wide" id="pause-go">Sambung</button>
+      <button type="button" class="btn btn-ghost btn-wide" id="pause-park">Keluar, sambung kemudian</button>
+      <button type="button" class="btn btn-link" id="pause-end">Tamatkan ujian</button>
+    </div>
+  </dialog>
+
+  <!-- Ujian baharu semasa satu lagi dijeda: satu sahaja boleh menunggu -->
+  <dialog id="dlg-replace" class="dialog" aria-labelledby="replace-title">
+    <h2 id="replace-title">Mula ujian baharu?</h2>
+    <p class="muted" id="replace-text"></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" id="replace-stay">Batal</button>
+      <button type="button" class="btn btn-primary" id="replace-go">Mula baharu</button>
     </div>
   </dialog>
 

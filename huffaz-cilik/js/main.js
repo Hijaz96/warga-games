@@ -5,19 +5,21 @@
 import {
   GAME_ID, ROUND, LEVELS, LEVEL_NAME, SOON_S, partFor, pointsFor, timeLimit, summary, combo,
   gradeFor, isHafal, starsFor, dueToday, updateSurah, updateStreak, streakNow, judgeName,
-  dailySeed, dailyLevel, dueCount, SKIP_PART, MARKS_EACH, oralCovered, roundX, scopeKey,
+  dailySeed, dailyLevel, dueCount, SKIP_PART, oralCovered, roundX, scopeKey, autoCap,
+  weightOf, marksOf, isMeaning,
 } from './rules.js';
 import { makeRound, ORDER, surahOf, nameOf } from './bank.js';
 import { BASMALAH } from './juz30.js';
 import { NAMES } from './names.js';
 import { words, tokenize, judgeWord, align } from './arabic.js';
 import { LINES } from './lines.js';
-import { createBubble, reply } from './dialog.js';
+import { createBubble } from './dialog.js';
 import { guruSvg, rosette, stars, ICONS } from './art.js';
-import { setMuted, setQuiet, unlockSound, play as playSound } from './sound.js';
+import { setMuted, setQuiet, unlockSound, play as playSound, voice, setAmbience, holdAmbience } from './sound.js';
 import { playAyah, playAyat, stopAll, qariAvailable, onQari, preloadAyah, isBlocked } from './qari.js';
 import { $, h, button, arabic, svgInto, toast, fmt, formatTime, line, ayahOf, wait } from './ui.js';
-import { K, storeGet, storeSet, settings, saveSetting, progress, stats, todaysDaily, roundsToday, countRound } from './store.js';
+import { K, storeGet, storeSet, storeDel, settings, saveSetting, progress, stats, todaysDaily, roundsToday, countRound } from './store.js';
+import { playedMs, snapshot, validSaved, resumeLeft, roundFrom } from './pause.js';
 import { initOral, currentOral, pauseListening, renderOral, leaveOral, setOralMode, micPressed, helpWord, finishOral } from './oral.js';
 import { icon } from '../../shared/icons.js';
 import { randomSeed, todayKL } from '../../shared/rng.js';
@@ -88,6 +90,7 @@ function loadStage() {
 }
 
 function setGuru(who) {
+  guruNow = who;
   svgInto($('#portrait'), guruSvg(who));
   stage3d?.setGuru(who);
   for (const b of document.querySelectorAll('.hc-guru-btn')) b.setAttribute('aria-checked', String(b.dataset.guru === who));
@@ -99,11 +102,20 @@ function caption(text) {
   c.textContent = text ?? '';
 }
 
+let guruNow = settings().guru;
+let voiceOn = settings().voice; // the Suara Guru switch (renderSound keeps it)
+
+/** The teacher's murmur as their words are typed, never while the oral test's microphone listens. */
+function murmur() {
+  if (voiceOn && !currentOral()?.reciter?.running) voice(guruNow);
+}
+
+const talk = { onTalk: teacher.talk, onSyllable: murmur };
 const bubbles = {
-  home: createBubble($('#home-bubble'), { onTalk: teacher.talk }),
-  game: createBubble($('#game-bubble'), { onTalk: teacher.talk }),
-  oral: createBubble($('#oral-bubble'), { onTalk: teacher.talk }),
-  result: createBubble($('#res-bubble'), { onTalk: teacher.talk }),
+  home: createBubble($('#home-bubble'), talk),
+  game: createBubble($('#game-bubble'), talk),
+  oral: createBubble($('#oral-bubble'), talk),
+  result: createBubble($('#res-bubble'), talk),
 };
 
 // The oral test (oral.js) happens in this class.
@@ -114,6 +126,8 @@ initOral({ show: (name) => show(name), mountStage: (name) => mountStage(name), c
 function show(name) {
   for (const s of SCREENS) $(`#screen-${s}`).hidden = s !== name;
   document.body.dataset.screen = name;
+  // The surroundings stay quiet on the oral test's screen: the microphone would hear them.
+  holdAmbience('oral', name === 'oral');
   window.scrollTo(0, 0);
 }
 
@@ -144,17 +158,26 @@ function back(fallback = '') {
 function route() {
   const path = location.hash.replace(/^#\/?/, '');
   const [head, arg] = path.split('/');
+  // Back while asked whether to end a paused round for a new one: neither, the question goes.
+  if (head !== 'ujian' && $('#dlg-replace').open) {
+    replacing = null;
+    $('#dlg-replace').close();
+  }
   if (head === 'ujian' || head === 'harian') {
     if (round) return show('game');
     const home = () => go('', true);
     if (head === 'harian') return withProfile(startDaily, { onCancel: home });
+    if (pendingRound?.resume) {
+      const saved = savedRound(false);
+      return saved ? withProfile(() => resumeRound(saved), { onCancel: home }) : home();
+    }
     if (pendingRound) return withProfile(() => startRound(pendingRound), { onCancel: home });
     return home();
   }
-  // The phone's Back during a started Cabaran Harian: stay, and ask first (one try a day).
-  if (round?.daily && !round.finished && !round.leaving) {
-    history.pushState({ up: true, depth: (history.state?.depth ?? 0) + 1 }, '', '#/harian');
-    return askLeave();
+  // The phone's Back during a round: stay, and pause (Sambung, go on later, or end it).
+  if (round && !round.finished && !round.leaving) {
+    history.pushState({ up: true, depth: (history.state?.depth ?? 0) + 1 }, '', round.daily ? '#/harian' : '#/ujian');
+    return openPause();
   }
   leaveRound();
   if (head !== 'lisan') leaveOral();
@@ -172,10 +195,20 @@ function route() {
 // ---------- home ----------
 
 function renderSound() {
-  const on = settings().sound;
+  const { sound: on, ambience, voice: talk } = settings();
   $('#set-sound').setAttribute('aria-checked', String(on));
   $('#set-sound-hint').textContent = on ? 'Kesan bunyi' : 'Senyap';
+  const vo = $('#set-voice');
+  vo.setAttribute('aria-checked', String(talk));
+  vo.setAttribute('aria-disabled', String(!on));
+  $('#set-voice-hint').textContent = !on ? 'Hidupkan Bunyi dahulu' : talk ? 'Guru bergumam perlahan semasa bercakap' : 'Guru bercakap tanpa bunyi';
+  voiceOn = talk;
+  const amb = $('#set-ambience');
+  amb.setAttribute('aria-checked', String(ambience));
+  amb.setAttribute('aria-disabled', String(!on));
+  $('#set-ambience-hint').textContent = !on ? 'Hidupkan Bunyi dahulu' : ambience ? 'Angin dan kicauan burung, perlahan' : 'Tiada bunyi latar';
   setMuted(!on);
+  setAmbience(ambience);
 }
 
 const LEVEL_HINT = {
@@ -203,13 +236,18 @@ function renderHome() {
   const p = progress();
   $('#daily-date').textContent = new Intl.DateTimeFormat('ms-MY', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kuala_Lumpur' }).format(new Date());
   const d = todaysDaily();
-  if (d?.status === 'done') {
+  const parkedDaily = d?.status === 'playing' ? savedRound(true) : null;
+  if (parkedDaily) {
+    $('#daily-status').textContent = `Dijeda pada soalan ${parkedDaily.answers.length + 1} / ${parkedDaily.questions.length} · ${fmt(parkedDaily.points)} mata. Sambung sebelum hari ini berakhir.`;
+    $('#btn-daily').textContent = 'Sambung';
+  } else if (d?.status === 'done') {
     $('#daily-status').textContent = `Selesai: ${d.result.grade?.name ?? ''} ${d.result.pct}% · ${fmt(d.result.points)} mata. Cabaran baharu esok!`;
     $('#btn-daily').textContent = 'Keputusan';
   } else {
     $('#daily-status').textContent = `${ROUND} soalan dari serata Juz 'Amma, tahap ${LEVEL_NAME[dailyLevel(today)]} hari ini. Sama untuk semua pemain, satu cubaan sehari.`;
     $('#btn-daily').textContent = 'Mula';
   }
+  renderResumeCard();
   // What to revise today.
   const due = dueToday(p, today, ORDER);
   const list = $('#due-list');
@@ -464,14 +502,24 @@ async function startDaily() {
     if (!d.sent) submitResult(lastResult);
     return go('tamat', true);
   }
+  const parked = d?.status === 'playing' ? savedRound(true) : null;
+  if (parked) return resumeRound(parked);
   await maksudReady;
   const date = todayKL();
   // The same for everyone: every surah, the day's level, the meanings in, the listening out.
   startRound({ scope: [], title: 'Cabaran Harian', level: dailyLevel(date), daily: true, date, seed: dailySeed(date), online: false });
 }
 
-function startRound({ scope, title, level, review = false, daily = false, date = null, seed = randomSeed(), online = qariAvailable() }) {
+function startRound(opts) {
+  const { scope, title, level, review = false, daily = false, date = null, seed = randomSeed(), online = qariAvailable(), replace = false } = opts;
   pendingRound = null;
+  // One written round can wait at a time: a new one ends the one put aside (its points recorded),
+  // once the player says so.
+  if (!daily) {
+    const saved = savedRound(false);
+    if (saved && !replace) return askReplace(opts, saved);
+    endSaved({ show: false });
+  }
   unlockSound();
   const questions = makeRound({ seed, level, scope, maksud: MAKSUD, online });
   // The round's multiplier: the whole Juz and Ulang Kaji more, the same surah(s) a third time today less.
@@ -479,7 +527,7 @@ function startRound({ scope, title, level, review = false, daily = false, date =
   round = {
     questions, answers: [], i: -1, level, scope, title, daily, date, review, playedToday,
     x: roundX({ scope, daily, review, playedToday }),
-    points: 0, streak: 0, bestStreak: 0, started: performance.now(),
+    points: 0, streak: 0, bestStreak: 0, started: performance.now(), pausedMs: 0, pausedAt: 0,
     phase: 'intro', clock: null, finished: false, leaving: false,
   };
   if (daily) {
@@ -491,7 +539,6 @@ function startRound({ scope, title, level, review = false, daily = false, date =
   $('#game-title').textContent = title;
   $('#qcard').replaceChildren();
   $('#answers').replaceChildren();
-  reply($('#game-reply'));
   setFoot(null);
   renderClock(1, null);
   renderSub();
@@ -532,22 +579,35 @@ function setFoot(which, label) {
   if (which === 'next') $('#btn-next').textContent = label ?? 'Seterusnya';
 }
 
-/** Shows question `i`: the teacher asks, then the answers open and the clock starts. */
-function ask(i) {
+/**
+ * Shows question `i`: the teacher asks, then the answers open and the clock starts. `resume`:
+ * the question was open when the round was put aside ({ left, wrong }), so it comes back with the
+ * time it had left, no time bonus, and Mudah's first wrong try still spent.
+ */
+function ask(i, resume = null) {
   const r = round;
   if (!r || r.finished) return;
   r.i = i;
   const q = r.questions[i];
   r.phase = 'ask'; // while the question is drawn; 'answer' once it shows
   r.tries = 0;
+  r.firstWrong = null;
   r.limit = timeLimit(q, r.level);
   r.clock = { left: r.limit, running: false, warned: false, lastTick: 0 };
+  if (resume) Object.assign(r.clock, { left: resumeLeft(r.limit, resume.left), away: true, toldAway: true });
   renderSub();
-  renderClock(1, r.limit);
+  renderClock(r.clock.left / r.limit, r.clock.left);
   caption(`Soalan ${i + 1} / ${r.questions.length}`);
-  reply($('#game-reply'));
   setFoot(null);
   renderQuestion(q);
+  if (resume?.wrong != null && q.input === 'choice') {
+    const b = $(`#answers .hc-opt[data-i="${resume.wrong}"]`);
+    if (b) {
+      b.classList.add('wrong', 'locked');
+      r.tries = 1;
+      r.firstWrong = resume.wrong;
+    }
+  }
   // The answers open at once: no waiting for the teacher. The clock starts once they have asked,
   // so an answer before that keeps all its time (and its whole time bonus).
   r.phase = 'answer';
@@ -632,6 +692,8 @@ function renderQuestion(q) {
       parts.push(lb);
     }
   }
+  // Questions on meaning (tafsir) are worth more: say so on the card.
+  if (isMeaning(q)) parts.unshift(h('p', 'hc-q-worth', `Soalan maksud · ${marksOf(q)} markah`));
   const where = whereOf(q);
   if (where) parts.unshift(whereLabel(where));
   card.replaceChildren(...parts);
@@ -697,6 +759,7 @@ function choose(i) {
   if (!right && r.level === 'mudah' && r.tries === 0) {
     // Mudah: one more try, for half.
     r.tries = 1;
+    r.firstWrong = i;
     b.classList.add('wrong', 'shake', 'locked');
     b.disabled = true;
     playSound('wrong');
@@ -712,8 +775,7 @@ function choose(i) {
     else if (k === i) o.classList.add('wrong', 'shake');
     else o.classList.add('dim');
   }
-  const opt = q.options[i];
-  finishQuestion({ kind: 'choice', right, tries: r.tries + 1, said: opt.text, ar: opt.ar, at: b });
+  finishQuestion({ kind: 'choice', right, tries: r.tries + 1, at: b });
 }
 
 // Tiles in order (words of an ayah, letters of a word, surah names).
@@ -869,12 +931,13 @@ function checkMatch(end = null) {
 // Typing: Arabic (a word, or a whole ayah), a surah's name in Rumi, or a number.
 // Laid out as Arked Warga's other keyboards (Duga Kata, Teka Negara): the last row starts with
 // the wide action key in the game's colour (SEMAK, as Duga Kata's TEKA) and ends with Padam.
-// '+' is Semak, '-' Padam, '_' the space (Arabic only: Tulis Ayat types a whole ayah; a surah's
-// name is matched without its spaces and hyphens, so Rumi needs none).
+// '+' is Semak, '<' Padam, '_' the space (Arabic only: Tulis Ayat types a whole ayah). Rumi has
+// the hyphen and the apostrophe of names like Al-Lail and Al-'Asr, and capitals of its own
+// (autoCap): a phone's keyboard isn't there to give them in AppsWarga.
 const KB = {
-  ar: ['ضصثقفغعهخحج', 'شسيبلاتنمكط', 'ئءؤرىةوزظدذ', '+أإآ_-'],
-  latin: ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'],
-  digits: ['123', '456', '789', '+0-'],
+  ar: ['ضصثقفغعهخحج', 'شسيبلاتنمكط', 'ئءؤرىةوزظدذ', '+أإآ_<'],
+  latin: ['qwertyuiop', "asdfghjkl'", '+zxcvbnm-<'],
+  digits: ['123', '456', '789', '+0<'],
 };
 let kbReady = false;
 
@@ -884,7 +947,7 @@ function keyButton(k, script) {
     go.dataset.key = 'go';
     return go;
   }
-  if (k === '-') {
+  if (k === '<') {
     const back = button('key key-wide');
     back.dataset.key = 'back';
     back.dataset.repeat = ''; // held down, it keeps deleting
@@ -899,9 +962,11 @@ function keyButton(k, script) {
     space.innerHTML = ICONS.space;
     return space;
   }
-  // Rumi letters show in capitals, as on Duga Kata's keys; they type in small letters.
-  const b = button('key', script === 'latin' ? k.toUpperCase() : k);
+  // Rumi letters show in capitals, as on Duga Kata's keys; they type as a name is written (autoCap).
+  const b = button(`key${script === 'latin' && !/[a-z]/.test(k) ? ' key-mark' : ''}`, script === 'latin' ? k.toUpperCase() : k);
   b.dataset.key = k;
+  if (k === '-') b.setAttribute('aria-label', 'Sempang');
+  if (k === "'") b.setAttribute('aria-label', 'Koma atas');
   return b;
 }
 
@@ -974,7 +1039,7 @@ function typeKey(k) {
   if (k === 'go') return checkTyped();
   if (k === 'back') input.value = input.value.slice(0, -1);
   else if (k === ' ') { if (input.value && !input.value.endsWith(' ')) input.value += ' '; }
-  else input.value += k;
+  else input.value += r.questions[r.i]?.script === 'latin' ? autoCap(input.value, k.toLowerCase()) : k;
 }
 
 function checkTyped(end = null) {
@@ -983,7 +1048,6 @@ function checkTyped(end = null) {
   const q = r.questions[r.i];
   const input = $('#answer');
   const value = input?.value.trim() ?? '';
-  const said = end === 'skip' ? '' : value;
   if (!value && !end) {
     toast('Taip jawapan dahulu.');
     return;
@@ -998,7 +1062,7 @@ function checkTyped(end = null) {
     const shown = h('div', 'hc-typed-words');
     words(ayahOf(q.surah, q.ayah)[0]).forEach((w, i) => shown.append(h('span', st[i] === 'ok' ? 'ok' : 'miss', w)));
     $('#answers').append(shown);
-    return finishQuestion({ kind: 'share', right, total: exp.length, ...ended(end), said, ar: true, at: input });
+    return finishQuestion({ kind: 'share', right, total: exp.length, ...ended(end), at: input });
   }
   let verdict;
   if (q.judge === 'word') verdict = judgeWord(q.answers, value);
@@ -1010,7 +1074,7 @@ function checkTyped(end = null) {
     blank.textContent = q.reveal.word;
     blank.classList.add(verdict === 'wrong' ? 'wrong' : 'right');
   }
-  finishQuestion({ kind: 'word', verdict, ...ended(end), said, ar: q.script === 'ar', at: input });
+  finishQuestion({ kind: 'word', verdict, ...ended(end), at: input });
 }
 
 // ---------- the clock ----------
@@ -1050,6 +1114,15 @@ function leftQuestion() {
   if (r?.phase !== 'answer' || !r.clock || r.clock.away) return;
   r.clock.away = true;
   r.clock.toldAway = false;
+}
+
+/** The page out of sight mid-round: keep the round (the phone may close the app) and pause it. */
+function awayFromRound() {
+  const r = round;
+  if (!r || r.finished || r.leaving || r.away) return;
+  r.away = true;
+  if (!r.pausedAt) r.pausedAt = performance.now();
+  parkRound();
 }
 
 function backToQuestion() {
@@ -1152,13 +1225,12 @@ function finishQuestion(answer) {
   r.streak = part >= 1 ? r.streak + 1 : 0;
   r.bestStreak = Math.max(r.bestStreak, r.streak);
   // A skip's points come off the round's total, which never goes below 0.
-  const points = Math.max(-r.points, pointsFor({ part, level: r.level, left, limit: r.limit, streak: r.streak, x: r.x }));
+  const points = Math.max(-r.points, pointsFor({ part, level: r.level, left, limit: r.limit, streak: r.streak, x: r.x, weight: weightOf(q) }));
   r.points += points;
   r.answers[r.i] = { kind: answer.kind, right: answer.right, tries: answer.tries, total: answer.total, verdict: answer.verdict, timeout: answer.timeout, skip: answer.skip, points, part };
   if (answer.kind === 'share') r.answers[r.i].right = answer.right;
   renderSub();
   renderCombo(part >= 1);
-  if (answer.said) reply($('#game-reply'), { initial: (loadProfile()?.nickname ?? '?').slice(0, 1).toUpperCase(), text: answer.said, ar: answer.ar });
   if (points) floatPoints(answer.at, points > 0 ? `+${points}` : `−${-points}`, points < 0);
   // Show what was right on the card.
   if (q.reveal?.ayah && (q.show?.hide || q.type === 'sambung' || q.type === 'dengar' || q.type === 'tulis')) {
@@ -1172,7 +1244,7 @@ function finishQuestion(answer) {
   if (q.type === 'bilangan' && part < 1) $('#qcard').append(h('p', 'hc-q-ask', `Jawapan: ${q.answers[0]} ayat`));
   let said;
   if (answer.skip) {
-    said = line(LINES.langkau, { n: Math.round(-SKIP_PART * MARKS_EACH) });
+    said = line(LINES.langkau, { n: Math.round(-SKIP_PART * marksOf(q)) });
     teacher.gesture('nod');
   } else if (answer.timeout) {
     said = line(LINES.masaTamat);
@@ -1195,10 +1267,11 @@ function finishQuestion(answer) {
   teacher.pose('idle');
   bubbles.game.say(said);
   if (r.daily) saveDaily();
+  parkRound(); // the answer is kept: closing the app now, the round goes on from the next one
   const last = r.i + 1 >= r.questions.length;
   setFoot('next', last ? 'Lihat Keputusan' : 'Seterusnya');
   $('#btn-next').focus({ preventScroll: true });
-  // The reply bubble and the button take room: keep the right option in sight.
+  // Seterusnya takes room: keep the right option in sight.
   requestAnimationFrame(() => $('#answers .hc-opt.right')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
 }
 
@@ -1224,8 +1297,8 @@ function checkAnswer() {
 /** What the result screen and the board need from a round (only its answered questions count). */
 function resultOf(r, reason) {
   const asked = r.answers.length;
-  const questions = r.questions.slice(0, asked);
-  const s = summary(questions, r.answers);
+  // All the round's questions: one left unanswered (ended early) counts 0, so 6 right of 10 is 60%.
+  const s = summary(r.questions, r.answers);
   return {
     daily: r.daily,
     date: r.date,
@@ -1242,6 +1315,7 @@ function resultOf(r, reason) {
     outOf: s.outOf,
     right: s.right,
     skipped: s.skipped,
+    unanswered: s.unanswered,
     asked,
     total: r.questions.length,
     bestStreak: s.bestStreak,
@@ -1255,7 +1329,7 @@ function resultOf(r, reason) {
       note: noteFor(m.q),
       skipped: Boolean(m.answer?.skip),
     })),
-    seconds: Math.max(1, Math.ceil((performance.now() - r.started) / 1000)),
+    seconds: Math.max(1, Math.ceil(playedMs(r, performance.now()) / 1000)),
     reason,
   };
 }
@@ -1280,6 +1354,7 @@ function saveDaily() {
 function settleClosedDaily() {
   const d = todaysDaily();
   if (d?.status !== 'playing' || round) return false;
+  if (savedRound(true)) return false; // put aside (Jeda, or the app closed): it goes on instead
   record({ ...d.result, date: d.date, daily: true, reason: 'closed' });
   toast('Cabaran Harian yang terhenti tadi telah direkodkan.');
   return true;
@@ -1293,7 +1368,9 @@ function record(result) {
   t.best = Math.max(t.best, result.points);
   storeSet(K.stats, t);
   const today = todayKL();
-  if (result.asked) storeSet(K.streak, updateStreak(storeGet(K.streak, null), today));
+  // A Cabaran Harian settled late (paused, its day gone: settleStaleDaily) wasn't played today.
+  const late = result.daily && result.date !== today;
+  if (result.asked && !late) storeSet(K.streak, updateStreak(storeGet(K.streak, null), today));
   if (result.asked && !result.daily) countRound(scopeKey(result.scope));
   // Each surah tested with at least two questions (or the round's only surah) moves on.
   if (result.reason === 'done') {
@@ -1305,8 +1382,10 @@ function record(result) {
     storeSet(K.progress, p);
   }
   if (result.daily) {
-    storeSet(K.daily, { date: result.date, status: 'done', result, sent: false });
-    recordProgress({ date: result.date, status: 'done', won: result.pct >= 50, score: result.points });
+    // Never over a later day's (today's, played or begun meanwhile).
+    const kept = storeGet(K.daily, null);
+    if (!kept?.date || kept.date <= result.date) storeSet(K.daily, { date: result.date, status: 'done', result, sent: false });
+    if (!late) recordProgress({ date: result.date, status: 'done', won: result.pct >= 50, score: result.points });
   }
   const send = result.daily || result.points > 0;
   lastResult = { ...result, best: best && result.points > 0, submit: { status: send ? 'pending' : 'skipped' } };
@@ -1323,6 +1402,8 @@ function finishRound(reason, { navigate = true } = {}) {
   for (const q of r.questions.slice(0, r.answers.length)) if (q.surah) result.surahCount[q.surah] = (result.surahCount[q.surah] ?? 0) + 1;
   r.finished = true;
   if ($('#dlg-leave').open) $('#dlg-leave').close();
+  if ($('#dlg-pause').open) $('#dlg-pause').close();
+  storeDel(pausedKey(r.daily));
   record(result);
   hideKeyboard();
   if (navigate) {
@@ -1335,16 +1416,165 @@ function finishRound(reason, { navigate = true } = {}) {
 function leaveRound() {
   const r = round;
   if (!r) return;
-  if (!r.finished && (r.daily || r.points > 0)) finishRound('quit', { navigate: false });
+  if (r.parked) parkRound(); // put aside to go on later: nothing is recorded yet
+  else if (!r.finished && (r.daily || r.points > 0)) finishRound('quit', { navigate: false });
+  else if (!r.finished) storeDel(pausedKey(r.daily));
+  if ($('#dlg-pause').open) $('#dlg-pause').close();
   stopClock();
   stopAll();
   hideKeyboard();
   round = null;
 }
 
-function quitRound() {
-  if (round?.daily && !round.finished) return askLeave();
-  go('');
+// ---------- Jeda: pausing, and going on later ----------
+
+const pausedKey = (daily) => (daily ? K.pausedDaily : K.paused);
+
+/** A round put aside (Jeda, or the app closed mid-round), if it can still go on (pause.js). */
+const savedRound = (daily) => validSaved(storeGet(pausedKey(daily), null), { daily, today: todayKL() });
+
+/**
+ * Keeps the round on the phone as it stands, to go on where it was: after Jeda, after each
+ * answer, and when the page goes out of sight (the phone may close the app meanwhile).
+ */
+function parkRound() {
+  const r = round;
+  if (!r || r.finished) return;
+  storeSet(pausedKey(r.daily), snapshot(r, { now: performance.now(), today: todayKL() }));
+}
+
+/**
+ * Records a kept round as it stands, without showing it (as leaving it mid-way would have):
+ * a written round put aside and ended, or a Cabaran Harian left paused past its day.
+ */
+function recordSaved(s, reason) {
+  const was = round;
+  round = roundFrom(s, performance.now());
+  finishRound(reason, { navigate: false });
+  round = was;
+}
+
+/** Goes on with a round put aside: from the question it was on, with its marks and points. */
+function resumeRound(s) {
+  pendingRound = null;
+  unlockSound();
+  round = roundFrom(s, performance.now());
+  const r = round;
+  if (r.daily) recordProgress({ date: r.date, status: 'playing' });
+  else recordProgress();
+  show('game');
+  mountStage('game');
+  $('#game-title').textContent = r.title;
+  $('#qcard').replaceChildren();
+  $('#answers').replaceChildren();
+  setFoot(null);
+  renderClock(1, null);
+  renderSub();
+  renderCombo();
+  const next = r.answers.length;
+  if (next >= r.questions.length) return finishRound('done'); // all answered: on to the result
+  caption(r.daily ? 'Cabaran Harian' : LEVEL_NAME[r.level]);
+  teacher.pose('wave');
+  playSound('go');
+  bubbles.game.say(line(LINES.sambung, { n: next + 1 }))
+    .then(() => wait(600))
+    .then(() => {
+      if (round !== r) return;
+      teacher.pose('idle');
+      ask(next, s.at?.i === next ? s.at : null);
+    });
+}
+
+/**
+ * Ends the written round put aside, as leaving it mid-way would have: recorded if it has points
+ * (then its result shows, when `show`), else just dropped.
+ */
+function endSaved({ show: showResult = true } = {}) {
+  const s = savedRound(false);
+  storeDel(K.paused);
+  if (!s) return;
+  if (!showResult) toast(`Ujian yang dijeda tadi (${s.title}) ditamatkan${s.points > 0 ? ' dan markahnya direkodkan' : ''}.`);
+  if (!(s.points > 0)) return showResult && renderHome();
+  recordSaved(s, 'quit');
+  if (showResult) go('tamat');
+}
+
+/**
+ * Opening the game with a Cabaran Harian still paused from an earlier day (it can't go on now):
+ * it counts as it stood, as one closed mid-way does. The board takes yesterday's still.
+ */
+function settleStaleDaily() {
+  const s = storeGet(K.pausedDaily, null);
+  if (!s || savedRound(true)) return false; // none, or today's: it goes on instead
+  storeDel(K.pausedDaily);
+  const kept = validSaved(s, { daily: true, today: s.date });
+  if (!kept?.answers.length) return false;
+  recordSaved(kept, 'closed');
+  toast('Cabaran Harian yang dijeda sebelum ini telah direkodkan.');
+  return true;
+}
+
+/**
+ * Starting a written round while another waits paused: it would end that one, so ask first.
+ * `opts` is the round asked for (startRound's).
+ */
+let replacing = null;
+function askReplace(opts, saved) {
+  replacing = opts;
+  const n = saved.answers.length;
+  $('#replace-text').textContent = `Ujian yang dijeda (${saved.title}, ${n} / ${saved.questions.length} soalan dijawab) akan ditamatkan${saved.points > 0 ? ` dan ${fmt(saved.points)} matanya direkodkan` : ''}.`;
+  $('#dlg-replace').showModal();
+}
+
+/** The home screen's card for a written round put aside. */
+function renderResumeCard() {
+  const s = savedRound(false);
+  $('#resume-card').hidden = !s;
+  if (!s) return;
+  const n = s.answers.length;
+  $('#resume-level').textContent = LEVEL_NAME[s.level] ?? '';
+  $('#resume-status').textContent = `${s.title}: ${n} / ${s.questions.length} soalan dijawab · ${fmt(s.points)} mata. Sambung dari soalan ${Math.min(n + 1, s.questions.length)}.`;
+}
+
+/** Jeda: the clock stops and the question hides; go on now, later, or end the round. */
+function openPause() {
+  const r = round;
+  if (!r || r.finished || r.leaving) return;
+  const dlg = $('#dlg-pause');
+  if (dlg.open || $('#dlg-leave').open) return;
+  // The question open now was seen, and the clock stands still while paused: no time bonus for it.
+  const open = r.phase === 'answer' && r.clock && !r.answers[r.i];
+  const bonusLost = open && r.level !== 'mudah' && !(r.clock.away && r.clock.toldAway);
+  if (open) Object.assign(r.clock, { away: true, toldAway: true });
+  if (!r.pausedAt) r.pausedAt = performance.now();
+  parkRound();
+  const n = Math.max(1, Math.min(r.i + 1, r.questions.length));
+  $('#pause-text').textContent = [
+    `Soalan ${n} / ${r.questions.length} · ${fmt(r.points)} mata. Jam berhenti.`,
+    // Cabaran Harian is the same for everyone and on the board: no going away mid-way to look
+    // the answer up and come back (a closed app still waits for it, as a phone may close it).
+    r.daily ? 'Sambung sekarang, atau tamatkan cabaran hari ini.' : 'Sambung sekarang, atau keluar dan sambung kemudian dari laman utama.',
+    bonusLost ? 'Soalan ini tidak lagi dapat bonus masa.' : '',
+  ].filter(Boolean).join(' ');
+  $('#pause-park').hidden = r.daily;
+  $('#pause-end').textContent = r.daily ? 'Tamatkan Cabaran Harian' : 'Tamatkan ujian';
+  teacher.pose('idle');
+  playSound('tap');
+  dlg.showModal();
+}
+
+/**
+ * The pause dialog closed (Sambung, or Esc), or the Cabaran Harian's Tamatkan? kept it going: the
+ * round goes on, its paused time not counted, and it can be away (and kept) again.
+ */
+function pauseClosed() {
+  const r = round;
+  if (!r || r.finished) return;
+  r.away = false;
+  if (!r.pausedAt) return;
+  r.pausedMs += performance.now() - r.pausedAt;
+  r.pausedAt = 0;
+  resetClockBase();
 }
 
 function askLeave() {
@@ -1363,8 +1593,10 @@ const REASON = {
 /** The result's word on the round's multiplier, if it had one. */
 function xNote(r) {
   if (!r.x || r.x === 1) return '';
-  if (r.x > 1) return `Mata ×${r.x} (${r.daily || !r.scope?.length ? 'seluruh Juz' : 'Ulang Kaji'})`;
-  return `Mata ×${r.x === 0.5 ? '½' : r.x}: kali ke-${(r.playedToday ?? 0) + 1} hari ini untuk surah yang sama. Cuba surah lain atau Juz 'Amma!`;
+  // Said in full: "×1.25 (seluruh Juz)" alone left players wondering what it was.
+  const pct = Math.round(Math.abs(r.x - 1) * 100);
+  if (r.x > 1) return `Mata bonus ${pct}% ${r.daily || !r.scope?.length ? 'dari seluruh Juz \'Amma' : 'dari Ulang Kaji'}`;
+  return `Mata ${Math.round(r.x * 100)}% sahaja: kali ke-${(r.playedToday ?? 0) + 1} hari ini untuk surah yang sama. Cuba surah lain atau Juz 'Amma!`;
 }
 
 const hafalCount = () => { const p = progress(); return ORDER.filter((no) => isHafal(p[no])).length; };
@@ -1378,7 +1610,8 @@ function renderResult() {
   $('#res-stars').innerHTML = stars(r.grade.stars);
   $('#res-title').textContent = r.grade.name;
   $('#res-ms').textContent = `${r.grade.ms} · ${r.pct}%`;
-  $('#res-marks').textContent = `${r.right}/${r.asked}`;
+  // Right out of the round's questions (those left unanswered, ended early, count too).
+  $('#res-marks').textContent = `${r.right}/${r.total ?? r.asked}`;
   $('#res-streak').textContent = String(r.bestStreak);
   $('#res-points').textContent = fmt(r.points);
   const extra = [];
@@ -1386,7 +1619,7 @@ function renderResult() {
   const note = xNote(r);
   if (note) extra.push(h('span', `res-x${r.x < 1 ? ' less' : ''}`, note));
   extra.push(h('span', 'res-hafal', `Surah dihafal: ${hafalCount()} / ${ORDER.length}`));
-  extra.push(h('span', null, [`Markah ${r.marks} / ${r.outOf}`, r.skipped ? `${r.skipped} dilangkau` : '', `masa ${formatTime(r.seconds)}`, REASON[r.reason]].filter(Boolean).join(' · ')));
+  extra.push(h('span', null, [`Markah ${r.marks} / ${r.outOf}`, r.skipped ? `${r.skipped} dilangkau` : '', r.unanswered ? `${r.unanswered} tidak dijawab` : '', `masa ${formatTime(r.seconds)}`, REASON[r.reason]].filter(Boolean).join(' · ')));
   $('#res-extra').replaceChildren(...extra);
   renderMissed(r);
   $('#res-again').textContent = r.daily ? 'Ulang Kaji Juz \'Amma' : 'Ulang Ujian';
@@ -1549,6 +1782,10 @@ function onKey(e) {
   if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
   const r = round;
   if (document.body.dataset.screen !== 'game' || !r) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    return openPause();
+  }
   if (e.target?.id === 'answer' && !$('#answer').readOnly) return; // typing in the box
   const k = e.key;
   // A focused button (an on-screen key reached with Tab, an option, Seterusnya) works itself.
@@ -1568,7 +1805,7 @@ function onKey(e) {
   } else if (q.input === 'type' && $('#answer')?.readOnly) {
     if (k === 'Enter') { e.preventDefault(); checkTyped(); }
     else if (k === 'Backspace') { e.preventDefault(); typeKey('back'); }
-    else if (k.length === 1) { e.preventDefault(); typeKey(q.script === 'latin' ? k.toLowerCase() : k); }
+    else if (k.length === 1) { e.preventDefault(); typeKey(k); }
   } else if (k === 'Enter' && !$('#btn-check').hidden) {
     e.preventDefault();
     checkAnswer();
@@ -1601,6 +1838,7 @@ function init() {
   initTouchButtons();
   initAppsWarga();
   initProfile({ changed: () => document.body.dataset.screen === 'home' && renderHome() });
+  settleStaleDaily();
   if (!settleClosedDaily()) resendDaily(); // record() sends a settled one itself
   setGuru(settings().guru);
   for (const el of document.querySelectorAll('[data-pic]')) svgInto(el, guruSvg(el.dataset.pic));
@@ -1622,6 +1860,20 @@ function init() {
     appsWargaHaptic('selection');
     unlockSound();
     playSound('right');
+  });
+  $('#set-voice').addEventListener('click', () => {
+    if (!settings().sound) return toast('Hidupkan Bunyi dahulu.');
+    saveSetting({ voice: !settings().voice });
+    renderSound();
+    appsWargaHaptic('selection');
+    unlockSound();
+  });
+  $('#set-ambience').addEventListener('click', () => {
+    if (!settings().sound) return toast('Hidupkan Bunyi dahulu.');
+    saveSetting({ ambience: !settings().ambience });
+    renderSound();
+    appsWargaHaptic('selection');
+    unlockSound();
   });
   for (const b of document.querySelectorAll('#level-seg button')) {
     b.addEventListener('click', () => {
@@ -1661,7 +1913,46 @@ function init() {
   $('#oral-help').addEventListener('click', helpWord);
   $('#oral-done').addEventListener('click', finishOral);
 
-  $('#btn-quit').addEventListener('click', quitRound);
+  $('#btn-pause').addEventListener('click', openPause);
+  $('#pause-go').addEventListener('click', () => $('#dlg-pause').close());
+  $('#dlg-pause').addEventListener('close', pauseClosed);
+  // Tamatkan Cabaran Harian? answered Teruskan (or opened over a Jeda that couldn't open): go on.
+  $('#dlg-leave').addEventListener('close', pauseClosed);
+  $('#replace-go').addEventListener('click', () => {
+    const opts = replacing;
+    replacing = null;
+    $('#dlg-replace').close();
+    if (opts) startRound({ ...opts, replace: true });
+  });
+  $('#replace-stay').addEventListener('click', () => $('#dlg-replace').close());
+  // Batal, or Esc: no new round, and the paused one still waits on the home screen.
+  $('#dlg-replace').addEventListener('close', () => {
+    if (!replacing) return;
+    replacing = null;
+    go('', true);
+  });
+  $('#pause-park').addEventListener('click', () => {
+    const r = round;
+    $('#dlg-pause').close();
+    if (!r) return;
+    r.parked = true;
+    r.leaving = true;
+    go('');
+    toast('Ujian disimpan. Sambung dari laman utama.');
+  });
+  $('#pause-end').addEventListener('click', () => {
+    const r = round;
+    $('#dlg-pause').close();
+    if (!r) return;
+    if (r.daily) return askLeave(); // one try a day: ask first
+    r.leaving = true;
+    go('');
+  });
+  $('#resume-go').addEventListener('click', () => {
+    pendingRound = { resume: true };
+    go('ujian');
+  });
+  $('#resume-end').addEventListener('click', () => endSaved());
   $('#btn-check').addEventListener('click', checkAnswer);
   $('#btn-next').addEventListener('click', nextQuestion);
   $('#btn-skip').addEventListener('click', skipQuestion);
@@ -1680,25 +1971,61 @@ function init() {
   $('#res-home').addEventListener('click', () => go(''));
   $('#btn-board-back').addEventListener('click', () => go(''));
 
+  // The round's bubble floats over the top of the question (round.css): the list begins below it,
+  // however many lines the teacher says and however tall the class is (typing makes it smaller).
+  const talk = $('#screen-game .hc-talk');
+  const fitTalk = () => {
+    const over = talk.getBoundingClientRect().bottom - $('#work').getBoundingClientRect().top;
+    $('#screen-game').style.setProperty('--talk-h', `${Math.max(0, Math.ceil(over))}px`);
+  };
+  const fit = new ResizeObserver(fitTalk);
+  fit.observe(talk);
+  fit.observe($('#screen-game .hc-class-game'));
+
   onQari((on) => setQuiet(on));
+  // Sound needs a touch first (browsers): the first one anywhere wakes it, and the surroundings
+  // begin; a touch also brings them back after AppsWarga was put away.
+  // (iOS lets sound start only on a touch's end or a click, so those too.)
+  for (const type of ['pointerdown', 'touchend', 'click', 'keydown']) {
+    document.addEventListener(type, () => {
+      if (!document.hidden) holdAmbience('hidden', false);
+      unlockSound();
+    }, { capture: true, passive: true });
+  }
+  renderSound();
   window.addEventListener('online', () => document.body.dataset.screen === 'read' && reading && renderReadButton());
-  window.addEventListener('pagehide', saveDaily);
+  window.addEventListener('pagehide', () => {
+    saveDaily();
+    if (round && !round.finished && !round.leaving) parkRound();
+  });
   // The phone's own dialogs or the app going to the background stop the oral test listening.
   document.addEventListener('visibilitychange', () => {
+    holdAmbience('hidden', document.hidden);
     resetClockBase();
-    if (document.hidden) leftQuestion();
-    else backToQuestion();
-    if (document.hidden) pauseListening();
+    if (document.hidden) {
+      leftQuestion();
+      pauseListening();
+      awayFromRound();
+    } else if (round?.away) {
+      // Back from elsewhere mid-round: it waits, paused, for the player to go on.
+      round.away = false;
+      openPause();
+    } else backToQuestion();
   });
   addEventListener('resize', drawMapPath);
   window.addEventListener('appswargaDeactivated', () => {
+    holdAmbience('hidden', true);
     resetClockBase();
     leftQuestion();
     pauseListening();
+    awayFromRound();
+    // AppsWarga may put the game away without hiding the page (no visibilitychange to open Jeda
+    // on the way back): open it now, so the paused time ends when the player goes on.
+    openPause();
   });
 
   if (DEBUG) {
-    window.__hc = { get round() { return round; }, get oral() { return currentOral(); }, choose, timeUp, skip: skipQuestion, solve, LEVELS };
+    window.__hc = { get round() { return round; }, get oral() { return currentOral(); }, choose, timeUp, skip: skipQuestion, solve, pause: openPause, LEVELS };
   }
 
   window.addEventListener('hashchange', route);

@@ -11,12 +11,22 @@
  * game's own play buttons, on a screen that doesn't scroll, where waiting for the lift costs
  * time. Not for buttons that share or start sound (iOS allows those only on a lift).
  *
+ * A touch that lands while the list a button is in is still moving (a flick gliding on, or only
+ * just stopped) is not a tap either: it is the finger stopping the list, as the browser's own
+ * taps treat it. Without this, catching a gliding list of options answers whichever is under the
+ * finger. A button outside the moving list (a footer's Seterusnya) still answers at once.
+ *
  * Call once at start-up. A button that acts on pointerdown itself (a D-pad, a hold-to-move pad,
  * a piece to drag) carries `data-own-touch`, on it or on a parent, and is left alone.
  */
+export const SCROLL_SETTLE_MS = 150;
+
 export function initTouchButtons(root = document, now = () => performance.now()) {
   const presses = new Map(); // pointerId → { button, x, y, fired }
   let activated = []; // recent taps whose own click is still to come: { button, at, x, y }
+  let lastScroll = null; // { target, at }: the last thing that scrolled (a gliding list scrolls each frame)
+  const moving = (button) => Boolean(lastScroll) && now() - lastScroll.at < SCROLL_SETTLE_MS
+    && Boolean(lastScroll.target?.contains?.(button));
   const buttonAt = (target) => target?.closest?.('button');
   const remember = (button, x, y) => {
     const at = now();
@@ -34,6 +44,12 @@ export function initTouchButtons(root = document, now = () => performance.now())
       presses.delete(event.pointerId);
       return;
     }
+    if (moving(button)) {
+      // Stopping the list: no tap, and the browser's own click (if it sends one) is swallowed too.
+      presses.delete(event.pointerId);
+      remember(button, event.clientX, event.clientY);
+      return;
+    }
     const press = { button, x: event.clientX, y: event.clientY, fired: false };
     presses.set(event.pointerId, press);
     if (button.closest('[data-press]')) {
@@ -46,7 +62,8 @@ export function initTouchButtons(root = document, now = () => performance.now())
     if (press && !press.fired && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 12) presses.delete(event.pointerId);
   }, true);
   root.addEventListener('pointercancel', (event) => { presses.delete(event.pointerId); }, true);
-  root.addEventListener('scroll', () => {
+  root.addEventListener('scroll', (event) => {
+    lastScroll = { target: event.target, at: now() };
     for (const [id, press] of presses) if (!press.fired) presses.delete(id);
   }, true);
   root.addEventListener('pointerup', (event) => {

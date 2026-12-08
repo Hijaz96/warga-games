@@ -79,6 +79,18 @@ html.from-arked .profile-chip {
   margin-right: auto;
 }
 
+/* Round icon buttons (‹, ?, ✕): no padding. Older iOS gives a button about 1em each side, which
+   leaves a 44px button less room than its 22px icon, and the icon then sits off to the right
+   instead of in the middle (seen on an iPhone X). */
+.icon-btn {
+  padding: 0;
+}
+
+.icon-btn > svg {
+  display: block;
+  margin: auto;
+}
+
 .hc-bar-gap {
   width: 42px;
   flex: none;
@@ -349,44 +361,6 @@ html.from-arked .profile-chip {
   font-size: 1.35rem;
 }
 
-/* The player's reply: on the right, their initial beside it. */
-.hc-reply {
-  justify-self: end;
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  max-width: 88%;
-}
-
-.hc-reply[hidden] {
-  display: none;
-}
-
-.hc-reply-text {
-  position: relative;
-  margin: 0;
-  padding: 8px 12px;
-  background: color-mix(in srgb, var(--primary-2) 22%, #fff);
-  color: #24142b;
-  border: 3px solid var(--hc-ink);
-  border-radius: 18px 18px 4px 18px;
-  box-shadow: -3px 3px 0 var(--hc-ink);
-  font-weight: 600;
-  transform: rotate(0.8deg);
-}
-
-.hc-reply .avatar {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border: 2px solid var(--hc-ink);
-  font-size: 0.8rem;
-}
-
-.hc-reply.pop {
-  animation: pop 0.25s ease-out;
-}
-
 .hc-combo {
   position: absolute;
   top: 8px;
@@ -525,15 +499,17 @@ html.from-arked .profile-chip {
 }
 
 .hc-card-daily {
-  grid-column: 1 / -1;
+  /* grid-column: 1 / -1; */
   background: linear-gradient(160deg, color-mix(in srgb, var(--gold-2) 30%, var(--surface)), var(--surface) 60%);
 }
 
 .hc-card-review {
+/* grid-column: 1 / -1; */
   background: linear-gradient(160deg, color-mix(in srgb, var(--hc-green-2) 16%, var(--surface)), var(--surface) 60%);
 }
 
 .hc-card-map {
+grid-column: 1 / -1;
   background: linear-gradient(160deg, color-mix(in srgb, var(--primary-2) 16%, var(--surface)), var(--surface) 60%);
 }
 
@@ -662,13 +638,18 @@ html.from-arked .profile-chip {
   font-size: 0.72rem;
 }
 
+/* Each box with its label, close together; the key's gap goes between the pairs. */
+.hc-juzkey span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .hc-juzkey i {
-  display: inline-block;
+  flex: none;
   width: 10px;
   height: 10px;
-  margin-right: 4px;
   border-radius: 3px;
-  vertical-align: -1px;
 }
 
 .hc-settings {
@@ -687,6 +668,15 @@ html.from-arked .profile-chip {
   border-bottom: 1px solid var(--surface-2);
 }
 
+/* Bunyi, then Suasana under it (dimmed while Bunyi is off: it is part of the sound). */
+.hc-settings > .switch-row + .switch-row {
+  border-top: 1px solid var(--surface-2);
+}
+
+.switch-row[aria-disabled='true'] {
+  opacity: 0.5;
+}
+
 /* The words above, the three levels across the full width below. */
 .hc-level-row {
   flex-direction: column;
@@ -703,6 +693,24 @@ html.from-arked .profile-chip {
 }
 
 /* ---------- map ---------- */
+/* The map opens at An-Nas, at the bottom of a long list: only the list scrolls, so its bar (‹
+   back, and the whole-juz test) always stays in sight at the top. The screen is the phone's
+   height, and the list takes what the bar and the hint leave. */
+.screen-map {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.hc-map-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 -16px calc(-1 * max(16px, env(safe-area-inset-bottom)));
+  padding: 0 16px max(16px, env(safe-area-inset-bottom));
+}
+
 .hc-map-hint {
   margin: 4px 0 8px;
   text-align: center;
@@ -1041,4 +1049,35 @@ html.from-arked .profile-chip {
   font-size: 0.72rem;
   color: var(--ink-2);
   text-align: center;
+}
+
+/* ---------- Jeda ---------- */
+/* While paused the question is hidden behind a heavy blur: the clock has stopped, so it isn't
+   there to be studied. */
+.hc-pause::backdrop {
+  background: rgba(20, 10, 35, 0.6);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.hc-pause-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.hc-pause-actions .btn-link {
+  justify-self: center;
+}
+
+/* A round put aside: on top of the home cards, with its two choices side by side. */
+.hc-card-resume {
+  grid-column: 1 / -1;
+  border: 2px solid var(--gold);
+}
+
+.hc-resume-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 8px;
 }

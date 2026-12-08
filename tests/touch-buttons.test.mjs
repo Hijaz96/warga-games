@@ -1,20 +1,53 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initTouchButtons } from '../shared/touch-buttons.js';
+import { initTouchButtons, SCROLL_SETTLE_MS } from '../shared/touch-buttons.js';
 
 function setup() {
   const handlers = {};
   const root = { addEventListener(type, handler) { handlers[type] = handler; } };
   let clicks = 0;
+  let t = 100;
   const button = { disabled: false, isConnected: true, ownTouch: false, press: false, closest: (sel) => (sel === 'button' || (sel === '[data-own-touch]' && button.ownTouch) || (sel === '[data-press]' && button.press) ? button : null), getBoundingClientRect: () => ({ left: 0, top: 0, right: 100, bottom: 60 }), click() { clicks++; } };
-  initTouchButtons(root, () => 100);
+  initTouchButtons(root, () => t);
   const send = (type, patch = {}) => {
     const event = { target: button, pointerType: 'touch', pointerId: 1, clientX: 30, clientY: 30, preventDefault() { this.prevented = true; }, stopImmediatePropagation() { this.stopped = true; }, ...patch };
     handlers[type](event);
     return event;
   };
-  return { button, send, clicks: () => clicks };
+  return { button, send, clicks: () => clicks, wait: (ms) => { t += ms; } };
 }
+
+test('a touch that stops a gliding list is not a tap, nor is the click that may follow it', () => {
+  const list = { contains: (el) => el === tap.button };
+  const tap = setup();
+  // A flick: the list scrolls on each frame after the finger has gone; a finger lands to stop it.
+  tap.send('scroll', { target: list });
+  tap.wait(16);
+  tap.send('pointerdown');
+  tap.send('pointerup');
+  assert.equal(tap.clicks(), 0);
+  assert.equal(tap.send('click', { isTrusted: true, detail: 1 }).stopped, true);
+  // Once the list has settled, a tap on the same option answers.
+  tap.wait(SCROLL_SETTLE_MS);
+  tap.send('pointerdown');
+  tap.send('pointerup');
+  assert.equal(tap.clicks(), 1);
+});
+
+test('a button outside the list that scrolled (a footer button) still answers at once', () => {
+  const other = { contains: () => false };
+  const tap = setup();
+  tap.send('scroll', { target: other });
+  tap.send('pointerdown');
+  tap.send('pointerup');
+  assert.equal(tap.clicks(), 1);
+  // data-press buttons in a moving list wait too.
+  const pressed = setup();
+  pressed.button.press = true;
+  pressed.send('scroll', { target: { contains: () => true } });
+  pressed.send('pointerdown');
+  assert.equal(pressed.clicks(), 0);
+});
 
 test('one touch release activates immediately and suppresses its delayed native click', () => {
   const tap = setup();

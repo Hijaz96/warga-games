@@ -3,12 +3,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  gradeFor, percent, partFor, timeLimit, timeBonus, combo, pointsFor, summary, oralPercent,
-  updateSurah, isHafal, starsFor, dueToday, updateStreak, streakNow, addDays, nameKey, judgeName, oralCovered,
+  gradeFor, percent, partFor, timeLimit, timeBonus, combo, pointsFor, summary, MEANING_WEIGHT, weightOf, LEVEL_X, oralPercent,
+  updateSurah, isHafal, starsFor, dueToday, updateStreak, streakNow, addDays, nameKey, judgeName, oralCovered, autoCap,
   MAX_EACH, MAX_POINTS, MAX_PER_SEC, BOARD_LIMITS, ROUND, LEVELS, FASTEST_S, SKIP_PART,
   dailyLevel, DAILY_LEVELS, dueCount, roundX, scopeKey, FOCUS_X, REPEAT_X,
 } from '../js/rules.js';
 import { NAMES } from '../js/names.js';
+import { TYPES } from '../js/bank.js';
 
 test('the tahfiz grades and their stars', () => {
   assert.equal(gradeFor(100).name, 'Mumtaz');
@@ -250,4 +251,53 @@ test('dueCount counts every started surah that is due, not just the three listed
   assert.equal(dueCount(p, today, order), 4);
   assert.equal(dueToday(p, today, order).length, 3);
   assert.equal(dueCount({}, today, order), 0);
+});
+
+test('the Rumi keyboard writes a surah name with its capitals, and it is judged right', () => {
+  const type = (keys) => [...keys].reduce((v, k) => v + autoCap(v, k), '');
+  assert.equal(type('al-lail'), 'Al-Lail');
+  assert.equal(type("al-'asr"), "Al-'Asr");
+  assert.equal(type("'abasa"), "'Abasa");
+  assert.equal(type("an-nazi'at"), "An-Nazi'at");
+  assert.equal(type("al-a'la"), "Al-A'la");
+  assert.equal(type('asy-syams'), 'Asy-Syams');
+  // Every surah's own name, typed in small letters, comes out as it is written.
+  for (const [no, n] of Object.entries(NAMES)) {
+    assert.equal(type(n.ms.toLowerCase()), n.ms, n.ms);
+    assert.equal(judgeName(Number(no), type(n.ms.toLowerCase())), 'right', n.ms);
+  }
+});
+
+test('a round ended early counts its unanswered questions as 0, and does not list them to revise', () => {
+  const qs = Array.from({ length: 10 }, (_, i) => ({ type: 'sambung', surah: 112, ayah: 1 + (i % 4) }));
+  const right = { kind: 'choice', right: true, tries: 1, points: 20 };
+  const s = summary(qs, Array(6).fill(right));
+  assert.equal(s.pct, 60);
+  assert.equal(s.grade.key, 'maqbul');
+  assert.equal(s.marks, 60);
+  assert.equal(s.outOf, 100);
+  assert.equal(s.right, 6);
+  assert.equal(s.unanswered, 4);
+  assert.equal(s.missed.length, 0);
+});
+
+test('questions on meaning are worth 15 marks and 1.5 times the points, never more than Mahir', () => {
+  const maksud = { type: 'maksud', surah: 112, ayah: 1 };
+  const padanMeaning = { type: 'padan', surah: 112, ayah: 1, meaning: true };
+  const padanNames = { type: 'padan', surah: null };
+  assert.equal(weightOf(maksud), MEANING_WEIGHT);
+  assert.equal(weightOf(padanMeaning), MEANING_WEIGHT);
+  assert.equal(weightOf(padanNames), 1);
+  const right = { kind: 'choice', right: true, tries: 1 };
+  const wrong = { kind: 'choice', right: false, tries: 1 };
+  // One maksud right (15) and one other wrong (0 of 10): 15 of 25 is 60%.
+  const s = summary([maksud, { type: 'sambung', surah: 112, ayah: 2 }], [right, wrong]);
+  assert.equal(s.marks, 15);
+  assert.equal(s.outOf, 25);
+  assert.equal(s.pct, 60);
+  assert.equal(pointsFor({ part: 1, level: 'sederhana', left: 0, limit: 20, streak: 1, weight: MEANING_WEIGHT }), 60);
+  // Asked only where the level's worth times the weight stays within Mahir's: the board limits hold.
+  for (const kind of ['maksud', 'padan']) for (const level of TYPES[kind].levels) {
+    assert.ok(LEVEL_X[level] * MEANING_WEIGHT <= LEVEL_X.mahir, `${kind} on ${level}`);
+  }
 });

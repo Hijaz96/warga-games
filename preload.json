@@ -573,6 +573,7 @@
       "shared/uuid.js",
       "shared/account.js",
       "shared/config.js",
+      "huffaz-cilik/js/pause.js",
       "huffaz-cilik/js/oral.js",
       "huffaz-cilik/js/recite.js",
       "shared/icons.js",

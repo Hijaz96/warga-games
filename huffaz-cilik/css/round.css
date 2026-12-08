@@ -16,6 +16,33 @@
   flex: none;
 }
 
+/* The teacher's bubble floats over the top of the question, and the card and options scroll up
+   under it to just below the class's frame: more of them in sight on a phone. The list begins
+   below the bubble (--talk-h, how far the bubble reaches into it: main.js's fitTalk). */
+.screen-game .hc-class-game {
+  z-index: 3;
+  /* The list's top edge as far below the frame (past its 4px shadow) as its bottom edge is above
+     the buttons (the foot's 8px). */
+  margin-bottom: calc(4px + 8px);
+}
+
+/* Typing: the foot's 2px over Langkau, so 2px under the frame too. */
+.screen-game.typing .hc-class-game {
+  margin-bottom: calc(4px + 2px);
+}
+
+.screen-game .hc-talk {
+  position: absolute;
+  top: var(--stage-h);
+  left: 0;
+  right: 0;
+}
+
+.screen-game .hc-work {
+  padding-top: calc(var(--talk-h, 0px) + 8px);
+  scroll-padding-top: calc(var(--talk-h, 0px) + 8px);
+}
+
 /* Typing: the keyboard needs the room, so the class shrinks. */
 .screen-game.typing .hc-class-game {
   --stage-h: clamp(70px, 11dvh, 110px);
@@ -63,6 +90,19 @@
   font-size: 0.82rem;
   font-weight: 700;
   opacity: 0.75;
+}
+
+/* A question worth more (on meaning): a small gold tag over the question. */
+.hc-q-worth {
+  justify-self: center;
+  width: fit-content;
+  margin: 0 auto 4px;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hc-frame) 28%, transparent);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
 }
 
 /* The surah and ayah a question is on: a strip across the top of the card, Rumi and Arabic. */
@@ -499,6 +539,17 @@
   padding: 0;
 }
 
+/* Rumi's second row has ten keys too (the apostrophe at its end), so it is not set in either. */
+.hc-kb.latin .kb-row:nth-child(2) {
+  padding: 0;
+}
+
+/* The hyphen and the apostrophe: marks, not letters, so a little larger and bolder to see. */
+.hc-kb .key-mark {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
 /* The number pad: three keys a row, larger figures, kept to a phone's width, and shorter than
    the letter keyboards (a few digits to type, the question keeps its room). */
 .hc-kb.digits {
@@ -669,4 +720,70 @@
 .hc-float.minus {
   background: linear-gradient(180deg, #ff8a80, var(--bad));
   color: #fff;
+}
+
+/* Short phones (an iPhone X in Safari shows about 635px; older and smaller phones less): the
+   class gets smaller and the card and options closer together, so the options show without
+   scrolling as far as can be. The Arabic stays large enough to read with its marks. */
+@media (max-height: 720px) {
+  .hc-class-game {
+    --stage-h: clamp(76px, 16dvh, 130px);
+  }
+
+  .screen-game .hc-talk {
+    margin-top: -14px;
+  }
+
+  .screen-game .hc-bubble {
+    padding: 6px 12px;
+  }
+
+  .screen-game .hc-say {
+    font-size: 0.88rem;
+  }
+
+  .hc-work {
+    gap: 8px;
+  }
+
+  .hc-qcard {
+    padding: 8px 10px;
+  }
+
+  .hc-q-where {
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+  }
+
+  .hc-q-ayah.ayah-text {
+    font-size: 1.35rem;
+    line-height: 1.9;
+  }
+
+  .hc-hidden-ayah {
+    padding: 4px 0;
+  }
+
+  .hc-listen {
+    margin-top: 2px;
+    padding: 5px 14px;
+  }
+
+  .hc-opt {
+    min-height: 46px;
+    padding: 6px 10px;
+  }
+
+  .hc-opt .ayah-text {
+    font-size: 1.2rem;
+    line-height: 1.65;
+  }
+}
+
+/* Very short (a small phone with its browser's bars, a flip phone's outer screen): the teacher
+   becomes a strip, still there to speak. */
+@media (max-height: 600px) {
+  .hc-class-game {
+    --stage-h: clamp(60px, 12dvh, 90px);
+  }
 }
