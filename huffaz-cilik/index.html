@@ -40,6 +40,7 @@
   <link rel="modulepreload" href="../shared/uuid.js">
   <link rel="modulepreload" href="../shared/account.js">
   <link rel="modulepreload" href="../shared/config.js">
+  <link rel="modulepreload" href="js/pause.js">
   <link rel="modulepreload" href="js/oral.js">
   <link rel="modulepreload" href="js/recite.js">
   <link rel="modulepreload" href="../shared/icons.js">
@@ -160,10 +161,17 @@
           </span>
           <span class="switch" aria-hidden="true"></span>
         </button>
-        <button type="button" class="switch-row" id="set-ambience" role="switch" aria-checked="true">
+        <button type="button" class="switch-row" id="set-voice" role="switch" aria-checked="true">
+          <span class="switch-text">
+            <strong>Suara Guru</strong>
+            <small id="set-voice-hint">Guru bergumam perlahan semasa bercakap</small>
+          </span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="switch-row" id="set-ambience" role="switch" aria-checked="false">
           <span class="switch-text">
             <strong>Suasana</strong>
-            <small id="set-ambience-hint">Angin dan kicauan burung, perlahan</small>
+            <small id="set-ambience-hint">Tiada bunyi latar</small>
           </span>
           <span class="switch" aria-hidden="true"></span>
         </button>
@@ -410,7 +418,7 @@
       <li><b>Markah</b>: 10 setiap soalan, dan <b>15</b> untuk soalan maksud (tafsir: Maksud Ayat, dan padankan ayat dengan maksudnya) kerana ia lebih sukar. Soalan yang tidak dijawab (ujian ditamatkan awal) dikira 0. Gred: <b>Mumtaz</b> 90+, <b>Jayyid Jiddan</b> 80+, <b>Jayyid</b> 65+, <b>Maqbul</b> 50+.</li>
       <li><b>Langkau</b>: terus lihat jawapan, tetapi soalan itu ditolak 2 markah (3 untuk soalan maksud), dan 4, 8 atau 12 mata ikut tahap. Lebih baik cuba jawab!</li>
       <li><b>Mata</b> Papan Markah: lebih tinggi bagi tahap lebih sukar, jawapan cepat (+30%, kecuali Mudah) dan betul berturut-turut (×1.5, ×2). Ujian seluruh Juz dan Ulang Kaji dapat mata bonus 25%. Soalan maksud dapat 1.5 kali mata. Surah yang sama lebih dua kali sehari hanya dapat separuh mata.</li>
-      <li><b>Rehat Sebentar</b> (butang ⏸ di atas kiri): jam berhenti dan soalan disembunyikan. Sambung terus, atau keluar dan sambung kemudian dari laman utama, walaupun selepas aplikasi ditutup. Soalan yang sedang dibuka ketika anda berehat, tidak lagi dapat bonus masa.</li>
+      <li><b>Rehat Sebentar</b> (butang ⏸ di atas kiri): jam berhenti dan soalan disembunyikan. Sambung terus, atau keluar dan sambung kemudian dari laman utama, walaupun selepas aplikasi ditutup. Cabaran Harian hanya boleh disambung atau ditamatkan, dan mesti disambung pada hari yang sama. Satu ujian sahaja boleh dijeda: ujian baharu akan menamatkannya (anda ditanya dahulu). Soalan yang sedang dibuka ketika anda berehat, tidak lagi dapat bonus masa.</li>
       <li><b>Ujian Lisan</b>: baca dari ingatan, perkataan menyala bila dibaca betul. Ia menyemak perkataan dan susunan, bukan tajwid.</li>
       <li>Surah <b>dihafal</b> bila bertulis dan lisan kedua-duanya 80% ke atas. <b>Ulang Kaji Hari Ini</b> mengingatkan surah yang perlu diulang.</li>
       <li><b>Cabaran Harian</b>: 10 soalan yang sama untuk semua, satu cubaan sehari. Tahapnya ikut hari: <b>Mudah</b> pada Sabtu dan Ahad, <b>Sederhana</b> Isnin hingga Khamis, <b>Mahir</b> pada Jumaat.</li>
@@ -430,6 +438,16 @@
       <button type="button" class="btn btn-primary btn-wide" id="pause-go">Sambung</button>
       <button type="button" class="btn btn-ghost btn-wide" id="pause-park">Keluar, sambung kemudian</button>
       <button type="button" class="btn btn-link" id="pause-end">Tamatkan ujian</button>
+    </div>
+  </dialog>
+
+  <!-- Ujian baharu semasa satu lagi dijeda: satu sahaja boleh menunggu -->
+  <dialog id="dlg-replace" class="dialog" aria-labelledby="replace-title">
+    <h2 id="replace-title">Mula ujian baharu?</h2>
+    <p class="muted" id="replace-text"></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" id="replace-stay">Batal</button>
+      <button type="button" class="btn btn-primary" id="replace-go">Mula baharu</button>
     </div>
   </dialog>
 

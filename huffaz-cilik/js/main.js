@@ -19,6 +19,7 @@ import { setMuted, setQuiet, unlockSound, play as playSound, voice, setAmbience,
 import { playAyah, playAyat, stopAll, qariAvailable, onQari, preloadAyah, isBlocked } from './qari.js';
 import { $, h, button, arabic, svgInto, toast, fmt, formatTime, line, ayahOf, wait } from './ui.js';
 import { K, storeGet, storeSet, storeDel, settings, saveSetting, progress, stats, todaysDaily, roundsToday, countRound } from './store.js';
+import { playedMs, snapshot, validSaved, resumeLeft, roundFrom } from './pause.js';
 import { initOral, currentOral, pauseListening, renderOral, leaveOral, setOralMode, micPressed, helpWord, finishOral } from './oral.js';
 import { icon } from '../../shared/icons.js';
 import { randomSeed, todayKL } from '../../shared/rng.js';
@@ -102,10 +103,11 @@ function caption(text) {
 }
 
 let guruNow = settings().guru;
+let voiceOn = settings().voice; // the Suara Guru switch (renderSound keeps it)
 
 /** The teacher's murmur as their words are typed, never while the oral test's microphone listens. */
 function murmur() {
-  if (!currentOral()?.reciter?.running) voice(guruNow);
+  if (voiceOn && !currentOral()?.reciter?.running) voice(guruNow);
 }
 
 const talk = { onTalk: teacher.talk, onSyllable: murmur };
@@ -156,6 +158,11 @@ function back(fallback = '') {
 function route() {
   const path = location.hash.replace(/^#\/?/, '');
   const [head, arg] = path.split('/');
+  // Back while asked whether to end a paused round for a new one: neither, the question goes.
+  if (head !== 'ujian' && $('#dlg-replace').open) {
+    replacing = null;
+    $('#dlg-replace').close();
+  }
   if (head === 'ujian' || head === 'harian') {
     if (round) return show('game');
     const home = () => go('', true);
@@ -188,9 +195,14 @@ function route() {
 // ---------- home ----------
 
 function renderSound() {
-  const { sound: on, ambience } = settings();
+  const { sound: on, ambience, voice: talk } = settings();
   $('#set-sound').setAttribute('aria-checked', String(on));
-  $('#set-sound-hint').textContent = on ? 'Kesan bunyi dan suara guru' : 'Senyap';
+  $('#set-sound-hint').textContent = on ? 'Kesan bunyi' : 'Senyap';
+  const vo = $('#set-voice');
+  vo.setAttribute('aria-checked', String(talk));
+  vo.setAttribute('aria-disabled', String(!on));
+  $('#set-voice-hint').textContent = !on ? 'Hidupkan Bunyi dahulu' : talk ? 'Guru bergumam perlahan semasa bercakap' : 'Guru bercakap tanpa bunyi';
+  voiceOn = talk;
   const amb = $('#set-ambience');
   amb.setAttribute('aria-checked', String(ambience));
   amb.setAttribute('aria-disabled', String(!on));
@@ -498,11 +510,17 @@ async function startDaily() {
   startRound({ scope: [], title: 'Cabaran Harian', level: dailyLevel(date), daily: true, date, seed: dailySeed(date), online: false });
 }
 
-function startRound({ scope, title, level, review = false, daily = false, date = null, seed = randomSeed(), online = qariAvailable() }) {
+function startRound(opts) {
+  const { scope, title, level, review = false, daily = false, date = null, seed = randomSeed(), online = qariAvailable(), replace = false } = opts;
   pendingRound = null;
+  // One written round can wait at a time: a new one ends the one put aside (its points recorded),
+  // once the player says so.
+  if (!daily) {
+    const saved = savedRound(false);
+    if (saved && !replace) return askReplace(opts, saved);
+    endSaved({ show: false });
+  }
   unlockSound();
-  // One written round can wait at a time: a new one ends the one put aside (its points recorded).
-  if (!daily) endSaved({ show: false });
   const questions = makeRound({ seed, level, scope, maksud: MAKSUD, online });
   // The round's multiplier: the whole Juz and Ulang Kaji more, the same surah(s) a third time today less.
   const playedToday = roundsToday()[scopeKey(scope)] ?? 0;
@@ -576,7 +594,7 @@ function ask(i, resume = null) {
   r.firstWrong = null;
   r.limit = timeLimit(q, r.level);
   r.clock = { left: r.limit, running: false, warned: false, lastTick: 0 };
-  if (resume) Object.assign(r.clock, { left: Math.min(r.limit, Math.max(5, resume.left ?? r.limit)), away: true, toldAway: true });
+  if (resume) Object.assign(r.clock, { left: resumeLeft(r.limit, resume.left), away: true, toldAway: true });
   renderSub();
   renderClock(r.clock.left / r.limit, r.clock.left);
   caption(`Soalan ${i + 1} / ${r.questions.length}`);
@@ -1311,7 +1329,7 @@ function resultOf(r, reason) {
       note: noteFor(m.q),
       skipped: Boolean(m.answer?.skip),
     })),
-    seconds: Math.max(1, Math.ceil(playedMs(r) / 1000)),
+    seconds: Math.max(1, Math.ceil(playedMs(r, performance.now()) / 1000)),
     reason,
   };
 }
@@ -1350,7 +1368,9 @@ function record(result) {
   t.best = Math.max(t.best, result.points);
   storeSet(K.stats, t);
   const today = todayKL();
-  if (result.asked) storeSet(K.streak, updateStreak(storeGet(K.streak, null), today));
+  // A Cabaran Harian settled late (paused, its day gone: settleStaleDaily) wasn't played today.
+  const late = result.daily && result.date !== today;
+  if (result.asked && !late) storeSet(K.streak, updateStreak(storeGet(K.streak, null), today));
   if (result.asked && !result.daily) countRound(scopeKey(result.scope));
   // Each surah tested with at least two questions (or the round's only surah) moves on.
   if (result.reason === 'done') {
@@ -1362,8 +1382,10 @@ function record(result) {
     storeSet(K.progress, p);
   }
   if (result.daily) {
-    storeSet(K.daily, { date: result.date, status: 'done', result, sent: false });
-    recordProgress({ date: result.date, status: 'done', won: result.pct >= 50, score: result.points });
+    // Never over a later day's (today's, played or begun meanwhile).
+    const kept = storeGet(K.daily, null);
+    if (!kept?.date || kept.date <= result.date) storeSet(K.daily, { date: result.date, status: 'done', result, sent: false });
+    if (!late) recordProgress({ date: result.date, status: 'done', won: result.pct >= 50, score: result.points });
   }
   const send = result.daily || result.points > 0;
   lastResult = { ...result, best: best && result.points > 0, submit: { status: send ? 'pending' : 'skipped' } };
@@ -1408,19 +1430,8 @@ function leaveRound() {
 
 const pausedKey = (daily) => (daily ? K.pausedDaily : K.paused);
 
-/** A round put aside (Jeda, or the app closed mid-round), if it can still go on. */
-function savedRound(daily) {
-  const s = storeGet(pausedKey(daily), null);
-  if (s?.v !== 1 || !Array.isArray(s.questions) || !s.questions.length || !Array.isArray(s.answers)) return null;
-  if (daily && s.date !== todayKL()) return null; // a Cabaran Harian goes on only on its own day
-  return s;
-}
-
-/** How long the round has been played, without its pauses. */
-function playedMs(r) {
-  const now = performance.now();
-  return Math.max(0, now - r.started - (r.pausedMs ?? 0) - (r.pausedAt ? now - r.pausedAt : 0));
-}
+/** A round put aside (Jeda, or the app closed mid-round), if it can still go on (pause.js). */
+const savedRound = (daily) => validSaved(storeGet(pausedKey(daily), null), { daily, today: todayKL() });
 
 /**
  * Keeps the round on the phone as it stands, to go on where it was: after Jeda, after each
@@ -1429,60 +1440,25 @@ function playedMs(r) {
 function parkRound() {
   const r = round;
   if (!r || r.finished) return;
-  const open = r.phase === 'answer' && r.clock && !r.answers[r.i];
-  storeSet(pausedKey(r.daily), {
-    v: 1,
-    savedAt: Date.now(),
-    questions: r.questions,
-    answers: r.answers,
-    level: r.level,
-    scope: r.scope,
-    title: r.title,
-    daily: r.daily,
-    date: r.daily ? r.date : todayKL(),
-    review: r.review,
-    playedToday: r.playedToday,
-    x: r.x,
-    points: r.points,
-    streak: r.streak,
-    bestStreak: r.bestStreak,
-    elapsed: playedMs(r) / 1000,
-    at: open ? { i: r.i, left: r.clock.left, wrong: r.firstWrong ?? null } : null,
-  });
+  storeSet(pausedKey(r.daily), snapshot(r, { now: performance.now(), today: todayKL() }));
 }
 
-/** A round from what was kept (savedRound), as startRound makes one. */
-function roundFrom(s) {
-  return {
-    questions: s.questions,
-    answers: s.answers,
-    i: s.answers.length - 1,
-    level: s.level,
-    scope: s.scope ?? [],
-    title: s.title,
-    daily: Boolean(s.daily),
-    date: s.daily ? s.date : null,
-    review: Boolean(s.review),
-    playedToday: s.playedToday ?? 0,
-    x: s.x ?? 1,
-    points: s.points ?? 0,
-    streak: s.streak ?? 0,
-    bestStreak: s.bestStreak ?? 0,
-    started: performance.now() - (s.elapsed ?? 0) * 1000,
-    pausedMs: 0,
-    pausedAt: 0,
-    phase: 'intro',
-    clock: null,
-    finished: false,
-    leaving: false,
-  };
+/**
+ * Records a kept round as it stands, without showing it (as leaving it mid-way would have):
+ * a written round put aside and ended, or a Cabaran Harian left paused past its day.
+ */
+function recordSaved(s, reason) {
+  const was = round;
+  round = roundFrom(s, performance.now());
+  finishRound(reason, { navigate: false });
+  round = was;
 }
 
 /** Goes on with a round put aside: from the question it was on, with its marks and points. */
 function resumeRound(s) {
   pendingRound = null;
   unlockSound();
-  round = roundFrom(s);
+  round = roundFrom(s, performance.now());
   const r = round;
   if (r.daily) recordProgress({ date: r.date, status: 'playing' });
   else recordProgress();
@@ -1519,11 +1495,35 @@ function endSaved({ show: showResult = true } = {}) {
   if (!s) return;
   if (!showResult) toast(`Ujian yang dijeda tadi (${s.title}) ditamatkan${s.points > 0 ? ' dan markahnya direkodkan' : ''}.`);
   if (!(s.points > 0)) return showResult && renderHome();
-  const was = round;
-  round = roundFrom(s);
-  finishRound('quit', { navigate: false });
-  round = was;
+  recordSaved(s, 'quit');
   if (showResult) go('tamat');
+}
+
+/**
+ * Opening the game with a Cabaran Harian still paused from an earlier day (it can't go on now):
+ * it counts as it stood, as one closed mid-way does. The board takes yesterday's still.
+ */
+function settleStaleDaily() {
+  const s = storeGet(K.pausedDaily, null);
+  if (!s || savedRound(true)) return false; // none, or today's: it goes on instead
+  storeDel(K.pausedDaily);
+  const kept = validSaved(s, { daily: true, today: s.date });
+  if (!kept?.answers.length) return false;
+  recordSaved(kept, 'closed');
+  toast('Cabaran Harian yang dijeda sebelum ini telah direkodkan.');
+  return true;
+}
+
+/**
+ * Starting a written round while another waits paused: it would end that one, so ask first.
+ * `opts` is the round asked for (startRound's).
+ */
+let replacing = null;
+function askReplace(opts, saved) {
+  replacing = opts;
+  const n = saved.answers.length;
+  $('#replace-text').textContent = `Ujian yang dijeda (${saved.title}, ${n} / ${saved.questions.length} soalan dijawab) akan ditamatkan${saved.points > 0 ? ` dan ${fmt(saved.points)} matanya direkodkan` : ''}.`;
+  $('#dlg-replace').showModal();
 }
 
 /** The home screen's card for a written round put aside. */
@@ -1551,19 +1551,27 @@ function openPause() {
   const n = Math.max(1, Math.min(r.i + 1, r.questions.length));
   $('#pause-text').textContent = [
     `Soalan ${n} / ${r.questions.length} · ${fmt(r.points)} mata. Jam berhenti.`,
-    `Sambung sekarang, atau keluar dan sambung kemudian dari laman utama${r.daily ? ' (sebelum hari ini berakhir)' : ''}.`,
+    // Cabaran Harian is the same for everyone and on the board: no going away mid-way to look
+    // the answer up and come back (a closed app still waits for it, as a phone may close it).
+    r.daily ? 'Sambung sekarang, atau tamatkan cabaran hari ini.' : 'Sambung sekarang, atau keluar dan sambung kemudian dari laman utama.',
     bonusLost ? 'Soalan ini tidak lagi dapat bonus masa.' : '',
   ].filter(Boolean).join(' ');
+  $('#pause-park').hidden = r.daily;
   $('#pause-end').textContent = r.daily ? 'Tamatkan Cabaran Harian' : 'Tamatkan ujian';
   teacher.pose('idle');
   playSound('tap');
   dlg.showModal();
 }
 
-/** The pause dialog closed (Sambung, or Esc): the round goes on, its paused time not counted. */
+/**
+ * The pause dialog closed (Sambung, or Esc), or the Cabaran Harian's Tamatkan? kept it going: the
+ * round goes on, its paused time not counted, and it can be away (and kept) again.
+ */
 function pauseClosed() {
   const r = round;
-  if (!r?.pausedAt) return;
+  if (!r || r.finished) return;
+  r.away = false;
+  if (!r.pausedAt) return;
   r.pausedMs += performance.now() - r.pausedAt;
   r.pausedAt = 0;
   resetClockBase();
@@ -1830,6 +1838,7 @@ function init() {
   initTouchButtons();
   initAppsWarga();
   initProfile({ changed: () => document.body.dataset.screen === 'home' && renderHome() });
+  settleStaleDaily();
   if (!settleClosedDaily()) resendDaily(); // record() sends a settled one itself
   setGuru(settings().guru);
   for (const el of document.querySelectorAll('[data-pic]')) svgInto(el, guruSvg(el.dataset.pic));
@@ -1851,6 +1860,13 @@ function init() {
     appsWargaHaptic('selection');
     unlockSound();
     playSound('right');
+  });
+  $('#set-voice').addEventListener('click', () => {
+    if (!settings().sound) return toast('Hidupkan Bunyi dahulu.');
+    saveSetting({ voice: !settings().voice });
+    renderSound();
+    appsWargaHaptic('selection');
+    unlockSound();
   });
   $('#set-ambience').addEventListener('click', () => {
     if (!settings().sound) return toast('Hidupkan Bunyi dahulu.');
@@ -1900,6 +1916,21 @@ function init() {
   $('#btn-pause').addEventListener('click', openPause);
   $('#pause-go').addEventListener('click', () => $('#dlg-pause').close());
   $('#dlg-pause').addEventListener('close', pauseClosed);
+  // Tamatkan Cabaran Harian? answered Teruskan (or opened over a Jeda that couldn't open): go on.
+  $('#dlg-leave').addEventListener('close', pauseClosed);
+  $('#replace-go').addEventListener('click', () => {
+    const opts = replacing;
+    replacing = null;
+    $('#dlg-replace').close();
+    if (opts) startRound({ ...opts, replace: true });
+  });
+  $('#replace-stay').addEventListener('click', () => $('#dlg-replace').close());
+  // Batal, or Esc: no new round, and the paused one still waits on the home screen.
+  $('#dlg-replace').addEventListener('close', () => {
+    if (!replacing) return;
+    replacing = null;
+    go('', true);
+  });
   $('#pause-park').addEventListener('click', () => {
     const r = round;
     $('#dlg-pause').close();
@@ -1977,6 +2008,9 @@ function init() {
     leftQuestion();
     pauseListening();
     awayFromRound();
+    // AppsWarga may put the game away without hiding the page (no visibilitychange to open Jeda
+    // on the way back): open it now, so the paused time ends when the player goes on.
+    openPause();
   });
 
   if (DEBUG) {

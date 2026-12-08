@@ -1090,7 +1090,9 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   syllable on each vowel, at most one every 75 ms, pitched for the ustaz or the ustazah), and
   **Suasana** plays the class's surroundings very softly: a breeze (low noise, rising and falling)
   and a bird outside now and then. Never music. Both are synthesised (`js/sound.js`), follow the
-  **Bunyi** switch (Suasana has its own switch under it), start on the first touch (browsers
+  **Bunyi** switch, and each has its own switch under it: **Suara Guru** (on to begin with) and
+  **Suasana** (off to begin with: a sound in the background is for the player, or the class's
+  teacher, to turn on, not for an update to). They start on the first touch (browsers
   require one) and keep away while the qari recites; Suasana also stops on the oral test's screen
   (the microphone would hear it) and while the page is out of sight, and the murmur never plays
   while the microphone listens.
@@ -1140,10 +1142,17 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   the home screen offers it back (a card, or Cabaran Harian's **Sambung**), even after the app is
   closed; **Tamatkan** ends it as leaving used to (recorded if it has points). The round is also
   kept after every answer and whenever the page goes out of sight, and coming back mid-round
-  opens Jeda. It goes on from the question it was on, with the time that question had left and
-  Mudah's spent first try; that question has no time bonus (it was seen before the pause).
-  Paused time isn't counted in the round's seconds. One written round waits at a time (a new one
-  ends it); a paused Cabaran Harian goes on only on its own day.
+  opens Jeda (AppsWarga putting the game away opens it at once, as it may not hide the page). It
+  goes on from the question it was on, with the time that question had left (at least
+  `RESUME_MIN_S`, 5 s) and Mudah's spent first try; that question has no time bonus (it was seen
+  before the pause). Paused time isn't counted in the round's seconds. One written round waits at
+  a time: starting another asks first (**Mula ujian baharu?**), then ends it. Cabaran Harian's
+  Jeda has no **Keluar, sambung kemudian** (it is the same for everyone and on the board: no
+  leaving to look an answer up), though one cut off by a closed app still waits; it goes on only
+  on its own day, and one still paused after it is recorded as it stood the next time the game
+  opens (the board takes yesterday's). A kept round whose points don't add up to its answers'
+  (edited on the phone) isn't taken back. The pure parts (`playedMs`, `snapshot`, `validSaved`,
+  `roundFrom`) are in `js/pause.js`, tested in `tests/pause.test.mjs`.
   At 5 s left the ring turns gold and the teacher says to hurry; at 0 the question scores 0, the
   answer is shown, and the round goes on (no lives, no game over).
 - **Marks** (for the player): 10 a question with part marks (orders and pairs by the share

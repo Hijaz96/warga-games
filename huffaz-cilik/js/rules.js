@@ -195,12 +195,9 @@ export const dueCount = (progress, today, order) => order.filter((no) => progres
 /**
  * A written round's summary from its questions and answers: marks, percentage and grade, points,
  * the best streak, and the questions missed (for the result's list). Each answer carries the
- * points it earned.
- */
-/**
- * A round's marks from its questions and answers. A question left unanswered (a round ended
- * early) counts as 0 of its marks, so ending early can't make a better grade; it is not listed
- * among the ones to revise, though, as it was never seen.
+ * points it earned. A question left unanswered (a round ended early) counts as 0 of its marks,
+ * so ending early can't make a better grade; it is not listed among the ones to revise, though,
+ * as it was never seen.
  */
 export function summary(questions, answers) {
   const parts = questions.map((q, i) => partFor(q, answers[i]));
