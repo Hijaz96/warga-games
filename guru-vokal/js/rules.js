@@ -9,12 +9,31 @@ export const BIRD_R = 0.034;
 export const NOTE_R = 0.03;
 export const HEARTS = 3;
 export const STEP = 1 / 120;
-/** Points: a gate passed, a note caught, a heart kept at the finish. */
+/**
+ * Points, at level 1: a gate passed, a note caught, a heart kept at the finish. A gate inside a
+ * corridor (its gates stand close, one held note) pays nothing more: the corridor's first gate does.
+ */
 export const POINTS = { gate: 5, note: 10, heart: 50 };
-/** The finish: 120 for level 1, 20 more a level (400 for the last); Cabaran Harian 300. */
-export const clearBonus = (lv) => (lv.daily ? 300 : 100 + 20 * lv.n);
-/** The most a round can be worth (the board's limit). */
-export const MAX_POINTS = 1500;
+/**
+ * What a level's points are worth: ×1 at level 1, up to ×1.5 at level 15 (Cabaran Harian as level
+ * 10). Harder levels pay more a minute, so replaying an easy one isn't the way up the board.
+ */
+export const DAILY_AS = 10;
+export const levelX = (lv) => 1 + ((lv.daily ? DAILY_AS : lv.n) - 1) / 28;
+/** Each item's points at this level, whole numbers. */
+export const worthOf = (lv) => {
+  const x = levelX(lv);
+  return { gate: Math.round(POINTS.gate * x), note: Math.round(POINTS.note * x), heart: Math.round(POINTS.heart * x) };
+};
+/** How long the course takes, in seconds. */
+export const courseSeconds = (course) => course.finish / course.speed;
+/**
+ * The finish: 3 points a second of the course, × the level's worth. By length, not by level
+ * alone, so a short course isn't worth as much as a long one.
+ */
+export const clearBonus = (lv, course) => Math.round(3 * courseSeconds(course) * levelX(lv));
+/** The most a round can be worth (the board's limit): level 15's best is about 1,510. */
+export const MAX_POINTS = 1600;
 
 // The bird: a spring towards the sung height (it settles in about half a second); silent, it
 // sinks, gently. Speeds are capped.
@@ -51,7 +70,7 @@ export const yToNote = (y, range) => range.lo + ((y - 0.1) / 0.8) * (range.hi - 
 export function newRun(level, course) {
   return {
     level, course, t: 0, x: 0, y: 0.5, vy: 0, acc: 0,
-    hearts: HEARTS, safe: 0, hits: 0, points: 0, gates: 0, notes: 0,
+    hearts: HEARTS, safe: 0, hits: 0, points: 0, gates: 0, notes: 0, worth: worthOf(level),
     taken: new Uint8Array(course.notes.length), passed: 0, nextNote: 0,
     over: false, cleared: false,
   };
@@ -87,7 +106,7 @@ function tick(r, input, events) {
     if (r.x - BIRD_R > g.x + GATE_W / 2) {
       r.passed = i + 1;
       r.gates++;
-      r.points += POINTS.gate;
+      if (!g.tunnel) r.points += r.worth.gate;
       events.push({ type: 'pass', i });
       continue;
     }
@@ -111,14 +130,14 @@ function tick(r, input, events) {
     if (Math.hypot(n.x - r.x, n.y - r.y) < BIRD_R + NOTE_R + 0.012) {
       r.taken[i] = 1;
       r.notes++;
-      r.points += POINTS.note;
+      r.points += r.worth.note;
       events.push({ type: 'note', i, rung: n.rung, x: n.x, y: n.y });
     }
   }
   if (r.x >= r.course.finish) {
     r.over = true;
     r.cleared = true;
-    const bonus = clearBonus(r.level) + r.hearts * POINTS.heart;
+    const bonus = clearBonus(r.level, r.course) + r.hearts * r.worth.heart;
     r.points += bonus;
     events.push({ type: 'clear', bonus });
   }
@@ -160,7 +179,11 @@ export function starsFor(r) {
 }
 
 /** Everything a level could be worth: every gate and note, the finish and all hearts kept. */
-export const maxPoints = (lv, course) => course.gates.length * POINTS.gate + course.notes.length * POINTS.note + clearBonus(lv) + HEARTS * POINTS.heart;
+export function maxPoints(lv, course) {
+  const w = worthOf(lv);
+  const gates = course.gates.filter((g) => !g.tunnel).length;
+  return gates * w.gate + course.notes.length * w.note + clearBonus(lv, course) + HEARTS * w.heart;
+}
 
 // ---------- a made-up singer (tests, and ?debug=auto) ----------
 

@@ -3,7 +3,7 @@
 import { LEVELS, STAGES, levelByN, stageOf, makeCourse, dailyLevel, dailyCourse } from './levels.js';
 import { newRun, advance, hover, starsFor, noteToY, createSinger, HEARTS, MAX_POINTS, VOICE_PRESETS, DEFAULT_RANGE } from './rules.js';
 import { noteName } from './pitch.js';
-import { openMic, micSupported } from './mic.js';
+import { openMic, micSupported, micHost, micMessage as micText, appMicBlocked } from './mic.js';
 import { createRenderer } from './render.js';
 import { setMuted, unlockSound, audioContext, play as playSound } from './sound.js';
 import { initAppsWarga, appsWargaHaptic, closeMiniApp, notifyAppReady } from '../../shared/appswarga.js';
@@ -99,14 +99,10 @@ function releaseMic() {
   mic?.close();
   mic = null;
 }
-function micMessage(err) {
-  return {
-    unsupported: 'Pelayar atau aplikasi ini tidak membenarkan mikrofon. Guru Vokal dimainkan dengan suara sahaja: cuba buka dalam Chrome atau Safari.',
-    denied: 'Kebenaran mikrofon ditolak. Benarkan mikrofon dalam tetapan pelayar atau aplikasi, kemudian tekan Mula semula.',
-    none: 'Tiada mikrofon ditemui pada peranti ini. Guru Vokal dimainkan dengan suara sahaja.',
-    timeout: 'Mikrofon tidak menjawab. Benarkan mikrofon untuk aplikasi ini, kemudian tekan Mula semula.',
-  }[err?.kind] ?? `Mikrofon tidak dapat dibuka (${err?.message ?? 'ralat'}). Tekan Mula untuk cuba lagi.`;
-}
+// Where the game runs (a browser, or AppsWarga and which switches it has): known once the
+// bridge answers; until then, the browser's wording.
+let host = { app: false };
+const micMessage = (err) => micText(err, host);
 
 /**
  * session: { level, course, run, daily, date, range, phase ('intro' · 'count' · 'play' · 'over'),
@@ -166,8 +162,13 @@ function renderSettings() {
   $('#set-sound').setAttribute('aria-checked', String(s.sound));
   $('#set-sound-hint').textContent = s.sound ? 'Kesan bunyi' : 'Senyap';
   $('#set-range-hint').textContent = rangeHint(s);
-  // The game is played by voice only: say so up front where the browser can't give a microphone.
-  $('#mic-note').hidden = micSupported();
+  // The game is played by voice only: say so up front where the browser can't give a microphone,
+  // or where AppsWarga surely won't (the hub's Microphone switch off).
+  const note = $('#mic-note');
+  if (appMicBlocked(host) === 'off') {
+    note.textContent = micMessage({ kind: 'denied' });
+    note.hidden = false;
+  } else note.hidden = micSupported();
 }
 
 function renderMap() {
@@ -441,7 +442,8 @@ function renderIntro() {
   const s = session;
   if (!s) return;
   const st = stageOf(s.level);
-  $('#intro-stage').textContent = s.daily ? `Cabaran Harian · ${st.name}` : `Pentas ${STAGES.indexOf(st) + 1} · ${st.name} · Level ${s.level.n}`;
+  // One part a line (pre-line in guru.css): the stage, its name, the level.
+  $('#intro-stage').textContent = (s.daily ? ['Cabaran Harian', st.name] : [`Pentas ${STAGES.indexOf(st) + 1}`, st.name, `Level ${s.level.n}`]).join('\n');
   $('#intro-name').textContent = s.level.name;
   $('#intro-tip').textContent = s.level.tip;
   // Calibrating is optional: without it the bird follows Suara biasa.
@@ -843,6 +845,10 @@ function onKey(e) {
 function init() {
   initFromArked();
   initAppsWarga();
+  // Inside AppsWarga: which version and switches, for the microphone's messages.
+  const loadHost = () => micHost().then((h) => { host = h; renderSettings(); });
+  if (window.appswarga?.ready) loadHost();
+  else window.addEventListener('appswargaReady', loadHost, { once: true });
   initProfile();
   initTouchButtons();
   for (const el of document.querySelectorAll('[data-icon]')) el.replaceChildren(icon(el.dataset.icon));
@@ -892,7 +898,14 @@ function init() {
     pause();
     if (cal) closeCalibration(false);
   });
-  window.addEventListener('appswargaDeactivated', () => { pause(); if (cal) closeCalibration(false); });
+  // AppsWarga leaving the front (it stops the page's microphone right after): pause. An AppsWarga
+  // before 6 also sent this while its own microphone prompt was up: not then, or calibration
+  // would close the moment it asks.
+  window.addEventListener('appswargaDeactivated', () => {
+    if (micOpening && (host.version ?? 0) < 6) return;
+    pause();
+    if (cal) closeCalibration(false);
+  });
   window.addEventListener('blur', () => { if (!DEBUG) pause(); });
   window.addEventListener('hashchange', route);
   settleCutOff();

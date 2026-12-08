@@ -128,7 +128,7 @@ The hub's `supabase/arked.sql` explains each limit; keep it in step with any sco
 | Bina Kata | 6,000 | 150 |
 | Sudoku | 4,125 | 160 |
 | Karom | 2,000 | 200 |
-| Guru Vokal | 1,500 | 30 |
+| Guru Vokal | 1,600 | 30 |
 
 ## Teka Kata
 
@@ -959,8 +959,15 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
   the browser offers none, and the intro card explains a refused, missing or silent microphone
   (with the request given up after 8 s) so the player can allow it and press Mula again. A
   microphone lost mid-run (a call, another app) pauses the run. On a keyboard, Enter starts a
-  run and P or Esc pauses it. Whether AppsWarga's web view grants the microphone needs checking
-  on a phone.
+  run and P or Esc pauses it.
+- **Inside AppsWarga**: the page's own microphone (`getUserMedia`) works from bridge 6 (AppsWarga
+  1.8.13) when the admin's **Microphone** switch is on for the Arked Warga hub (the games open
+  inside its shortcut). AppsWarga asks the phone first, then grants the web view; it stops the
+  page's microphone when it leaves the front (the game pauses on `appswargaDeactivated` first).
+  The messages say which: update AppsWarga (before 6), the switch is off (from `getAppInfo`'s
+  `capabilities`, also shown on the home screen), or allow AppsWarga in the phone's settings.
+  The prompt gets 20 s inside AppsWarga, 8 s elsewhere (`js/mic.js`, tested in
+  `tests/mic.test.mjs`). The steps and the phone checks are in `guru-vokal/to-do.md`.
 - **Levels** (`js/levels.js`): 15, three a stage, each a fixed course (seeded by its id): the gaps
   follow a tune on the scale's rungs (do to do', shown on the voice meter at the left): up the
   scale, thirds, arpeggios, held corridors, waves, fifths, octaves, random, or a mix; later
@@ -975,10 +982,15 @@ A three-lane voxel runner through UiTM Shah Alam (Three.js 0.170.0, vendored in
 - **Stars**: ★ to clear, ★★ with 70% of the notes, ★★★ with 90% and no gate hit.
 - **Cabaran Harian**: a course made from the day (a mix, about level 9's difficulty, on a stage
   that changes daily), one try, sent with the daily mark; one cut off by closing the app counts.
-- Points: 5 a gate, 10 a note, and at the finish 100 + 20 × the level (Cabaran Harian 300) and
-  50 a heart kept; at most 1,240 (level 15), so 1,500 is the cap. A run's points can't come
-  faster than its course's length allows: at most about 24 a second (level 11), so the board
-  allows 30. Leaving a run with points (or the daily try) asks first and records it.
+- Points (`js/rules.js`): 5 a gate, 10 a note, and at the finish 3 a second of the course
+  plus 50 a heart kept, all × the level's worth (`levelX`: ×1 at level 1 up to ×1.5 at level
+  15; Cabaran Harian as level 10). A gate inside a corridor (the held-note lanes of Tahan Nada,
+  Kombo) pays nothing more and has no note before it: the corridor's first gate does. So harder
+  levels pay more a minute (tested): a good singer earns about 670 a minute at level 1, 950 at
+  6, 1,210 at 10 and 1,650 at 15, and replaying an easy or short level isn't the way up the
+  board (Tahan Nada paid 1,300 a minute before, as much as level 15). At most 1,524 (level 15),
+  so 1,600 is the cap. A run's points can't come faster than its course allows: at most about
+  27 a second, at any moment, so the board allows 30. Leaving a run with points (or the daily try) asks first and records it.
 - Tests (`guru-vokal/tests/`): every level and three days' daily courses are cleared by a
   made-up singer who is 0.2 s late and a little off key, mostly without a hit; a sloppier singer
   clears the first stage but rarely three-stars the last; silence or one held note fails every

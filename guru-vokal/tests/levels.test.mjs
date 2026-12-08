@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mulberry32 } from '../../shared/rng.js';
 import { LEVELS, STAGES, RUNGS, FLOOR_CLEAR, CEIL_CLEAR, GATE_W, makeCourse, dailyCourse, dailyLevel, gapAt, lineY, stageOf } from '../js/levels.js';
-import { newRun, advance, createSinger, starsFor, maxPoints, MAX_POINTS, BIRD_R, DEFAULT_RANGE, VOICE_PRESETS, yToNote, noteToY } from '../js/rules.js';
+import { newRun, advance, createSinger, starsFor, maxPoints, MAX_POINTS, levelX, BIRD_R, DEFAULT_RANGE, VOICE_PRESETS, yToNote, noteToY } from '../js/rules.js';
 import { noteName } from '../js/pitch.js';
 
 const ALL = [...LEVELS.map((lv) => [lv, makeCourse(lv)]), ...['2026-12-04', '2026-12-05', '2027-01-01'].map((d) => [dailyLevel(d), dailyCourse(d)])];
@@ -39,7 +39,9 @@ test('courses are the same every time, and every gap stays clear of the floor an
       }
     }
     for (let i = 1; i < course.gates.length; i++) assert.ok(course.gates[i].x - course.gates[i - 1].x > GATE_W * 2, 'gates don\'t overlap');
-    assert.ok(course.notes.length >= course.gates.length * 2 - 1);
+    // A note in every gap, and one between gates, except inside a corridor.
+    const corridor = course.gates.filter((g) => g.tunnel).length;
+    assert.equal(course.notes.length, course.gates.length * 2 - 1 - corridor);
   }
 });
 
@@ -96,6 +98,22 @@ test('a perfect singer earns three stars; points stay within the board\'s limits
     const perSec = max / (course.finish / course.speed);
     assert.ok(perSec < 30, `${lv.name}: ${perSec.toFixed(1)} a second`);
   }
+});
+
+test('harder levels pay more a minute: replaying an easy one isn\'t the way up the board', () => {
+  // A good singer's points a minute, level by level: never more than 5% below an earlier level's.
+  const rates = LEVELS.map((lv) => {
+    const course = makeCourse(lv);
+    const { r } = play(lv, course, createSinger({ lag: 0.15, wobble: 0.015, rng: mulberry32(7) }));
+    return (r.points / r.t) * 60;
+  });
+  rates.forEach((rate, i) => {
+    const best = Math.max(...rates.slice(0, i + 1));
+    assert.ok(rate >= best * 0.95, `level ${i + 1}: ${Math.round(rate)} a minute, below ${Math.round(best)} earlier`);
+  });
+  assert.ok(rates[14] > rates[0] * 2, 'the last level pays over twice the first a minute');
+  // ×1 at level 1, ×1.5 at 15, Cabaran Harian as level 10.
+  assert.deepEqual([LEVELS[0], LEVELS[14], dailyLevel('2026-12-08')].map(levelX), [1, 1.5, 1 + 9 / 28]);
 });
 
 test('a run left at any moment stays under the board\'s 30 points a second (whole seconds, rounded up)', () => {

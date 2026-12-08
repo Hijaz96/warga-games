@@ -124,7 +124,7 @@ export function makeCourse(lv, seed = hashString(`guru-vokal:${lv.id}`)) {
     if (i > 0) x += tunnel ? TUNNEL : lv.spacing * (0.92 + 0.16 * rng());
     const moves = !tunnel && i > 1 && rng() < lv.move;
     gates.push({
-      x, rung, y: rungY(rung, lv.gap), gap: lv.gap,
+      x, rung, y: rungY(rung, lv.gap), gap: lv.gap, tunnel,
       amp: moves ? lv.amp : 0, period: 2.2 + rng() * 1.4, phase: rng() * Math.PI * 2,
     });
     prev = rung;
@@ -132,11 +132,12 @@ export function makeCourse(lv, seed = hashString(`guru-vokal:${lv.id}`)) {
   const finish = x + RUN_OUT;
   const course = { gates, notes: [], finish, speed: lv.speed, length: finish };
   // Notes: in each gap (where the bird passes it, a bobbing one included), and halfway along the
-  // line to the next.
+  // line to the next, but not inside a corridor (its gates stand close: a note between each would
+  // pay a held note more than a sung tune).
   gates.forEach((g, i) => {
     course.notes.push({ x: g.x, y: gapAt(g, g.x / lv.speed), rung: g.rung });
     const nx = gates[i + 1];
-    if (nx) {
+    if (nx && !nx.tunnel) {
       const mx = (g.x + nx.x) / 2;
       course.notes.push({ x: mx, y: lineY(course, mx), rung: Math.round((g.rung + nx.rung) / 2) });
     }
