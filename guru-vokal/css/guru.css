@@ -1,0 +1,267 @@
+/* Guru Vokal. Builds on ../shared/base.css and ../shared/puzzle-page.css (home, settings, result),
+   so it looks like the other games; this file adds the daily card, the stage map, the control and
+   range settings, the full-screen stage with its HUD, intro, countdown and pause, the result's
+   stars, and the calibration dialog. */
+
+/* ---------- home ---------- */
+.gv-stats { grid-template-columns: repeat(3, 1fr); }
+
+.gv-daily {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+  padding: 14px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--gold-2) 30%, var(--surface)), var(--surface) 60%);
+}
+.gv-daily-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gv-daily-date { font-size: 0.8rem; font-weight: 600; color: var(--ink-2); }
+.gv-daily-text { margin: 0; font-size: 0.85rem; line-height: 1.4; color: var(--ink-2); }
+.gv-daily .btn { min-width: 96px; }
+
+.gv-map { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px 14px; margin: 0 0 12px; }
+.gv-map-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.gv-map-head h2 { margin: 0; font-size: 1rem; }
+.gv-map-head small { color: var(--ink-2); font-size: 0.75rem; }
+.gv-stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+/* A stage: its colours as a strip, its name, and its three levels. */
+.gv-stage-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 14px;
+  background: linear-gradient(100deg, var(--s1), var(--s2));
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.gv-stage-row[data-stage='gerbang'] { --s1: #6a3fb0; --s2: #59a8e8; }
+.gv-stage-row[data-stage='ptar'] { --s1: #b5652d; --s2: #f2a54f; }
+.gv-stage-row[data-stage='dewan'] { --s1: #2b1650; --s2: #d5655c; }
+.gv-stage-row[data-stage='arked'] { --s1: #14062b; --s2: #a0208f; }
+.gv-stage-row[data-stage='konvo'] { --s1: #050d2a; --s2: #2f4a9a; }
+.gv-stage-name { display: grid; line-height: 1.2; min-width: 0; }
+.gv-stage-name b { font-size: 0.92rem; }
+.gv-stage-name small { font-size: 0.7rem; opacity: 0.9; }
+.gv-levels { display: flex; gap: 6px; }
+.gv-lv {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  width: 50px;
+  height: 52px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #2a1640;
+  font-weight: 800;
+  font-size: 1.05rem;
+  text-shadow: none;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+.gv-lv small { font-size: 0.56rem; letter-spacing: 1px; color: #b8860b; line-height: 1; }
+.gv-lv small .off { color: #cfc6d8; }
+.gv-lv[aria-current='true'] { outline: 3px solid var(--gold-2); outline-offset: 1px; }
+.gv-lv:disabled { background: rgba(255, 255, 255, 0.35); color: rgba(255, 255, 255, 0.85); box-shadow: none; }
+.gv-lv:disabled .ico { width: 16px; height: 16px; }
+
+.gv-mic-note { margin: 12px 0 0; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--bad) 14%, var(--surface)); color: var(--ink); font-size: 0.85rem; font-weight: 600; }
+.gv-range-go { flex: none; padding: 6px 12px; border-radius: 999px; background: var(--track); color: var(--primary); font-weight: 700; font-size: 0.78rem; }
+
+/* ---------- game ---------- */
+/* The stage fills the whole window (wider than the 520px #app column); the bar and HUD float over
+   its sky. Colours are the stage's, whatever the theme (as in Pemadam and Raja Ping Pong). */
+body[data-screen='game'] { background: #120a24; }
+.screen-game {
+  --surface: rgba(24, 16, 44, 0.78);
+  --ink: #f6f2ff;
+  --ink-2: #d3c8ec;
+  --muted: #a99bc8;
+  --line: rgba(220, 200, 255, 0.28);
+  --track: #2b1f4a;
+  --key: #3a2c60;
+  --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  color: var(--ink);
+  background: #120a24;
+  position: relative;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  padding: 0;
+}
+/* The screen has no padding of its own (the stage is edge to edge), so the bar keeps the other
+   games' room at the top: 12px, or below the notch / status bar. */
+.screen-game .bar { position: relative; z-index: 3; width: 100%; max-width: 520px; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) 16px 0; }
+.screen-game .icon-btn { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line), var(--shadow); flex: none; }
+.screen-game,
+.screen-game * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.gv-bar-mid {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 6px 14px 8px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.gv-bar-mid .bar-title { font-size: 0.92rem; }
+.gv-progress { display: block; width: min(46vw, 200px); height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
+.gv-progress i { display: block; height: 100%; width: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--gold-2), #fff); transform-origin: left; transform: scaleX(0); }
+
+.gv-hud {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  max-width: 520px;
+  margin: 6px auto 0;
+  padding: 0 16px;
+  pointer-events: none;
+}
+.gv-hud > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-weight: 800;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.gv-hearts .ico { width: 18px; height: 18px; }
+.gv-hearts .ico.lost { color: rgba(255, 255, 255, 0.25); }
+.gv-hearts .ico.pop { animation: gv-pop 0.4s ease-out; }
+.gv-notes::before { content: '♪'; color: var(--gold-2); font-size: 1rem; }
+.gv-points { min-width: 64px; justify-content: center; }
+.gv-points.bump, .gv-notes.bump { animation: gv-pop 0.3s ease-out; }
+@keyframes gv-pop { 40% { scale: 1.25; } }
+
+.gv-stage { position: absolute; inset: 0; z-index: 0; overflow: hidden; touch-action: none; }
+.gv-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.gv-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 8px);
+  translate: -50% 0;
+  z-index: 2;
+  margin: 0;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.gv-hint[hidden] { display: none; }
+.gv-count {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  font-size: clamp(3rem, 18vw, 6rem);
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.3), 0 0 30px rgba(123, 31, 162, 0.8);
+  pointer-events: none;
+}
+.gv-count[hidden] { display: none; }
+.gv-count span { animation: gv-count 0.9s ease-out both; }
+.gv-count small { display: block; font-size: 0.9rem; font-weight: 700; text-align: center; margin-top: 4px; }
+@keyframes gv-count { from { scale: 1.6; opacity: 0; } 30% { scale: 1; opacity: 1; } }
+
+.gv-intro, .gv-pause {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  background: rgba(10, 6, 24, 0.55);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+.gv-intro[hidden], .gv-pause[hidden] { display: none; }
+.gv-intro-card {
+  width: min(360px, 100%);
+  padding: 20px 18px 16px;
+  border-radius: 22px;
+  background: #22173f;
+  box-shadow: inset 0 0 0 1px var(--line), 0 20px 40px rgba(0, 0, 0, 0.45);
+  text-align: center;
+  animation: rise 0.35s both ease-out;
+}
+.gv-intro-stage { margin: 0; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; line-height: 1.5; text-transform: uppercase; white-space: pre-line; color: var(--gold-2); }
+.gv-intro-card h2 { margin: 4px 0 6px; font-size: 1.6rem; }
+.gv-intro-card p { margin: 8px 0 0; color: var(--ink-2); font-size: 0.88rem; }
+.gv-intro-card .gv-intro-mode { padding: 8px 10px; border-radius: 12px; background: var(--track); font-weight: 600; color: var(--ink); }
+.gv-intro-err { padding: 8px 10px; border-radius: 12px; background: rgba(239, 83, 80, 0.18); color: #ffcdd2 !important; font-weight: 600; }
+.gv-intro-err[hidden] { display: none; }
+.gv-intro-card .btn-wide { margin-top: 14px; }
+.gv-intro-alt { display: flex; gap: 8px; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
+.gv-intro-alt .btn { flex: 1; min-width: 130px; font-size: 0.85rem; background: rgba(255, 255, 255, 0.92); color: #2a1640; }
+.gv-intro-alt .btn[hidden] { display: none; }
+.gv-pause-title { margin: 0; font-size: 1.8rem; font-weight: 800; }
+.gv-pause-note { margin: 0 0 6px; color: var(--ink-2); font-size: 0.85rem; }
+.gv-pause .btn { min-width: 180px; }
+.gv-pause .btn-ghost { background: rgba(255, 255, 255, 0.92); color: #2a1640; }
+
+/* ---------- result ---------- */
+.puzzle-result .gv-res-level { margin-top: -6px; font-size: 0.9rem; font-weight: 600; }
+.gv-res-stars { display: flex; justify-content: center; gap: 6px; margin: 6px 0 0; }
+.gv-res-stars .ico { width: 44px; height: 44px; }
+.gv-res-stars .ico.off { color: color-mix(in srgb, var(--ink) 15%, transparent); filter: grayscale(1); opacity: 0.4; }
+.gv-res-stars .ico.on { animation: gv-star 0.5s both cubic-bezier(0.2, 1.6, 0.4, 1); }
+.gv-res-stars .ico.on:nth-child(2) { animation-delay: 0.2s; }
+.gv-res-stars .ico.on:nth-child(3) { animation-delay: 0.4s; }
+@keyframes gv-star { from { scale: 0; rotate: -40deg; } }
+.gv-res-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; margin: 8px 0 0; }
+.gv-res-stats div { background: var(--surface); border-radius: 14px; padding: 10px 6px; text-align: center; box-shadow: var(--shadow); }
+.gv-res-stats dt { font-size: 0.72rem; color: var(--ink-2); }
+.gv-res-stats dd { margin: 2px 0 0; font-weight: 800; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.gv-res-new { margin: 12px 0 0; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--gold) 16%, var(--surface)); box-shadow: inset 0 0 0 2px var(--gold); font-weight: 700; color: var(--ink) !important; }
+.gv-res-new[hidden] { display: none; }
+.puzzle-result .res-submit { margin-top: 12px; }
+
+/* ---------- calibration ---------- */
+.gv-cal { width: min(400px, calc(100vw - 24px)); }
+.gv-cal-live { display: flex; align-items: center; gap: 12px; margin: 12px 0; padding: 10px 14px; border-radius: 14px; background: var(--track); }
+.gv-cal-note { min-width: 56px; font-size: 1.6rem; font-weight: 800; color: var(--primary); text-align: center; font-variant-numeric: tabular-nums; }
+.gv-cal-level { flex: 1; height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
+.gv-cal-level i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--ok), var(--gold)); transform-origin: left; transform: scaleX(0); }
+.gv-cal-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gv-cal-step { display: grid; justify-items: center; gap: 4px; padding: 10px; border-radius: 14px; background: var(--surface-2, var(--track)); }
+.gv-cal-label { font-size: 0.75rem; color: var(--ink-2); font-weight: 600; }
+.gv-cal-step strong { font-size: 1.3rem; }
+.gv-cal-step .btn { width: 100%; min-height: 40px; }
+.gv-cal-step .btn.rec { background: var(--bad); color: #fff; }
+.gv-cal-msg { min-height: 1.4em; margin: 10px 0 0; font-size: 0.85rem; font-weight: 600; color: var(--ink-2); }
+.gv-cal-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; font-size: 0.8rem; color: var(--muted); }
+.gv-cal-presets span { grid-column: 1 / -1; }
+.gv-cal-reset { display: block; width: 100%; margin-top: 10px; padding: 8px; font-size: 0.85rem; color: var(--bad); }
+/* Batal and Simpan: clear of the presets above, side by side, as wide as each other. */
+.gv-cal .dialog-actions { margin-top: 18px; }
+.gv-cal .dialog-actions .btn { flex: 1; }
+.gv-cal-presets .btn { min-height: 36px; padding: 4px 8px; border-radius: 10px; background: var(--track); text-decoration: none; font-size: 0.82rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gv-count span, .gv-intro-card, .gv-res-stars .ico.on, .gv-points.bump, .gv-notes.bump, .gv-hearts .ico.pop { animation: none; }
+}
