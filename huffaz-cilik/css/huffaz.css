@@ -638,13 +638,18 @@ grid-column: 1 / -1;
   font-size: 0.72rem;
 }
 
+/* Each box with its label, close together; the key's gap goes between the pairs. */
+.hc-juzkey span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .hc-juzkey i {
-  display: inline-block;
+  flex: none;
   width: 10px;
   height: 10px;
-  margin-right: 4px;
   border-radius: 3px;
-  vertical-align: -1px;
 }
 
 .hc-settings {
