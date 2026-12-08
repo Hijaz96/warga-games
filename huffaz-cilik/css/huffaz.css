@@ -1051,6 +1051,11 @@ grid-column: 1 / -1;
   text-align: center;
 }
 
+/* Cara Bermain: room between the credits and Faham! */
+#dlg-help .hc-credit {
+  margin-bottom: 16px;
+}
+
 /* ---------- Jeda ---------- */
 /* While paused the question is hidden behind a heavy blur: the clock has stopped, so it isn't
    there to be studied. */
